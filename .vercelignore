@@ -1,6 +1,5 @@
 .env
 .env.*
-!.env.example
 .git/
 .cache/
 node_modules/
@@ -11,3 +10,11 @@ PROMPT_CODEX.md
 *.zip
 *.log
 assets/externos/
+dist/
+README.md
+.gitattributes
+manifest-source.json
+assets-external.json
+scripts/server.mjs
+scripts/verify.mjs
+scripts/cache-assets.mjs
