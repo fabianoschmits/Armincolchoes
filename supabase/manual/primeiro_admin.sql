@@ -1,5 +1,0 @@
--- Execute APENAS depois de criar o usuário de autenticação pelo painel Supabase.
--- Substitua o UUID abaixo pelo ID real do usuário, não use uma senha no SQL.
--- Atribuição de papel é uma operação administrativa do banco.
--- insert into public.staff(user_id, role) values ('UUID_DO_USUARIO'::uuid,'admin');
--- Para vendedor: role 'seller'. Nunca exponha a service_role no cliente.

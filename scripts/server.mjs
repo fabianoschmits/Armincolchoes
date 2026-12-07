@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadAdminConfig, injectAdminHtml } from './admin-config.mjs';
 import { prepareAdminAssets } from './admin-assets.mjs';
+import { loadStorefrontConfig, buildStorefront } from './storefront.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../site');
 const project=path.dirname(root),config=await loadAdminConfig(project),adminDir=path.join(project,'.cache/admin-dev');
 await prepareAdminAssets(project,adminDir,config);
+const storefront=await loadStorefrontConfig(project);
 const adminAssets=new Set(['/painel-admin.js','/painel-admin.css','/admin-config.js']);
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon'};
 const port=Number(process.env.PORT||4173);
@@ -20,6 +22,7 @@ http.createServer(async(req,res)=>{
  const base=asset?adminDir:root,file=path.resolve(base,'.'+p),ext=path.extname(file).toLowerCase();
  if(!file.startsWith(base+path.sep)||!types[ext]||p.split('/').some(x=>x.startsWith('.'))){res.writeHead(404);res.end('Não encontrado');return}
  let data=await readFile(file);
+ if(p==='/app.js'&&storefront)data=Buffer.from(buildStorefront(data.toString('utf8'),storefront));
  if(config.adminMode==='supabase'&&p==='/painel.html')data=Buffer.from(injectAdminHtml(data.toString('utf8'),config));
  res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
  res.end(req.method==='HEAD'?undefined:data);

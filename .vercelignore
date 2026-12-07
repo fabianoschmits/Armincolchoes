@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.git/
+.cache/
+node_modules/
+docs/
+supabase/
+tests/
+PROMPT_CODEX.md
+*.zip
+*.log
+assets/externos/

@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { buildStorefront, normalizeCatalog, storefrontConfig } from '../scripts/storefront.mjs';
+
+test('storefront is opt-in and only accepts the public Supabase configuration', () => {
+ assert.equal(storefrontConfig({}),null);
+ assert.throws(()=>storefrontConfig({ARMIN_STOREFRONT_BACKEND:'invalid'}));
+ assert.throws(()=>storefrontConfig({ARMIN_STOREFRONT_BACKEND:'supabase-demo',SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_secret_never_public'}));
+});
+test('public catalog normalization excludes internal fields and rejects unsafe markup and image URLs', () => {
+ const rows=normalizeCatalog([{id:'test',name:'<img src=x onerror=alert(1)>',brand:'Inducol',cat:'Colchões',size:'Casal',available:false,price:null,old:999,img:'javascript:alert(1)',images:['https://example.com/a" onerror="bad.png','storage://armin-drafts/private.png'],stock:99,sku:'private',deleted_by:'private'}]);
+ assert.equal(rows[0].price,0);
+ assert.equal(rows[0].old,0);
+ assert.equal(rows[0].stock,undefined);
+ assert.equal(rows[0].sku,undefined);
+ assert.ok(!rows[0].name.includes('<'));
+ assert.ok(rows[0].images.every(url=>!url.includes('"')&&!url.startsWith('storage:')));
+ assert.equal(rows[0].img,'/fallback.svg');
+ assert.throws(()=>normalizeCatalog([{id:'unsafe"',name:'bad'}]));
+ assert.deepEqual(normalizeCatalog([]),[]);
+});
+test('generated storefront preserves source mode and requires a live catalog before rendering', async () => {
+ const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
+ assert.equal(buildStorefront(source,null),source);
+ const config={supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'};
+ const generated=buildStorefront(source,config);
+ new vm.Script(generated);
+ assert.ok(generated.includes('/rest/v1/catalog_demo'));
+ assert.ok(generated.includes("cache: 'no-store'"));
+ assert.ok(generated.indexOf('await loadCatalog')<generated.indexOf('render(false)'));
+ assert.ok(generated.includes('products.splice'));
+ assert.ok(!generated.includes('PRIVATE_KEY'));
+ assert.throws(()=>buildStorefront(source.replace('function galleryMarkup','function changedGallery'),config));
+});

@@ -11,3 +11,14 @@ assets/externos/
 
 # Original archive retained locally; extracted source is versioned.
 Armincolchoes.zip
+
+# Local operational history and validation evidence are not public source.
+PROMPT_CODEX.md
+docs/ADMIN_SUPABASE.md
+docs/IMPORTACAO.md
+docs/VERCEL_SETUP.md
+docs/superpowers/
+docs/validation/
+supabase/README.md
+supabase/SETUP.md
+supabase/manual/

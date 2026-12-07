@@ -1,23 +1,44 @@
-# Armincolchoes
-Estado atual do painel autenticado e do banco: [docs/ADMIN_SUPABASE.md](docs/ADMIN_SUPABASE.md). Requer Node.js 22+. A configuração local `ARMIN_ADMIN_BACKEND=supabase` habilita o painel real; o modo padrão `demo` preserva o painel da exportação descrita abaixo. A loja e a produção Vercel continuam preservadas.
+# Armincolchoes · Eletro Armin
 
-Exportação da versão publicada em 07/12/2026 em https://armincolchoes.vercel.app, deployment dpl_9ZMMNna2AMy14Ka79VPWaZVhVxCH.
-## Rodar no desktop
-Requer Node.js 22+. Extraia o ZIP em C:\MeusProjetos\Armincolchoes (uma única pasta). Abra o terminal na raiz.
-- npm run verify — confere SHA-1 e tamanho dos 45 arquivos de produção.
-- npm run dev — loja http://localhost:4173 e painel http://localhost:4173/painel.
-- npm run build — gera dist/ com somente arquivos públicos para Vercel.
-## Estrutura
-- site/: snapshot fiel dos 45 arquivos de origem, incluindo JS/CSS/HTML, 34 ilustrações de produtos, logo, fallback e marca local; 64 itens, 7 marcas, 6 indisponíveis.
-- manifest-source.json: hashes e tamanhos de todos os arquivos do snapshot. Todos foram comparados com o deployment de origem antes da montagem.
-- supabase/migrations/: quatro migrations originais e duas de proteção e gestão administrativa; todas aplicadas no projeto dedicado.
-- admin/: controlador autenticado, adapter Supabase, modelo de produto e seleção em lote, sem alterar os arquivos de site/.
-- tests/: testes direcionados do adapter, configuração, modelo e seleção.
-- .env.example: modelo sem segredos. Copie como .env local; o .gitignore bloqueia o envio de credenciais.
-- PROMPT_CODEX.md: instruções para o Codex.
-- docs/DESIGN_SYSTEM.md: regras visuais do projeto.
-- scripts/: servidor local, build e verificação.
-## Limites
-O snapshot é idêntico aos arquivos de origem; imagens e fontes externas continuam com suas URLs originais. Não há cópia binária das imagens de terceiros no ZIP; assets-external.json lista as referências e npm run assets:cache é opcional, sujeito a disponibilidade e direitos de uso. O cache não altera a loja. As nove ilustrações de Boas práticas estão no JS original.
-O painel original do snapshot continua disponível no modo `demo`. Com `ARMIN_ADMIN_BACKEND=supabase`, o build substitui somente o controlador do painel por login real e gestão de rascunhos no banco dedicado. A loja pública mantém o catálogo original estático; publicação real e pagamentos continuam desativados. Nenhuma credencial privilegiada entra no frontend. Consulte o relatório atual para os testes e limites da integração.
-Não publique a versão demonstrativa como loja comercial real. Confirme imagens, marcas, dados, preços, estoque, LGPD, autenticação, permissões e checkout.
+Uma experiência digital de descoberta e gestão de colchões, com a identidade da Eletro Armin: tradição, conforto e atendimento próximo.
+
+**[Conheça a loja](https://armincolchoes.vercel.app)** · **[Painel de gestão](https://armincolchoes.vercel.app/painel)** — acesso restrito à equipe autorizada.
+
+## Uma demonstração completa
+
+O projeto apresenta a jornada de uma loja de colchões, da escolha do produto à gestão do catálogo. A versão on-line utiliza dados demonstrativos para mostrar as funcionalidades; modelos, imagens, preços, quantidades, ofertas e informações comerciais de exemplo não representam uma oferta de venda confirmada.
+
+O catálogo inicial reúne **64 produtos de sete marcas**. Os exemplos podem ser editados ou retirados gradualmente pelo administrador, mantendo o histórico. A quantidade visível acompanha a gestão do catálogo e poderá mudar ao longo da evolução do projeto.
+
+## A experiência da loja
+
+- Catálogo com pesquisa, filtros por características, marcas, ofertas e disponibilidade.
+- Carrosséis, galerias de imagens e páginas de detalhes dos produtos.
+- Guia de colchões, comparação de modelos e favoritos.
+- Carrinho, cálculo demonstrativo de entrega e pedidos simulados.
+- Conteúdo sobre conforto, conservação e boas práticas.
+- Layout adaptado ao desktop e ao celular, preservando logotipo, cores, tipografia e animações da marca.
+
+**O checkout é demonstrativo. Não há cobrança, processamento de cartão ou confirmação de venda real.** Favoritos, carrinho e pedidos de teste são mantidos no próprio navegador; não constituem pedidos comerciais enviados à loja.
+
+## Como funciona a gestão
+
+O painel em `/painel` utiliza autenticação do Supabase. A equipe autorizada consulta anúncios e movimentações de estoque; o administrador também cadastra e edita produtos, organiza fotos e remove anúncios individualmente ou por seleção em lote.
+
+A exclusão retira o anúncio das listas e da vitrine demonstrativa, preservando os registros para auditoria. Edição comercial e estoque usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A seleção é limitada à página atual e exige confirmação antes da exclusão.
+
+A vitrine consulta uma projeção pública dos exemplos, sem acesso às tabelas internas, quantidades exatas de estoque ou fotos privadas. Cadastros reais novos permanecem como rascunhos privados; publicação comercial e pagamentos serão liberados em uma etapa própria.
+
+## Tecnologia e cuidado com os dados
+
+A interface utiliza HTML, CSS e JavaScript, com hospedagem na Vercel. Supabase fornece autenticação, PostgreSQL, políticas RLS e Storage. O projeto mantém testes direcionados ao catálogo, permissões, edição, estoque e exclusão.
+
+O navegador recebe apenas a configuração pública necessária. Senhas, tokens administrativos, credenciais do banco, arquivos de ambiente, caches e registros de teste não fazem parte da publicação.
+
+## Repositório público, código proprietário
+
+**Este repositório é público para apresentação do projeto, mas não é open source.** O código não é distribuído sob licença de código aberto. Sua disponibilidade pública não concede uma licença para copiar, redistribuir, comercializar ou reutilizar o projeto; usos adicionais dependem de autorização dos titulares.
+
+Marcas, fotografias, fontes e outros materiais de terceiros permanecem sujeitos aos direitos e condições de seus respectivos titulares.
+
+Este README apresenta o produto e seu funcionamento; não é um guia de instalação ou distribuição.
