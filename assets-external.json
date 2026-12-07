@@ -1,0 +1,17 @@
+{
+  "notice": "Imagens externas mantidas exatamente como no snapshot; arquivos de terceiros não incorporados ao ZIP.",
+  "urls": [
+    "https://hoomy.com.br/cdn/shop/files/Frame_47_1.png?v=1773333501",
+    "https://images.tcdn.com.br/img/img_prod/1163529/colcho_privilege_pocket_158_x_035_13333_1_20260402180253_a19dbfb60dc1.jpeg",
+    "https://product-hub-prd.madeiramadeira.com.br/438867180/images/3762f36c-a433-4aa0-95d6-2dae3c2c1afdebf2f69b1f021fed7ISIS13801.png",
+    "https://images.tcdn.com.br/img/img_prod/1175943/colcho_wellness_193x203x36_inducol_1_20260129152217_1c0ad355d15c.jpg",
+    "https://matrackiraly.hu/product_images/prod_20260512_091353_622.webp",
+    "https://brazilianfurniture.org.br/intranet/files/empresas/0000001-0000500/122/7721580251d13b39d847ceaeef8a4687.png",
+    "https://guiaaruja.com.br/images/usr/30e6850e5b.png",
+    "https://img.br.my-best.com/product_images/83be9361c910d67b4618cec526e70648.jpg?fit=clip&h=800&ixlib=rails-4.3.1&lossless=0&q=70&s=ad8ebd87abadda5bb373222ddf614405&w=800",
+    "https://images.seeklogo.com/logo-png/26/1/colchoes-gazin-logo-png_seeklogo-265113.png",
+    "https://circuitocasadecor.com.br/marcas/anjos.png",
+    "https://ecoflexsaobento.com.br/wp-content/uploads/2022/10/512.png"
+  ],
+  "fonts": "Google Fonts: DM Sans e Playfair Display (carregamento externo no HTML)."
+}

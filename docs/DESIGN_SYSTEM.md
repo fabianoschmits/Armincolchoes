@@ -1,0 +1,11 @@
+# Regras de interface — Eletro Armin
+- Referência obrigatória: snapshot site/ e loja publicada https://armincolchoes.vercel.app.
+- Preservar o layout, logo, textos, tipografia, azul-marinho, bege, identidade visual e responsividade. Não trocar framework nem redesenhar sem aprovação.
+- Cards com borda fina uniforme e cantos discretamente arredondados. Proibidas faixas laterais decorativas em cards e avisos, inclusive novas funcionalidades. Evitar aparência de template de IA.
+- Ícones SVG estilo Lucide, traço uniforme, sem emojis em botões.
+- Carrossel principal: 8 s no primeiro slide e 5 s nos outros; indicadores arredondados dentro da imagem, sem setas ou pausa visível. Respeitar redução de movimento.
+- Produtos: grade mobile, selos e favoritos pequenos, valor riscado somente em oferta, alinhamento dos preços; fotos múltiplas com carrossel.
+- Estoque exato somente para vendedores; item indisponível continua no catálogo sem preço, parcelas ou compra.
+- Painel responsivo em /painel, quatro indicadores compactos clicáveis, grade mobile, campos agrupados, estoque aplicado somente com confirmação.
+- Boas práticas com ilustrações e checklist; link no menu, sem faixa lateral no aviso do manual.
+- Manter dados locais e todos os IDs do catálogo. Migração ao backend deve ser gradual.

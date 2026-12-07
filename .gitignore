@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.vercel/
+supabase/.temp/
+.cache/
+assets/externos/
+*.log
+
+# Original archive retained locally; extracted source is versioned.
+Armincolchoes.zip
