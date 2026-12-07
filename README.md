@@ -23,7 +23,9 @@ O catálogo inicial reúne **64 produtos de sete marcas**. Os exemplos podem ser
 
 ## Como funciona a gestão
 
-O painel em `/painel` utiliza autenticação do Supabase. A equipe autorizada consulta anúncios e movimentações de estoque; o administrador também cadastra e edita produtos, organiza fotos e remove anúncios individualmente ou por seleção em lote.
+O painel em `/painel` utiliza autenticação do Supabase. Administradores e vendedores têm a mesma liberdade para cadastrar e editar produtos, organizar fotos, movimentar estoque e remover anúncios individualmente ou por seleção em lote.
+
+Na seção **Equipe**, somente administradores podem criar contas de vendedores, promover vendedores a administradores e ativar ou desativar acessos. Essas alterações são verificadas no servidor e registradas para auditoria; ninguém pode promover a própria conta ou remover o próprio acesso administrativo. Todos os usuários da equipe podem alterar sua senha pelo botão **Trocar senha**, informando a senha atual.
 
 A exclusão retira o anúncio das listas e da vitrine demonstrativa, preservando os registros para auditoria. Edição comercial e estoque usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A seleção é limitada à página atual e exige confirmação antes da exclusão.
 

@@ -30,8 +30,10 @@ let loadError = null;
 let epoch = 0;
 let pendingDelete = [];
 let identityRefresh = false;
+let teamMembers = [];
 
 const isAdmin = () => identity?.role === 'admin';
+const canManageProducts = () => ['admin','seller'].includes(identity?.role);
 const activeProducts = () => products.filter(p => !p.deletedAt);
 const find = id => { const p = activeProducts().find(item => item.id === id); return p ? clone(p) : null; };
 const brandNames = () => brands.map(b => b.name);
@@ -66,6 +68,9 @@ function clearError(id) { const el = $(id); if (el) { el.hidden = true; el.repla
 
 function updateShell() {
   $('#side nav').hidden = !identity;
+  let teamLink=$('#team-link');
+  if(!teamLink){teamLink=document.createElement('a');teamLink.id='team-link';teamLink.href='#/equipe';teamLink.textContent='Equipe';$('#side nav').append(teamLink);}
+  teamLink.hidden=!isAdmin();
   const bottom = $('#side .sidebottom p');
   if (bottom) bottom.innerHTML = identity ? 'Gestão de anúncios<br>Acesso autenticado' : 'Gestão da loja<br>Acesso restrito';
   const footer = document.querySelector('.workspace > footer');
@@ -90,6 +95,7 @@ function clearSession(message = '') {
   epoch++;
   identity = null;
   products = [];
+  teamMembers = [];
   brands = [];
   current = null;
   dataReady = false;
@@ -169,7 +175,7 @@ function safeImg(ref) {
 function pic(ref, alt) { return '<img src="' + esc(safeImg(ref)) + '" alt="' + esc(alt || 'Produto') + '" onerror="this.onerror=null;this.src=\'/fallback.svg\'">'; }
 function opts(values, value, placeholder = 'Selecione') { return '<option value="">' + esc(placeholder) + '</option>' + [...new Set([...values, ...(value ? [value] : [])])].map(v => '<option value="' + esc(v) + '" ' + (v === value ? 'selected' : '') + '>' + esc(v) + '</option>').join(''); }
 function pill(p) { return Number(p.stock) > 0 ? '<span class="pill">Disponível</span>' : '<span class="pill zero">Sem estoque</span>'; }
-function heading(title, description) { return '<div class="head"><div><h1>' + title + '</h1><p>' + description + '</p></div>' + (isAdmin() ? '<a href="#/novo" class="btn">+ Novo anúncio</a>' : '') + '</div>'; }
+function heading(title, description) { return '<div class="head"><div><h1>' + title + '</h1><p>' + description + '</p></div>' + (canManageProducts() ? '<a href="#/novo" class="btn">+ Novo anúncio</a>' : '') + '</div>'; }
 function statusMatches(p, value) { return value === 'available' ? Number(p.stock) > 0 : value === 'zero' ? Number(p.stock) === 0 : value === 'draft' ? p.status === 'draft' : true; }
 
 function statCards() {
@@ -181,7 +187,7 @@ function statCards() {
 function productCard(p) {
   const id = esc(p.id);
   const href = '#/editar/' + encodeURIComponent(p.id);
-  return '<article class="admin-product">' + (isAdmin() ? '<label class="admin-select"><input type="checkbox" data-select-id="' + id + '" aria-label="Selecionar ' + esc(p.name || 'Sem título') + '"></label>' : '') + '<a class="admin-photo" href="' + href + '">' + pic(p.images?.[0], p.name) + '<span class="cardstatus">' + pill(p) + '</span></a><div class="admin-product-body"><small class="product-meta">' + esc(p.brand || 'Sem marca') + ' · ' + esc(p.size || 'Sem tamanho') + '</small><a class="product-name" href="' + href + '">' + esc(p.name || 'Sem título') + '</a><div class="admin-price">' + (Number(p.stock) > 0 && Number(p.price) > 0 ? money(p.price) : '—') + '</div><div class="stockline"><span>Estoque: <strong>' + Number(p.stock || 0) + '</strong></span>' + (p.status === 'draft' ? '<small>Rascunho</small>' : '') + '</div><div class="card-actions"><a class="btn small" href="' + href + '">' + (isAdmin() ? 'Editar' : 'Consultar') + '</a><button type="button" class="btn out small" data-view="' + id + '">Prévia</button></div><button type="button" class="btn out small stock-action" data-move="' + id + '">Ajustar estoque</button>' + (isAdmin() ? '<button type="button" class="admin-delete-link" data-delete-id="' + id + '">Excluir anúncio</button>' : '') + '</div></article>';
+  return '<article class="admin-product">' + (canManageProducts() ? '<label class="admin-select"><input type="checkbox" data-select-id="' + id + '" aria-label="Selecionar ' + esc(p.name || 'Sem título') + '"></label>' : '') + '<a class="admin-photo" href="' + href + '">' + pic(p.images?.[0], p.name) + '<span class="cardstatus">' + pill(p) + '</span></a><div class="admin-product-body"><small class="product-meta">' + esc(p.brand || 'Sem marca') + ' · ' + esc(p.size || 'Sem tamanho') + '</small><a class="product-name" href="' + href + '">' + esc(p.name || 'Sem título') + '</a><div class="admin-price">' + (Number(p.stock) > 0 && Number(p.price) > 0 ? money(p.price) : '—') + '</div><div class="stockline"><span>Estoque: <strong>' + Number(p.stock || 0) + '</strong></span>' + (p.status === 'draft' ? '<small>Rascunho</small>' : '') + '</div><div class="card-actions"><a class="btn small" href="' + href + '">' + (canManageProducts() ? 'Editar' : 'Consultar') + '</a><button type="button" class="btn out small" data-view="' + id + '">Prévia</button></div><button type="button" class="btn out small stock-action" data-move="' + id + '">Ajustar estoque</button>' + (canManageProducts() ? '<button type="button" class="admin-delete-link" data-delete-id="' + id + '">Excluir anúncio</button>' : '') + '</div></article>';
 }
 
 function listPage() {
@@ -212,7 +218,7 @@ function updateList() {
   page = Math.max(1, Math.min(page, pages));
   const visible = list.slice((page - 1) * 12, page * 12);
   selection.setContext(JSON.stringify([route, active, page, query, brand, status]), visible.map(p => p.id));
-  el.innerHTML = (isAdmin() && visible.length ? '<div class="admin-bulk"><label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span><button type="button" class="btn out small" data-delete-selected disabled>Excluir selecionados</button></div>' : '') + (list.length ? '<div class="admin-grid">' + visible.map(productCard).join('') + '</div>' : '<div class="card empty">Nenhum produto encontrado.</div>') + '<div class="pages"><small>Página ' + page + ' de ' + pages + '</small><div><button class="btn out small" data-page="-1" ' + (page === 1 ? 'disabled' : '') + '>Anterior</button> <button class="btn out small" data-page="1" ' + (page === pages ? 'disabled' : '') + '>Próxima</button></div></div>';
+  el.innerHTML = (canManageProducts() && visible.length ? '<div class="admin-bulk"><label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span><button type="button" class="btn out small" data-delete-selected disabled>Excluir selecionados</button></div>' : '') + (list.length ? '<div class="admin-grid">' + visible.map(productCard).join('') + '</div>' : '<div class="card empty">Nenhum produto encontrado.</div>') + '<div class="pages"><small>Página ' + page + ' de ' + pages + '</small><div><button class="btn out small" data-page="-1" ' + (page === 1 ? 'disabled' : '') + '>Anterior</button> <button class="btn out small" data-page="1" ' + (page === pages ? 'disabled' : '') + '>Próxima</button></div></div>';
   $('#stats').innerHTML = statCards();
   updateSelectionUI();
 }
@@ -220,7 +226,7 @@ function updateList() {
 function field(key, label, kind = 'text', values = [], full = false) {
   let value = current[key] ?? '';
   if (kind === 'date' && value) value = String(value).slice(0, 10);
-  const disabled = isAdmin() ? '' : ' disabled';
+  const disabled = canManageProducts() ? '' : ' disabled';
   return '<label class="field ' + (full ? 'full' : '') + '">' + label + (kind === 'select' ? '<select name="' + key + '"' + disabled + '>' + opts(values, value) + '</select>' : kind === 'textarea' ? '<textarea name="' + key + '"' + disabled + '>' + esc(value) + '</textarea>' : '<input name="' + key + '" type="' + kind + '" value="' + esc(value) + '"' + disabled + (kind === 'number' ? ' min="' + (['minimum'].includes(key) ? '0' : ['installments'].includes(key) ? '1' : '0.01') + '" step="' + (['minimum', 'installments'].includes(key) ? '1' : ['price', 'old'].includes(key) ? '0.01' : 'any') + '"' + (key === 'installments' ? ' max="24"' : '') : '') + '>') + '</label>';
 }
 
@@ -228,8 +234,8 @@ function section(title, description, content) { return '<section class="card"><d
 
 function editor() {
   const saved = Boolean(current.updatedAt);
-  const disabled = isAdmin() ? '' : ' disabled';
-  return '<div class="head"><div><a href="#/anuncios">← Anúncios</a><h1 style="margin-top:8px">' + (isAdmin() ? saved ? 'Editar anúncio' : 'Novo anúncio' : 'Consultar anúncio') + '</h1><p>' + (isAdmin() ? 'Prepare o cadastro sem publicar na loja.' : 'Consulte os dados e registre movimentações de estoque.') + '</p></div>' + (isAdmin() ? '<button class="btn" type="button" data-save>Salvar rascunho</button>' : '') + '</div>' + errorBox('editorerror') + '<div class="editor"><form id="editorform" class="form"><nav class="editor-jump" aria-label="Seções do anúncio">' + ['Informações', 'Características', 'Preços', 'Estoque', 'Fotos', 'SEO'].map((label, i) => '<button type="button" data-jump="' + i + '">' + label + '</button>').join('') + '</nav>' + section('Informações do anúncio', 'Identificação e categorias.', field('name', 'Nome do produto', 'text', [], true) + field('brand', 'Marca', 'select', brandNames()) + field('cat', 'Categoria', 'select', ['Colchões', 'Camas box', 'Bases', 'Acessórios']) + field('sku', 'Código interno / SKU') + field('ean', 'Código de barras / EAN') + field('description', 'Descrição comercial', 'textarea', [], true)) + section('Características', 'Dados usados na busca e nas recomendações.', field('size', 'Tamanho', 'select', Object.keys(sizes)) + field('type', 'Tecnologia', 'select', ['Espuma', 'Molas ensacadas', 'Molas', 'Híbrido', 'Látex']) + field('comfort', 'Conforto', 'select', ['Macio', 'Intermediário', 'Firme']) + field('density', 'Densidade') + field('width', 'Largura (cm)', 'number') + field('length', 'Comprimento (cm)', 'number') + field('height', 'Altura (cm)', 'number') + field('weight', 'Peso suportado por pessoa (kg)', 'number') + field('color', 'Cor / acabamento') + field('warranty', 'Garantia') + field('materials', 'Materiais', 'textarea', [], true) + field('features', 'Diferenciais', 'textarea', [], true)) + section('Preços e ofertas', 'O preço fica oculto na prévia quando não há estoque.', field('price', 'Preço de venda (R$)', 'number') + field('old', 'Preço anterior (R$)', 'number') + field('installments', 'Parcelas', 'number') + field('offerStart', 'Início da oferta', 'date') + field('offerEnd', 'Fim da oferta', 'date') + '<label class="check"><input type="checkbox" name="interestFree" ' + (current.interestFree ? 'checked' : '') + disabled + '> Sem juros</label>') + section('Estoque', 'Quantidade visível somente à equipe da loja.', '<label class="field">Quantidade disponível<input name="stock" type="number" value="' + Number(current.stock || 0) + '" readonly></label>' + field('minimum', 'Estoque mínimo', 'number') + '<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="' + esc(current.id) + '">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>') + '<section class="card"><div class="sectionhead"><h2>Fotos do produto</h2><p>A primeira imagem é a capa. Organize as demais para o carrossel.</p></div><div id="photos"></div>' + (isAdmin() ? '<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>' : '') + '</section>' + section('Exibição e SEO', 'Preparação para a futura publicação.', field('metaTitle', 'Título SEO', 'text', [], true) + field('metaDescription', 'Descrição SEO', 'textarea', [], true) + '<label class="check"><input type="checkbox" name="featured" ' + (current.featured ? 'checked' : '') + disabled + '> Destaque na página inicial</label>') + (isAdmin() ? '<button class="btn" type="submit">Salvar rascunho</button>' : '') + '</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div></div><div class="card"><h3>Publicação</h3><p style="margin:8px 0 14px">A publicação na loja será habilitada em uma próxima etapa.</p><button class="btn" disabled style="width:100%">Publicar anúncio</button></div>' + (isAdmin() && saved ? '<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="' + esc(current.id) + '">Excluir anúncio</button></div>' : '') + '</div></div>';
+  const disabled = canManageProducts() ? '' : ' disabled';
+  return '<div class="head"><div><a href="#/anuncios">← Anúncios</a><h1 style="margin-top:8px">' + (canManageProducts() ? saved ? 'Editar anúncio' : 'Novo anúncio' : 'Consultar anúncio') + '</h1><p>' + (canManageProducts() ? 'Prepare o cadastro sem publicar na loja.' : 'Consulte os dados e registre movimentações de estoque.') + '</p></div>' + (canManageProducts() ? '<button class="btn" type="button" data-save>Salvar rascunho</button>' : '') + '</div>' + errorBox('editorerror') + '<div class="editor"><form id="editorform" class="form"><nav class="editor-jump" aria-label="Seções do anúncio">' + ['Informações', 'Características', 'Preços', 'Estoque', 'Fotos', 'SEO'].map((label, i) => '<button type="button" data-jump="' + i + '">' + label + '</button>').join('') + '</nav>' + section('Informações do anúncio', 'Identificação e categorias.', field('name', 'Nome do produto', 'text', [], true) + field('brand', 'Marca', 'select', brandNames()) + field('cat', 'Categoria', 'select', ['Colchões', 'Camas box', 'Bases', 'Acessórios']) + field('sku', 'Código interno / SKU') + field('ean', 'Código de barras / EAN') + field('description', 'Descrição comercial', 'textarea', [], true)) + section('Características', 'Dados usados na busca e nas recomendações.', field('size', 'Tamanho', 'select', Object.keys(sizes)) + field('type', 'Tecnologia', 'select', ['Espuma', 'Molas ensacadas', 'Molas', 'Híbrido', 'Látex']) + field('comfort', 'Conforto', 'select', ['Macio', 'Intermediário', 'Firme']) + field('density', 'Densidade') + field('width', 'Largura (cm)', 'number') + field('length', 'Comprimento (cm)', 'number') + field('height', 'Altura (cm)', 'number') + field('weight', 'Peso suportado por pessoa (kg)', 'number') + field('color', 'Cor / acabamento') + field('warranty', 'Garantia') + field('materials', 'Materiais', 'textarea', [], true) + field('features', 'Diferenciais', 'textarea', [], true)) + section('Preços e ofertas', 'O preço fica oculto na prévia quando não há estoque.', field('price', 'Preço de venda (R$)', 'number') + field('old', 'Preço anterior (R$)', 'number') + field('installments', 'Parcelas', 'number') + field('offerStart', 'Início da oferta', 'date') + field('offerEnd', 'Fim da oferta', 'date') + '<label class="check"><input type="checkbox" name="interestFree" ' + (current.interestFree ? 'checked' : '') + disabled + '> Sem juros</label>') + section('Estoque', 'Quantidade visível somente à equipe da loja.', '<label class="field">Quantidade disponível<input name="stock" type="number" value="' + Number(current.stock || 0) + '" readonly></label>' + field('minimum', 'Estoque mínimo', 'number') + '<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="' + esc(current.id) + '">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>') + '<section class="card"><div class="sectionhead"><h2>Fotos do produto</h2><p>A primeira imagem é a capa. Organize as demais para o carrossel.</p></div><div id="photos"></div>' + (canManageProducts() ? '<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>' : '') + '</section>' + section('Exibição e SEO', 'Preparação para a futura publicação.', field('metaTitle', 'Título SEO', 'text', [], true) + field('metaDescription', 'Descrição SEO', 'textarea', [], true) + '<label class="check"><input type="checkbox" name="featured" ' + (current.featured ? 'checked' : '') + disabled + '> Destaque na página inicial</label>') + (canManageProducts() ? '<button class="btn" type="submit">Salvar rascunho</button>' : '') + '</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div></div><div class="card"><h3>Publicação</h3><p style="margin:8px 0 14px">A publicação na loja será habilitada em uma próxima etapa.</p><button class="btn" disabled style="width:100%">Publicar anúncio</button></div>' + (canManageProducts() && saved ? '<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="' + esc(current.id) + '">Excluir anúncio</button></div>' : '') + '</div></div>';
 }
 
 function previewMarkup(p, index = 0) {
@@ -240,7 +246,7 @@ function previewMarkup(p, index = 0) {
 
 function syncForm() {
   const form = $('#editorform');
-  if (!form || !current || !isAdmin()) return;
+  if (!form || !current || !canManageProducts()) return;
   for (const el of form.elements) {
     if (!el.name || el.name === 'stock') continue;
     current[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? el.value === '' ? '' : Number(el.value) : el.value;
@@ -260,11 +266,45 @@ function updatePreview() {
 function showPhotos() {
   const photos = $('#photos');
   if (!photos || !current) return;
-  photos.innerHTML = '<div class="photo-grid">' + current.images.map((ref, i) => '<div class="photo">' + pic(ref, 'Foto ' + (i + 1)) + '<small>' + (i === 0 ? 'Capa' : 'Foto ' + (i + 1)) + '</small>' + (isAdmin() ? '<div class="photo-actions">' + (i ? '<button type="button" data-photo-cover="' + i + '">Capa</button><button type="button" data-photo-up="' + i + '">←</button>' : '') + (i < current.images.length - 1 ? '<button type="button" data-photo-down="' + i + '">→</button>' : '') + '<button type="button" data-photo-remove="' + i + '">Remover</button></div>' : '') + '</div>').join('') + '</div>';
+  photos.innerHTML = '<div class="photo-grid">' + current.images.map((ref, i) => '<div class="photo">' + pic(ref, 'Foto ' + (i + 1)) + '<small>' + (i === 0 ? 'Capa' : 'Foto ' + (i + 1)) + '</small>' + (canManageProducts() ? '<div class="photo-actions">' + (i ? '<button type="button" data-photo-cover="' + i + '">Capa</button><button type="button" data-photo-up="' + i + '">←</button>' : '') + (i < current.images.length - 1 ? '<button type="button" data-photo-down="' + i + '">→</button>' : '') + '<button type="button" data-photo-remove="' + i + '">Remover</button></div>' : '') + '</div>').join('') + '</div>';
   updatePreview();
 }
 
 function renderEditor() { main.innerHTML = editor(); showPhotos(); }
+
+async function renderTeam() {
+  const requestEpoch=epoch;
+  if(!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem gerenciar a equipe.</p></section>';return;}
+  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><p>Use ao menos 12 caracteres. A pessoa poderá trocar a senha pelo botão Trocar senha ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
+  try{
+    const members=await backend.loadTeam();
+    if(requestEpoch!==epoch||route!=='equipe'||!isAdmin())return;
+    teamMembers=members||[];
+    $('#team-list').innerHTML=teamMembers.map(member=>'<div class="team-member"><div><strong>'+esc(member.full_name||member.email)+'</strong><p>'+esc(member.email)+'</p><p>'+(member.role==='admin'?'Administrador':'Vendedor')+' · '+(member.active?'Ativo':'Inativo')+'</p></div>'+(member.user_id===identity.id?'<span>Sua conta</span>':'<button class="btn out small" type="button" data-team-id="'+esc(member.user_id)+'">Gerenciar acesso</button>')+'</div>').join('')||'<p>Nenhuma conta cadastrada.</p>';
+  }catch(error){if(requestEpoch===epoch&&route==='equipe'){if(['AUTH_REQUIRED','ACCESS_DENIED'].includes(error.code))clearSession(errorMessage(error));else{$('#team-list').innerHTML='<p>Não foi possível carregar a equipe.</p><button class="btn out" type="button" data-team-retry>Tentar novamente</button>';showError('#teamerror',error);}}}
+}
+
+async function createTeamAccount(form) {
+  if(!isAdmin()||!form.reportValidity())return;
+  const data=new FormData(form);
+  await operation(async isActive=>{
+    await backend.createStaff({name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password'))});
+    if(!isActive())return;
+    form.elements.password.value='';notify('Conta de vendedor criada.');await renderTeam();
+  },'#teamerror');
+}
+function openTeamAccess(id) {
+  if(!isAdmin())return;
+  const member=teamMembers.find(p=>p.user_id===id);if(!member||id===identity.id)return;
+  showDialog(dialogHead('Gerenciar acesso',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Confirmar acesso</button></div></form>');
+}
+async function saveTeamAccess(form) {
+  if(!isAdmin()||!form.reportValidity())return;
+  await operation(async isActive=>{
+    await backend.updateStaff({userId:form.dataset.id,role:form.elements.role.value,active:form.elements.active.checked});
+    if(!isActive())return;dialog.close();notify('Acesso atualizado.');await renderTeam();
+  },'#teamaccesserror');
+}
 
 function render() {
   main.removeAttribute('aria-busy');
@@ -272,7 +312,8 @@ function render() {
   if (!dataReady) { if (loadError) renderLoadError(loadError); else renderLoading(); return; }
   const parts = (location.hash.slice(2) || 'inicio').split('/');
   route = parts[0];
-  current = route === 'novo' && isAdmin() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
+  if(route==='equipe'){ $('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();$('#side').classList.remove('open');return; }
+  current = route === 'novo' && canManageProducts() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
   photoIndex = 0;
   $('#crumb').textContent = ({ inicio: 'Visão geral', anuncios: 'Anúncios', estoque: 'Estoque', rascunhos: 'Rascunhos', novo: 'Novo anúncio', editar: 'Editar anúncio' })[route] || 'Visão geral';
   document.querySelectorAll('#side nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/' + route));
@@ -315,7 +356,7 @@ async function operation(task, errorTarget) {
 }
 
 async function persistCurrent(isActive) {
-  if (!current || !isAdmin()) throw new Error('Sua conta não pode editar anúncios.');
+  if (!current || !canManageProducts()) throw new Error('Sua conta não pode editar anúncios.');
   const draft = clone(current);
   if (draft.price !== '' && draft.price != null && (!Number.isFinite(Number(draft.price)) || Number(draft.price) <= 0)) throw new Error('Informe um preço maior que zero ou deixe o campo vazio.');
   if (Number(draft.old) > 0 && Number(draft.old) <= Number(draft.price)) throw new Error('O preço anterior precisa ser maior que o preço de venda.');
@@ -332,7 +373,7 @@ async function persistCurrent(isActive) {
 }
 
 async function saveCurrent() {
-  if (!current || !isAdmin()) return;
+  if (!current || !canManageProducts()) return;
   const id = current.id;
   const form = $('#editorform');
   if (!form.reportValidity()) return;
@@ -400,7 +441,7 @@ async function applyMove(form) {
   syncForm();
   clearError('#moveerror');
   await operation(async isActive => {
-    if (current?.id === id && isAdmin() && !await persistCurrent(isActive)) return;
+    if (current?.id === id && canManageProducts() && !await persistCurrent(isActive)) return;
     // A failed/ambiguous request is never retried automatically: stock may already have changed.
     let updated;
     try { updated = await backend.adjustStock(id, delta, reason, price); }
@@ -431,13 +472,13 @@ async function refreshStock() {
 function openPreview(product) { showDialog(dialogHead('Prévia') + '<div id="modalpic" data-id="' + esc(product.id) + '">' + previewMarkup(product) + '</div>'); }
 
 function openDelete(targets) {
-  if (!isAdmin() || !targets.length) return;
+  if (!canManageProducts() || !targets.length) return;
   showDialog(dialogHead('Excluir anúncios') + '<form id="deleteform"><p>Excluir ' + targets.length + (targets.length === 1 ? ' anúncio selecionado?' : ' anúncios selecionados?') + '</p><ul class="admin-delete-list">' + targets.map(p => '<li>' + esc(p.name || 'Sem título') + '</li>').join('') + '</ul><p>Os anúncios sairão das listas de gestão. O histórico será preservado.</p>' + errorBox('deleteerror') + '<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn admin-danger" type="submit">Excluir</button></div></form>');
   pendingDelete = targets.map(p => ({ id: p.id, name: p.name }));
 }
 
 async function confirmDelete() {
-  if (!isAdmin() || !pendingDelete.length) return;
+  if (!canManageProducts() || !pendingDelete.length) return;
   const ids = pendingDelete.map(p => p.id);
   clearError('#deleteerror');
   await operation(async isActive => {
@@ -472,7 +513,7 @@ async function changePassword(form) {
 }
 
 async function uploadFiles(input) {
-  if (!isAdmin() || !current) return;
+  if (!canManageProducts() || !current) return;
   const productId = current.id;
   const files = Array.from(input.files || []);
   const limit = 6 - current.images.length;
@@ -551,7 +592,7 @@ function resetFilters() { query = ''; brand = ''; status = ''; page = 1; selecti
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
   if (form.id === 'loginform') { void login(form); return; }
@@ -560,6 +601,8 @@ document.addEventListener('submit', event => {
   if (form.id === 'deleteform') { void confirmDelete(); return; }
   if (form.id === 'passwordform') { void changePassword(form); return; }
   if (form.id === 'reloadform') { void reloadCurrent(); return; }
+  if (form.id === 'teamcreate') { void createTeamAccount(form); return; }
+  if (form.id === 'teamaccess') { void saveTeamAccess(form); return; }
   query = $('#query').value.trim(); brand = $('#brandfilter').value; status = $('#statusfilter').value; page = 1;
   selection.setContext('filters-' + Date.now(), []);
   updateList();
@@ -573,8 +616,8 @@ document.addEventListener('input', event => {
 document.addEventListener('change', event => {
   const target = event.target;
   if (mutationBusy) return;
-  if (target.dataset.selectId && isAdmin()) { selection.toggle(target.dataset.selectId, target.checked); updateSelectionUI(); return; }
-  if (target.id === 'select-page' && isAdmin()) { selection.togglePage(target.checked); updateSelectionUI(); return; }
+  if (target.dataset.selectId && canManageProducts()) { selection.toggle(target.dataset.selectId, target.checked); updateSelectionUI(); return; }
+  if (target.id === 'select-page' && canManageProducts()) { selection.togglePage(target.checked); updateSelectionUI(); return; }
   if (target.closest('#editorform') && target.name) { syncForm(); updatePreview(); }
   if (target.closest('#moveform')) updateMove();
   if (target.id === 'upload') void uploadFiles(target);
@@ -590,6 +633,8 @@ document.addEventListener('click', event => {
   if (!identity) return;
   if (button.hasAttribute('data-signout')) { void signOut(); return; }
   if (button.hasAttribute('data-password')) { openPassword(); return; }
+  if (button.hasAttribute('data-team-retry')) { void renderTeam(); return; }
+  if (button.dataset.teamId) { openTeamAccess(button.dataset.teamId); return; }
   if (button.hasAttribute('data-save')) { void saveCurrent(); return; }
   if (button.dataset.stat) {
     const next = button.dataset.stat;
@@ -609,7 +654,7 @@ document.addEventListener('click', event => {
   if (button.dataset.qtyStep) { const input = $('#moveform')?.elements.qty; if (input) { input.value = Math.max(1, Number(input.value || 1) + Number(button.dataset.qtyStep)); updateMove(); } return; }
   if (button.dataset.jump !== undefined) { document.querySelectorAll('#editorform > section')[Number(button.dataset.jump)]?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); return; }
   if (button.dataset.previewIndex !== undefined) { const index = Number(button.dataset.previewIndex); const modal = button.closest('#modalpic'); if (modal) { const p = find(modal.dataset.id); if (p) modal.innerHTML = previewMarkup(p, index); } else { photoIndex = index; updatePreview(); } return; }
-  if (!isAdmin() || !current) return;
+  if (!canManageProducts() || !current) return;
   if (button.id === 'add-url') {
     const value = $('#photo-url').value.trim();
     try { if (new URL(value).protocol !== 'https:') throw new Error(); } catch { showError('#editorerror', new Error('Informe uma URL HTTPS válida.')); return; }
@@ -639,7 +684,7 @@ function refreshIdentity() {
     if (changedRole) syncForm();
     identity = user;
     updateShell();
-    if (changedRole) { if (current) renderEditor(); else updateList(); }
+    if (changedRole) { if (current) renderEditor(); else if(route==='equipe')void renderTeam();else updateList(); }
   }).catch(error => {
     if (requestEpoch === epoch && ['AUTH_REQUIRED', 'ACCESS_DENIED'].includes(error?.code)) clearSession(errorMessage(error));
     // Transient network errors do not discard a form. RLS still controls every operation.

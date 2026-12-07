@@ -1,4 +1,7 @@
 /* Remote administration uses the original panel palette, typography and layout. */
+.team-member{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--line)}
+.team-member p{margin:4px 0;overflow-wrap:anywhere}
+#teamcreate{max-width:620px;margin-top:18px}
 [hidden]{display:none!important}
 .admin-login{max-width:440px;margin:clamp(20px,8vh,90px) auto}
 .admin-login h1{font-size:32px}

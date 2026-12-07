@@ -6,7 +6,8 @@ const messages = {
   ACCESS_DENIED: 'Sua conta não tem permissão para esta ação.',
   VALIDATION: 'Confira os dados informados e tente novamente.',
   CONFLICT: 'O anúncio foi alterado. Recarregue os dados antes de salvar novamente.',
-  NETWORK: 'Não foi possível concluir a operação. Confira a conexão e tente novamente.'
+  NETWORK: 'Não foi possível concluir a operação. Confira a conexão e tente novamente.',
+  ACCOUNT_EXISTS: 'Não foi possível criar esta conta. Confira o e-mail ou consulte a equipe existente.'
 };
 const failure = code => Object.assign(new Error(messages[code]), { code });
 const productIdValid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
@@ -25,7 +26,7 @@ export function normalizeBackendError(error) {
 }
 
 // A supplied client lets callers isolate the network boundary; production uses the bundled SDK.
-export function createAdminBackend(config, { client: suppliedClient } = {}) {
+export function createAdminBackend(config, { client: suppliedClient, request = fetch } = {}) {
   if (config?.adminMode !== 'supabase' || !config.supabaseUrl || !config.supabasePublishableKey || /^sb_secret_/i.test(config.supabasePublishableKey)) throw failure('VALIDATION');
   const client = suppliedClient ?? createClient(config.supabaseUrl, config.supabasePublishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
@@ -82,6 +83,19 @@ export function createAdminBackend(config, { client: suppliedClient } = {}) {
     if (!identity) throw failure('AUTH_REQUIRED');
     if (role && identity.role !== role) throw failure('ACCESS_DENIED');
     return identity;
+  }
+
+  async function teamRequest(method,body) {
+    await requireIdentity('admin');
+    const generation=authGeneration;
+    const session=await client.auth.getSession();
+    assertCurrent(generation);
+    if(session.error||!session.data?.session?.access_token)throw failure('AUTH_REQUIRED');
+    const response=await request('/api/team',{method,headers:{Authorization:'Bearer '+session.data.session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+    const result=await response.json();
+    assertCurrent(generation);
+    if(!response.ok)throw Object.assign(new Error('Team request failed'),{code:result.error?.code,status:response.status});
+    return result.data;
   }
 
   async function loadBrands() {
@@ -157,7 +171,7 @@ export function createAdminBackend(config, { client: suppliedClient } = {}) {
       return run(async () => {
         const identity = await requireIdentity();
         const generation = authGeneration;
-        if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || newPassword.length < 6) throw failure('VALIDATION');
+        if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 72) throw failure('VALIDATION');
         const auth = await client.auth.signInWithPassword({ email: identity.email, password: currentPassword });
         assertCurrent(generation);
         if (auth.error) throw auth.error;
@@ -184,7 +198,7 @@ export function createAdminBackend(config, { client: suppliedClient } = {}) {
 
     saveProduct(product) {
       return run(async () => {
-        await requireIdentity('admin');
+        await requireIdentity();
         const generation = authGeneration;
         const args = toProductPayload(product, await loadBrands());
         const response = await client.rpc('admin_save_product', args);
@@ -212,7 +226,7 @@ export function createAdminBackend(config, { client: suppliedClient } = {}) {
 
     deleteProducts(ids) {
       return run(async () => {
-        await requireIdentity('admin');
+        await requireIdentity();
         const generation = authGeneration;
         if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 || ids.some(id => !productIdValid(id)) || new Set(ids).size !== ids.length) throw failure('VALIDATION');
         const response = await client.rpc('admin_soft_delete_products', { p_product_ids: [...ids], p_reason: 'Exclusão solicitada pelo painel administrativo' });
@@ -229,7 +243,7 @@ export function createAdminBackend(config, { client: suppliedClient } = {}) {
 
     uploadImage(productId, file) {
       return run(async () => {
-        await requireIdentity('admin');
+        await requireIdentity();
         const generation = authGeneration;
         const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file?.type];
         if (!productIdValid(productId) || !extension || typeof file?.size !== 'number' || file.size <= 0 || file.size > 8 * 1024 * 1024 || typeof file.arrayBuffer !== 'function') throw failure('VALIDATION');
@@ -243,6 +257,10 @@ export function createAdminBackend(config, { client: suppliedClient } = {}) {
         return reference;
       });
     },
+
+    loadTeam() { return run(()=>teamRequest('GET')); },
+    createStaff(data) { return run(()=>teamRequest('POST',data)); },
+    updateStaff(data) { return run(()=>teamRequest('PATCH',data)); },
 
     imageUrl(reference) {
       if (typeof reference !== 'string') return '/fallback.svg';

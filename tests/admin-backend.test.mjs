@@ -98,12 +98,14 @@ test('load excludes deleted rows and signs private images without changing canon
   assert.equal(backend.imageUrl(ref), '/fallback.svg');
 });
 
-test('seller can adjust stock but cannot send commercial writes, deletion or uploads', async () => {
+test('seller can manage products, photos and stock but cannot manage team accounts', async () => {
   const { backend, state } = fixture({ staff: { user_id: 'u1', role: 'seller', active: true } });
-  await assert.rejects(backend.saveProduct({ id: 'p1' }), { code: 'ACCESS_DENIED' });
-  await assert.rejects(backend.deleteProducts(['p1']), { code: 'ACCESS_DENIED' });
-  await assert.rejects(backend.uploadImage('p1', new Blob(['photo'], { type: 'image/png' })), { code: 'ACCESS_DENIED' });
-  assert.equal(state.requests.filter(r => ['rpc', 'upload'].includes(r.kind)).length, 0);
+  const product=(await backend.load()).products[0];
+  await backend.saveProduct({...product,name:'Produto do vendedor'});
+  await backend.deleteProducts(['p1']);
+  await backend.uploadImage('p1', new Blob(['photo'], { type: 'image/png' }));
+  await assert.rejects(backend.loadTeam(), { code: 'ACCESS_DENIED' });
+  assert.ok(state.requests.some(r=>r.name==='admin_save_product'));
   assert.equal((await backend.adjustStock('p1', -1, 'Venda')).stock, 1);
 });
 
