@@ -1,5 +1,6 @@
 import { createAdminBackend } from './backend.js';
 import { createPageSelection } from './selection.js';
+import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
 
 const $ = selector => document.querySelector(selector);
 const main = $('#main');
@@ -31,6 +32,19 @@ let epoch = 0;
 let pendingDelete = [];
 let identityRefresh = false;
 let teamMembers = [];
+let visibleHash='',stopRestore=()=>{};
+try{history.scrollRestoration='manual';}catch{}
+const listRoutes=new Set(['inicio','anuncios','estoque','rascunhos']);
+const navigation=()=>createNavigationMemory(sessionStorage,'staff-'+identity.id);
+function rememberPage(){if(!identity||!visibleHash||visibleHash!==(location.hash||'#/inicio'))return;navigation().set(visibleHash,{y:window.scrollY,page,query,brand,status,selectedStat});}
+function closeMenus(){ $('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}
+function returnToList(){const origin=identity&&navigation().get('editor-origin');const target=origin?.hash||'#/anuncios';history.replaceState(null,'',target);render();}
+document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#/"]');if(!a||mutationBusy)return;rememberPage();if(identity&&listRoutes.has(route)&&/^#\/(editar|novo)(\/|$)/.test(a.getAttribute('href')))navigation().set('editor-origin',{hash:location.hash||'#/inicio'});},true);
+window.addEventListener('scroll',()=>{if(!mutationBusy)rememberPage();},{passive:true});
+window.addEventListener('pagehide',rememberPage);
+document.addEventListener('click',event=>{if(!event.target.closest('#side,#menu')){$('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');}if(!event.target.closest('#admin-account,#account-toggle')){const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){const accountOpen=$('#account-menu')&&!$('#account-menu').hidden;closeMenus();if(accountOpen)$('#account-toggle')?.focus();}});
+
 
 const isAdmin = () => identity?.role === 'admin';
 const canManageProducts = () => ['admin','seller'].includes(identity?.role);
@@ -67,6 +81,7 @@ function errorBox(id) { return '<div id="' + id + '" class="admin-error" role="a
 function clearError(id) { const el = $(id); if (el) { el.hidden = true; el.replaceChildren(); } }
 
 function updateShell() {
+  const accountWasOpen=Boolean(identity&&$('#account-menu')&&!$('#account-menu').hidden);
   $('#side nav').hidden = !identity;
   let teamLink=$('#team-link');
   if(!teamLink){teamLink=document.createElement('a');teamLink.id='team-link';teamLink.href='#/equipe';teamLink.textContent='Equipe';$('#side nav').append(teamLink);}
@@ -82,13 +97,13 @@ function updateShell() {
     account.className = 'admin-account';
     document.querySelector('.workspace > header').append(account);
   }
-  account.innerHTML = identity ? '<span class="admin-identity" title="' + esc(identity.email) + '">' + esc(identity.fullName || identity.email) + '</span><button class="btn out small" type="button" data-password>Trocar senha</button><button class="btn out small" type="button" data-signout>Sair</button>' : '';
+  account.innerHTML = identity ? '<span class="admin-identity">'+esc(identity.fullName||identity.email)+'</span><div id="account-menu" class="account-menu" hidden><strong>'+esc(identity.fullName||identity.email)+'</strong><small>'+esc(identity.email)+'</small><small>'+(isAdmin()?'Administrador':'Vendedor')+'</small><a href="#/perfil">Editar perfil</a><a href="#/senha">Trocar senha</a><a href="#/anuncios">Meus anúncios</a>'+(isAdmin()?'<a href="#/equipe">Gerenciar equipe e permissões</a><a href="#/equipe/novo">Criar conta de vendedor</a>':'')+'<button type="button" data-signout>Sair da conta</button></div>' : '';
   account.hidden = !identity;
-  const avatar = $('.workspace > header .avatar');
-  if (avatar) {
-    avatar.hidden = !identity;
-    avatar.textContent = identity ? (identity.fullName || identity.email).split(/\s+/).slice(0, 2).map(v => v[0]).join('').toUpperCase() : '';
-  }
+  if($('#account-menu'))$('#account-menu').hidden=!accountWasOpen;
+  let avatar = $('.workspace > header .avatar');
+  if(avatar && avatar.tagName!=='BUTTON'){const button=document.createElement('button');button.className=avatar.className;avatar.replaceWith(button);avatar=button;}
+  if(avatar){avatar.id='account-toggle';avatar.type='button';avatar.hidden=!identity;avatar.setAttribute('aria-label','Abrir opções da conta');avatar.setAttribute('aria-controls','account-menu');avatar.setAttribute('aria-expanded',String(accountWasOpen));avatar.textContent=identity?(identity.fullName||identity.email).split(/\s+/).slice(0,2).map(v=>v[0]).join('').toUpperCase():'';}
+
 }
 
 function clearSession(message = '') {
@@ -221,6 +236,7 @@ function updateList() {
   el.innerHTML = (canManageProducts() && visible.length ? '<div class="admin-bulk"><label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span><button type="button" class="btn out small" data-delete-selected disabled>Excluir selecionados</button></div>' : '') + (list.length ? '<div class="admin-grid">' + visible.map(productCard).join('') + '</div>' : '<div class="card empty">Nenhum produto encontrado.</div>') + '<div class="pages"><small>Página ' + page + ' de ' + pages + '</small><div><button class="btn out small" data-page="-1" ' + (page === 1 ? 'disabled' : '') + '>Anterior</button> <button class="btn out small" data-page="1" ' + (page === pages ? 'disabled' : '') + '>Próxima</button></div></div>';
   $('#stats').innerHTML = statCards();
   updateSelectionUI();
+  rememberPage();
 }
 
 function field(key, label, kind = 'text', values = [], full = false) {
@@ -270,12 +286,13 @@ function showPhotos() {
   updatePreview();
 }
 
-function renderEditor() { main.innerHTML = editor(); showPhotos(); }
+function renderEditor() { main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
 
 async function renderTeam() {
   const requestEpoch=epoch;
   if(!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem gerenciar a equipe.</p></section>';return;}
-  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><p>Use ao menos 12 caracteres. A pessoa poderá trocar a senha pelo botão Trocar senha ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
+  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><p>Use ao menos 12 caracteres. A pessoa poderá trocar a senha pelo menu da conta ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
+  if(location.hash==='#/equipe/novo'){main.querySelector('.head h1').textContent='Criar conta de vendedor';main.querySelectorAll('section.card')[1].hidden=true;}else{main.querySelectorAll('section.card')[0].hidden=true;main.querySelector('.head').insertAdjacentHTML('beforeend','<a class="btn" href="#/equipe/novo">Adicionar vendedor</a>');}
   try{
     const members=await backend.loadTeam();
     if(requestEpoch!==epoch||route!=='equipe'||!isAdmin())return;
@@ -311,8 +328,13 @@ function render() {
   if (!identity) { renderLogin(); return; }
   if (!dataReady) { if (loadError) renderLoadError(loadError); else renderLoading(); return; }
   const parts = (location.hash.slice(2) || 'inicio').split('/');
-  route = parts[0];
-  if(route==='equipe'){ $('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();$('#side').classList.remove('open');return; }
+  stopRestore();closeMenus();
+  route = parts[0];visibleHash=location.hash||'#/inicio';
+  const remembered=navigation().get(visibleHash);
+  if(listRoutes.has(route)){page=remembered?.page||1;query=remembered?.query||'';brand=remembered?.brand||'';status=remembered?.status||'';selectedStat=remembered?.selectedStat||'all';}
+  if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
+
+  if(route==='equipe'){ $('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
   current = route === 'novo' && canManageProducts() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
   photoIndex = 0;
   $('#crumb').textContent = ({ inicio: 'Visão geral', anuncios: 'Anúncios', estoque: 'Estoque', rascunhos: 'Rascunhos', novo: 'Novo anúncio', editar: 'Editar anúncio' })[route] || 'Visão geral';
@@ -321,7 +343,7 @@ function render() {
   else if (route === 'editar' || route === 'novo') main.innerHTML = '<section class="card empty"><h1>' + (route === 'novo' ? 'Acesso restrito' : 'Anúncio não encontrado') + '</h1><p>' + (route === 'novo' ? 'Somente administradores podem criar anúncios.' : 'O anúncio pode ter sido excluído ou não estar disponível para sua conta.') + '</p><a class="btn" href="#/anuncios">Voltar aos anúncios</a></section>';
   else { main.innerHTML = listPage(); updateList(); }
   $('#side').classList.remove('open');
-  window.scrollTo(0, 0);
+  stopRestore=restoreNavigationPosition(remembered);
 }
 
 function updateCache(product) {
@@ -374,14 +396,13 @@ async function persistCurrent(isActive) {
 
 async function saveCurrent() {
   if (!current || !canManageProducts()) return;
-  const id = current.id;
   const form = $('#editorform');
   if (!form.reportValidity()) return;
   syncForm();
   clearError('#editorerror');
   await operation(async isActive => {
     if (!await persistCurrent(isActive)) return;
-    if (current?.id === id) renderEditor();
+    returnToList();
     notify('Rascunho salvo.');
   }, '#editorerror');
 }
@@ -495,6 +516,9 @@ async function confirmDelete() {
   }, '#deleteerror');
 }
 
+function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><form id="profileform" class="form"><label class="field">Nome completo<input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" required></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
+function passwordPage(){return '<div class="head"><h1>Trocar senha</h1></div><section class="card"><form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="12" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" maxlength="72" required></label>'+errorBox('passworderror')+'<button class="btn" type="submit">Salvar nova senha</button></form></section>';}
+async function saveProfile(form){if(!form.reportValidity())return;clearError('#profileerror');await operation(async isActive=>{const updated=await backend.updateProfile({fullName:form.elements.fullName.value});if(!isActive())return;identity=updated;updateShell();notify('Perfil atualizado.');},'#profileerror');}
 function openPassword() {
   showDialog(dialogHead('Trocar senha') + '<form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="12" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" required></label>' + errorBox('passworderror') + '<button type="submit" class="btn">Salvar nova senha</button></form>');
 }
@@ -592,9 +616,10 @@ function resetFilters() { query = ''; brand = ''; status = ''; page = 1; selecti
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
+  if (form.id === 'profileform') { void saveProfile(form); return; }
   if (form.id === 'loginform') { void login(form); return; }
   if (form.id === 'editorform') { void saveCurrent(); return; }
   if (form.id === 'moveform') { void applyMove(form); return; }
@@ -627,7 +652,8 @@ document.addEventListener('click', event => {
   if (mutationBusy && event.target.closest('a[href^="#"]')) { event.preventDefault(); return; }
   const button = event.target.closest('button');
   if (!button || button.disabled || mutationBusy) return;
-  if (button.id === 'menu') { $('#side').classList.toggle('open'); return; }
+  if (button.id === 'menu') { const open=$('#side').classList.toggle('open');button.setAttribute('aria-expanded',String(open));return; }
+  if(button.id==='account-toggle'){const menu=$('#account-menu');if(menu){menu.hidden=!menu.hidden;button.setAttribute('aria-expanded',String(!menu.hidden));}return;}
   if (button.hasAttribute('data-close')) { dialog.close(); pendingDelete = []; return; }
   if (button.hasAttribute('data-retry-load')) { void authenticateAndLoad(); return; }
   if (!identity) return;
@@ -640,7 +666,7 @@ document.addEventListener('click', event => {
     const next = button.dataset.stat;
     resetFilters();
     selectedStat = next;
-    if (route === 'rascunhos' && next !== 'draft') { history.replaceState(null, '', '#/inicio'); render(); return; }
+    if (route === 'rascunhos' && next !== 'draft') { navigation().set('#/inicio',{y:0,page,query,brand,status,selectedStat});history.replaceState(null, '', '#/inicio'); render(); return; }
     updateList(); return;
   }
   if (button.hasAttribute('data-reset-filters')) { resetFilters(); updateList(); return; }
@@ -671,7 +697,7 @@ document.addEventListener('click', event => {
 });
 
 dialog.addEventListener('cancel', event => { if (mutationBusy) event.preventDefault(); else pendingDelete = []; });
-window.addEventListener('hashchange', () => { if (dialog.open && !mutationBusy) dialog.close(); page = 1; query = ''; brand = ''; status = ''; selectedStat = 'all'; selection.setContext('route-' + location.hash, []); render(); });
+window.addEventListener('hashchange', () => { if (dialog.open && !mutationBusy) dialog.close(); selection.setContext('route-' + location.hash, []); render(); });
 function refreshIdentity() {
   if (!identity || authBusy || mutationBusy || identityRefresh) return;
   identityRefresh = true;

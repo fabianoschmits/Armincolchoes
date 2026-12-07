@@ -2,6 +2,30 @@ import { readFile } from 'node:fs/promises';
 import { parseEnv } from 'node:util';
 import path from 'node:path';
 import { publicAdminConfig } from './admin-config.mjs';
+import { createNavigationMemory, restoreNavigationPosition } from '../admin/navigation.js';
+
+function navigationSource(source){
+ const setup=`const createNavigationMemory=${createNavigationMemory.toString()};
+const restoreNavigationPosition=${restoreNavigationPosition.toString()};
+const navigationMemory=createNavigationMemory(sessionStorage,'shop');
+let visibleRoute=routeKey(),stopNavigationRestore=()=>{};
+function rememberNavigation(){if(visibleRoute!==routeKey())return;const forms={};for(const id of ['filters','guide','header-search']){const form=document.getElementById(id);if(form)forms[id]=Object.fromEntries(new FormData(form));}navigationMemory.set(visibleRoute,{y:window.scrollY,forms});}
+function restoreNavigation(){stopNavigationRestore();visibleRoute=routeKey();const record=navigationMemory.get(visibleRoute);for(const [id,values] of Object.entries(record?.forms||{}))applyFields(document.getElementById(id),values);stopNavigationRestore=restoreNavigationPosition(record);}
+document.addEventListener('click',event=>{if(event.target.closest('a[href^="#"]'))rememberNavigation();},true);
+window.addEventListener('pagehide',rememberNavigation);
+window.addEventListener('scroll',()=>{if(visibleRoute===routeKey())rememberNavigation();},{passive:true});
+const menuStyle=document.createElement('style');menuStyle.textContent='button[data-action="menu"]{border:0;background:transparent;box-shadow:none}';document.head.append(menuStyle);
+function closeShopMenu(){const panel=document.getElementById('mobilepanel');if(panel)panel.hidden=true;document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');}
+document.addEventListener('click',event=>{if(!event.target.closest('#mobilepanel,[data-action="menu"],[data-action="search"]'))closeShopMenu();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){const panel=document.getElementById('mobilepanel');if(panel&&!panel.hidden){closeShopMenu();document.querySelector('[data-action="menu"]')?.focus();}}});
+document.addEventListener('click',event=>{const button=event.target.closest('[data-action="menu"]');if(button){const open=!document.getElementById('mobilepanel').hidden;button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');}});
+`;
+ source=source.replace("function persistPosition(){writeSession('scroll-position',{route:routeKey(),y:window.scrollY})}","function persistPosition(){rememberNavigation()}");
+ source=source.replace("const savedPosition=readSession('scroll-position',null);",setup);
+ source=source.replace("window.addEventListener('hashchange',()=>render());render(false);","window.addEventListener('hashchange',()=>{stopNavigationRestore();render(!navigationMemory.get(routeKey()));restoreNavigation()});render(false);restoreNavigation();");
+ source=source.replace(/if\(savedPosition\?\.route===routeKey\(\).*?;\r?\n/,'');
+ return source;
+}
 
 export function storefrontConfig(env = {}) {
  const mode=env.ARMIN_STOREFRONT_BACKEND || 'snapshot';
@@ -56,8 +80,8 @@ async function loadCatalog(){
 try{products.splice(0,products.length,...await loadCatalog());}
 catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catálogo temporariamente indisponível</h1><p>Tente novamente em instantes.</p><button class="btn" id="catalog-retry">Tentar novamente</button></div></section>';document.querySelector('#catalog-retry').addEventListener('click',()=>location.reload());return;}
 `;
- const body=source.replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
+ const body=navigationSource(source).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
   .replace('list.map(card)','list.filter(Boolean).map(card)')
   .replace('offerHero(products[slideIndex-1])','(products[slideIndex-1]?.available?offerHero(products[slideIndex-1]):originalHero())');
- return `(async()=>{\n${body}\nlet catalogRefreshing=false;\nwindow.addEventListener('focus',async()=>{if(catalogRefreshing)return;catalogRefreshing=true;try{const rows=await loadCatalog();products.splice(0,products.length,...rows);cleanCart();render(false);initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});\n})();\n`;
+ return `(async()=>{\n${body}\nlet catalogRefreshing=false;\nwindow.addEventListener('focus',async()=>{if(catalogRefreshing)return;catalogRefreshing=true;try{const rows=await loadCatalog();rememberNavigation();products.splice(0,products.length,...rows);cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});\n})();\n`;
 }

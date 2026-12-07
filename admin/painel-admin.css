@@ -29,3 +29,15 @@
 #history>div{border-bottom:1px solid var(--line);padding:7px 0;font-size:12px;font-weight:400}
 @media(max-width:800px){.admin-account{gap:5px}.admin-account .btn{font-size:11px;padding:6px;min-height:34px}.admin-identity{max-width:100px;font-size:10px}.workspace>header .avatar{display:none}.workspace>header>span:not(.avatar){font-size:11px;margin:0 5px}.admin-login{margin:25px auto}.admin-bulk{gap:7px 10px}.admin-bulk .check{font-size:11px}.admin-bulk #selection-count{font-size:11px}.admin-delete-link{font-size:11px}}
 @media(max-width:400px){.admin-identity{display:none}.admin-bulk #selection-count{margin-left:0}.admin-bulk [data-delete-selected]{margin-left:auto}}
+/* Account actions use the existing header avatar and palette. */
+#menu{border:0;background:transparent;box-shadow:none}
+.workspace>header .avatar:not([hidden]){display:flex!important;align-items:center;justify-content:center;border:0;cursor:pointer;font:inherit;font-size:12px}
+.admin-account{position:relative}
+.account-menu{position:absolute;right:-46px;top:calc(100% + 20px);z-index:80;width:min(290px,calc(100vw - 32px));padding:16px;background:var(--white,#fff);border:1px solid var(--line,#dedbd2);border-radius:12px;box-shadow:0 12px 30px #142f4920;display:grid;gap:4px}
+.account-menu strong,.account-menu small{overflow-wrap:anywhere;padding:2px 8px}
+.account-menu small{color:var(--muted,#6b7478);font-size:12px}
+.account-menu a,.account-menu button{display:block;text-align:left;padding:10px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+.account-menu a:hover,.account-menu button:hover{background:var(--cream,#faf7f0)}
+#account-toggle:focus-visible,.account-menu a:focus-visible,.account-menu button:focus-visible,#menu:focus-visible{outline:2px solid var(--navy,#15344b);outline-offset:3px}
+@media(max-width:800px){.account-menu{right:-44px}.admin-identity{max-width:90px}}
+@media(max-width:800px){.workspace>header{z-index:30}#side{top:57px;height:calc(100dvh - 57px)}}

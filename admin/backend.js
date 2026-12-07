@@ -167,6 +167,18 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       return run(async () => { const response = await client.auth.signOut({ scope: 'local' }); if (response.error) throw response.error; });
     },
 
+    updateProfile({fullName} = {}) {
+      return run(async () => {
+        await requireIdentity();
+        const generation=authGeneration;
+        if(typeof fullName!=='string'||fullName.trim().length<2||fullName.trim().length>100)throw failure('VALIDATION');
+        const response=await client.auth.updateUser({data:{full_name:fullName.trim()}});
+        assertCurrent(generation);
+        if(response.error)throw response.error;
+        return readIdentity();
+      });
+    },
+
     changePassword(currentPassword, newPassword) {
       return run(async () => {
         const identity = await requireIdentity();

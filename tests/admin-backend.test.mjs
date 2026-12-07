@@ -232,3 +232,13 @@ test('error mapping never exposes backend messages', () => {
     assert.equal(mapped.message.includes('private'), false);
   }
 });
+
+test('profile updates only the verified staff name, never role or e-mail', async () => {
+ const {backend,state}=fixture();
+ await backend.updateProfile({fullName:'  Fabiano Schmits  ',role:'admin',email:'other@example.test'});
+ assert.deepEqual(state.requests.find(r=>r.kind==='updateUser').attributes,{data:{full_name:'Fabiano Schmits'}});
+ const denied=fixture({staff:{user_id:'u1',role:'seller',active:false}});
+ await assert.rejects(denied.backend.updateProfile({fullName:'Pessoa'}));
+ assert.equal(denied.state.requests.some(r=>r.kind==='updateUser'),false);
+ await assert.rejects(backend.updateProfile({fullName:'x'}));
+});
