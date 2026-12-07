@@ -1,0 +1,232 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAdminBackend, normalizeBackendError } from '../admin/backend.js';
+
+const config = { adminMode: 'supabase', supabaseUrl: 'https://example.supabase.co', supabasePublishableKey: 'sb_publishable_test' };
+
+// Only the SDK boundary is replaced: the real adapter must authorize, map, and build every request.
+function fixture(overrides = {}) {
+  const state = {
+    user: { id: 'u1', email: 'staff@example.test', user_metadata: { full_name: 'Pessoa', role: 'admin' } },
+    staff: { user_id: 'u1', role: 'admin', active: true },
+    brands: [{ id: 7, name: 'Inducol', active: true }],
+    products: [{ id: 'p1', name: 'Anúncio', brand_id: 7, stock: 2, price: 100, updated_at: '2026-12-07T12:00:00.123456Z', product_images: [], stock_movements: [], deleted_at: null }],
+    requests: [], rpcError: null, signsOut: 0, signOutOptions: [], authCallback: null, insideAuthCallback: false,
+    ...overrides
+  };
+  const client = {
+    auth: {
+      async getUser() { state.requests.push({ kind: 'getUser' }); return { data: { user: state.user }, error: state.userError ?? null }; },
+      async signInWithPassword(credentials) { state.requests.push({ kind: 'signIn', credentials }); return { data: { user: state.user }, error: state.signInError ?? null }; },
+      async updateUser(attributes) { state.requests.push({ kind: 'updateUser', attributes }); return { data: { user: state.user }, error: null }; },
+      async signOut(options) { state.signsOut++; state.signOutOptions.push(options); return { error: state.signOutError ?? null }; },
+      onAuthStateChange(callback) { state.authCallback = callback; return { data: { subscription: { unsubscribe() { state.authCallback = null; } } } }; }
+    },
+    from(table) {
+      const request = { kind: 'read', table, filters: [] };
+      state.requests.push(request);
+      const query = {
+        select(columns) { request.columns = columns; return query; },
+        eq(column, value) { request.filters.push(['eq', column, value]); return query; },
+        is(column, value) { request.filters.push(['is', column, value]); return query; },
+        order() { return query; },
+        maybeSingle() { request.single = true; return query; },
+        single() { request.single = true; return query; },
+        then(resolve, reject) {
+          let rows = table === 'staff' ? (state.staff ? [state.staff] : []) : state[table] ?? [];
+          rows = rows.filter(row => request.filters.every(([, column, value]) => row[column] === value));
+          if (table === 'products' && state.productReadGate) {
+            state.productReadStarted?.();
+            return state.productReadGate.then(() => ({ data: request.single ? rows[0] ?? null : rows, error: null })).then(resolve, reject);
+          }
+          return Promise.resolve({ data: request.single ? rows[0] ?? null : rows, error: state.readError ?? null }).then(resolve, reject);
+        }
+      };
+      return query;
+    },
+    async rpc(name, args) {
+      state.requests.push({ kind: 'rpc', name, args });
+      if (state.rpcError) return { data: null, error: state.rpcError };
+      if (name === 'adjust_stock') state.products[0] = { ...state.products[0], stock: state.products[0].stock + args.p_delta };
+      if (name === 'admin_save_product') state.products[0] = { ...state.products[0], ...args.p_product };
+      return { data: name === 'admin_soft_delete_products' ? args.p_product_ids.map(id => ({ product_id: id, deleted_at: '2026-12-07T15:00:00Z' })) : state.products[0], error: null };
+    },
+    storage: {
+      from(bucket) {
+        return {
+          async upload(path, file, options) { state.requests.push({ kind: 'upload', bucket, path, size: file.size, options }); return { data: { path }, error: state.storageError ?? null }; },
+          async createSignedUrl(path, expiresIn) { state.requests.push({ kind: 'signImage', bucket, path, expiresIn }); return { data: { signedUrl: `https://example.test/signed/${path}` }, error: state.storageError ?? null }; }
+        };
+      }
+    }
+  };
+  return { state, backend: createAdminBackend(config, { client }) };
+}
+
+test('identity comes from verified user and active staff, never the role in metadata', async () => {
+  const { backend, state } = fixture({ staff: { user_id: 'u1', role: 'seller', active: true } });
+  assert.deepEqual(await backend.getIdentity(), { id: 'u1', email: 'staff@example.test', fullName: 'Pessoa', role: 'seller' });
+  assert.ok(state.requests.some(r => r.kind === 'getUser'));
+  state.staff.active = false;
+  assert.equal(await backend.getIdentity(), null);
+  await assert.rejects(backend.signIn('staff@example.test', 'test-password'), { code: 'ACCESS_DENIED' });
+  assert.ok(state.signsOut > 0);
+});
+
+test('no user returns null and management reads require authentication', async () => {
+  const { backend, state } = fixture({ user: null });
+  assert.equal(await backend.getIdentity(), null);
+  await assert.rejects(backend.load(), { code: 'AUTH_REQUIRED' });
+  assert.equal(state.requests.filter(r => r.table === 'products').length, 0);
+});
+
+test('load excludes deleted rows and signs private images without changing canonical references', async () => {
+  const ref = 'storage://armin-drafts/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png';
+  const { backend, state } = fixture();
+  state.products[0].product_images = [{ position: 0, url: ref }];
+  state.products.push({ id: 'deleted', deleted_at: '2026-12-06T00:00:00Z' });
+  const result = await backend.load();
+  assert.deepEqual(result.products.map(p => p.id), ['p1']);
+  assert.equal(result.products[0].brand, 'Inducol');
+  assert.equal(result.products[0].images[0], ref);
+  assert.equal(backend.imageUrl(ref), 'https://example.test/signed/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png');
+  assert.equal(backend.imageUrl('/catalogo/linha-0.svg'), '/catalogo/linha-0.svg');
+  const sign = state.requests.find(r => r.kind === 'signImage');
+  assert.equal(sign.bucket, 'armin-drafts');
+  assert.ok(sign.expiresIn >= 3600);
+  await backend.signOut();
+  assert.equal(backend.imageUrl(ref), '/fallback.svg');
+});
+
+test('seller can adjust stock but cannot send commercial writes, deletion or uploads', async () => {
+  const { backend, state } = fixture({ staff: { user_id: 'u1', role: 'seller', active: true } });
+  await assert.rejects(backend.saveProduct({ id: 'p1' }), { code: 'ACCESS_DENIED' });
+  await assert.rejects(backend.deleteProducts(['p1']), { code: 'ACCESS_DENIED' });
+  await assert.rejects(backend.uploadImage('p1', new Blob(['photo'], { type: 'image/png' })), { code: 'ACCESS_DENIED' });
+  assert.equal(state.requests.filter(r => ['rpc', 'upload'].includes(r.kind)).length, 0);
+  assert.equal((await backend.adjustStock('p1', -1, 'Venda')).stock, 1);
+});
+
+test('a read started before logout cannot return private products or refill image cache', async () => {
+  let release;
+  let markStarted;
+  const gate = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { markStarted = resolve; });
+  const { backend, state } = fixture({ productReadGate: gate, productReadStarted: markStarted });
+  const ref = 'storage://armin-drafts/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png';
+  state.products[0].product_images = [{ position: 0, url: ref }];
+  const pending = backend.load();
+  await started;
+  await backend.signOut();
+  release();
+  await assert.rejects(pending, { code: 'AUTH_REQUIRED' });
+  assert.equal(backend.imageUrl(ref), '/fallback.svg');
+});
+
+test('save uses transactional commercial payload and refetches the persisted model', async () => {
+  const { backend, state } = fixture();
+  const result = await backend.saveProduct({ id: 'p1', name: 'Novo nome', brand: 'Inducol', stock: 999, status: 'published', isDemo: false, updatedAt: '2026-12-07T12:00:00.123456Z', images: ['/catalogo/linha-0.svg'] });
+  const request = state.requests.find(r => r.kind === 'rpc');
+  assert.equal(request.name, 'admin_save_product');
+  assert.equal(request.args.p_product.brand_id, 7);
+  assert.equal(Object.hasOwn(request.args.p_product, 'stock'), false);
+  assert.equal(Object.hasOwn(request.args.p_product, 'status'), false);
+  assert.equal(Object.hasOwn(request.args.p_product, 'is_demo'), false);
+  assert.deepEqual(request.args.p_images, ['/catalogo/linha-0.svg']);
+  assert.equal(request.args.p_expected_updated_at, '2026-12-07T12:00:00.123456Z');
+  assert.equal(result.name, 'Novo nome');
+  assert.equal(result.stock, 2);
+});
+
+test('RPC conflicts are safe errors and stock network failures are not retried', async () => {
+  const { backend, state } = fixture({ rpcError: { code: '40001', message: 'raw SQL secret details' } });
+  await assert.rejects(backend.saveProduct({ id: 'p1' }), error => error.code === 'CONFLICT' && !error.message.includes('secret'));
+  state.rpcError = { message: 'Failed to fetch raw SQL secret details' };
+  await assert.rejects(backend.adjustStock('p1', 1, 'Reposição', 199), error => error.code === 'NETWORK' && /Recarregue o estoque/.test(error.message));
+  assert.equal(state.requests.filter(r => r.kind === 'rpc' && r.name === 'adjust_stock').length, 1);
+});
+
+test('delete returns only confirmed ids and rejects invalid batch before any RPC', async () => {
+  const { backend, state } = fixture();
+  await assert.rejects(backend.deleteProducts([]), { code: 'VALIDATION' });
+  assert.deepEqual(await backend.deleteProducts(['p1', 'p2']), ['p1', 'p2']);
+  const request = state.requests.find(r => r.kind === 'rpc');
+  assert.equal(request.name, 'admin_soft_delete_products');
+  assert.deepEqual(request.args.p_product_ids, ['p1', 'p2']);
+  assert.ok(request.args.p_reason.length > 0);
+});
+
+test('deleting one product keeps signed photos for surviving products', async () => {
+  const deletedRef = 'storage://armin-drafts/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png';
+  const survivingRef = 'storage://armin-drafts/p2/57911c59-112c-4375-a5bd-561282bb6e7a.webp';
+  const { backend, state } = fixture();
+  state.products[0].product_images = [{ position: 0, url: deletedRef }];
+  state.products.push({ id: 'p2', name: 'Outro anúncio', brand_id: 7, stock: 1, price: 120, deleted_at: null, product_images: [{ position: 0, url: survivingRef }], stock_movements: [] });
+  await backend.load();
+  assert.equal(backend.imageUrl(survivingRef), 'https://example.test/signed/p2/57911c59-112c-4375-a5bd-561282bb6e7a.webp');
+  await backend.deleteProducts(['p1']);
+  assert.equal(backend.imageUrl(deletedRef), '/fallback.svg');
+  assert.equal(backend.imageUrl(survivingRef), 'https://example.test/signed/p2/57911c59-112c-4375-a5bd-561282bb6e7a.webp');
+});
+
+test('logout targets only this device and clears private cache even when revocation fails', async () => {
+  const ref = 'storage://armin-drafts/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png';
+  const { backend, state } = fixture();
+  state.products[0].product_images = [{ position: 0, url: ref }];
+  await backend.load();
+  state.signOutError = { message: 'Failed to fetch sensitive detail' };
+  await assert.rejects(backend.signOut(), { code: 'NETWORK' });
+  assert.deepEqual(state.signOutOptions, [{ scope: 'local' }]);
+  assert.equal(backend.imageUrl(ref), '/fallback.svg');
+});
+
+test('uploads validate MIME, size and existing product then return a canonical private reference', async () => {
+  const { backend, state } = fixture();
+  await assert.rejects(backend.uploadImage('p1', new Blob(['x'], { type: 'image/svg+xml' })), { code: 'VALIDATION' });
+  await assert.rejects(backend.uploadImage('p1', new Blob([new Uint8Array(8388609)], { type: 'image/png' })), { code: 'VALIDATION' });
+  await assert.rejects(backend.uploadImage('missing', new Blob(['x'], { type: 'image/png' })), { code: 'VALIDATION' });
+  assert.equal(state.requests.filter(r => r.kind === 'upload').length, 0);
+  const ref = await backend.uploadImage('p1', new Blob(['photo'], { type: 'image/jpeg' }));
+  assert.match(ref, /^storage:\/\/armin-drafts\/p1\/[0-9a-f-]{36}\.jpg$/);
+  const request = state.requests.find(r => r.kind === 'upload');
+  assert.equal(request.bucket, 'armin-drafts');
+  assert.equal(request.options.upsert, false);
+  assert.equal(backend.imageUrl(ref).startsWith('https://'), true);
+});
+
+test('password change reauthenticates the current account before updateUser', async () => {
+  const { backend, state } = fixture();
+  await backend.changePassword('old-password', 'new-password-123');
+  const authRequests = state.requests.filter(r => ['signIn', 'updateUser'].includes(r.kind));
+  assert.deepEqual(authRequests.map(r => r.kind), ['signIn', 'updateUser']);
+  assert.equal(authRequests[0].credentials.email, 'staff@example.test');
+  assert.equal(authRequests[0].credentials.password, 'old-password');
+  assert.deepEqual(authRequests[1].attributes, { password: 'new-password-123' });
+  state.signInError = { code: 'invalid_credentials', message: 'sensitive' };
+  await assert.rejects(backend.changePassword('wrong', 'new-password-456'), { code: 'AUTH_REQUIRED' });
+  assert.equal(state.requests.filter(r => r.kind === 'updateUser').length, 1);
+});
+
+test('auth subscribers run outside the SDK callback and can unsubscribe pending events', async () => {
+  const { backend, state } = fixture();
+  const events = [];
+  const unsubscribe = backend.subscribe(event => { assert.equal(state.insideAuthCallback, false); events.push(event); });
+  state.insideAuthCallback = true;
+  state.authCallback('SIGNED_OUT', null);
+  state.insideAuthCallback = false;
+  assert.deepEqual(events, []);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(events, ['SIGNED_OUT']);
+  state.authCallback('SIGNED_IN', { user: state.user });
+  unsubscribe();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(events, ['SIGNED_OUT']);
+});
+
+test('error mapping never exposes backend messages', () => {
+  for (const [error, code] of [[{ code: '42501' }, 'ACCESS_DENIED'], [{ code: '23505' }, 'VALIDATION'], [{ code: '22023' }, 'VALIDATION'], [{ status: 401 }, 'AUTH_REQUIRED'], [{ message: 'Failed to fetch' }, 'NETWORK'], [{ code: '40001' }, 'CONFLICT']]) {
+    const mapped = normalizeBackendError({ ...error, details: 'SQL private values' });
+    assert.equal(mapped.code, code);
+    assert.equal(mapped.message.includes('private'), false);
+  }
+});

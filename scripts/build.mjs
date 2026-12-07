@@ -1,8 +1,16 @@
-import { cp, rm, mkdir } from 'node:fs/promises';
+import { cp, rm, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { loadAdminConfig, injectAdminHtml } from './admin-config.mjs';
+import { prepareAdminAssets } from './admin-assets.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 await rm(path.join(root,'dist'),{recursive:true,force:true});
 await mkdir(path.join(root,'dist'),{recursive:true});
 await cp(path.join(root,'site'),path.join(root,'dist'),{recursive:true,filter:s=>path.basename(s)!=='vercel.json'});
-console.log('Build concluído: dist/ (somente arquivos públicos do site).');
+const config=await loadAdminConfig(root);
+if(config.adminMode==='supabase'){
+ await prepareAdminAssets(root,path.join(root,'dist'),config);
+ const panel=path.join(root,'dist/painel.html');
+ await writeFile(panel,injectAdminHtml(await readFile(panel,'utf8'),config));
+}
+console.log('Build concluído: dist/ (somente arquivos públicos; painel '+config.adminMode+').');

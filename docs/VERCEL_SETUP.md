@@ -1,5 +1,7 @@
 # Vercel: estado atual e integração futura
 
+Atualização: o painel local agora pode usar Supabase Auth e banco real com `ARMIN_ADMIN_BACKEND=supabase`; consulte [ADMIN_SUPABASE.md](ADMIN_SUPABASE.md). Isso foi autorizado e validado separadamente, sem deployment na Vercel. O restante deste documento registra a preparação inicial e o processo de deploy ainda pendente. No modo remoto, o build gera 47 arquivos públicos; no modo demo, os 44 originais.
+
 ## Estado confirmado em 7 de dezembro de 2026
 
 - Projeto existente: `armincolchoes` (`prj_OcQAim6m95cM298ZUO72ycYmZony`).
@@ -37,4 +39,4 @@ O build copia `site/` para `dist/` e exclui `site/vercel.json`. O resultado espe
 
 Nenhuma credencial Vercel precisa ser preenchida neste passo. Quando uma operação futura exigir acesso, usar a conta conectada ou autenticação oficial, sem gravar tokens no repositório ou em documentação.
 
-Supabase no frontend, login real, publicação de anúncios, checkout e pagamentos pertencem a fases futuras, autorizadas separadamente. Até lá, manter o modo demonstrativo e os dados locais do navegador. Chaves de serviço e senhas nunca devem ser incluídas no frontend ou no build público.
+O painel local já possui login real e gestão de rascunhos no Supabase. A produção existente permanece demonstrativa. Publicação de anúncios, vitrine dinâmica, checkout e pagamentos dependem de fases futuras. Chaves de serviço e senhas nunca devem ser incluídas no frontend ou no build público.

@@ -1,0 +1,28 @@
+/* Remote administration uses the original panel palette, typography and layout. */
+[hidden]{display:none!important}
+.admin-login{max-width:440px;margin:clamp(20px,8vh,90px) auto}
+.admin-login h1{font-size:32px}
+.admin-login .form{margin-top:20px}
+.admin-loading{padding:30px}
+.admin-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin-left:auto}
+.admin-identity{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
+.workspace>header .avatar{margin-left:12px;order:2;flex-shrink:0}
+.admin-error{background:#f5e9e2;border:1px solid #dfc5b8;border-radius:5px;color:#733d30;padding:12px;margin:12px 0;font-size:13px;outline-offset:3px}
+.admin-error p{color:inherit}
+.admin-error .btn{margin-top:10px}
+.admin-product{position:relative}
+.admin-select{position:absolute;right:8px;top:8px;z-index:2;display:grid;place-items:center;width:32px;height:32px;background:var(--paper);border:1px solid var(--line);border-radius:5px;cursor:pointer}
+.admin-select input,.admin-bulk .check input{width:18px;min-height:18px;height:18px;padding:0;accent-color:var(--navy);cursor:pointer}
+.admin-product:has(.admin-select input:checked){border-color:#75879a;box-shadow:0 0 0 1px #75879a}
+.admin-bulk{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.admin-bulk .check{min-height:32px}
+.admin-bulk #selection-count{font-size:12px;color:var(--muted);margin-left:auto}
+.admin-delete-link{align-self:flex-start;border:0;background:none;color:#873c33;text-decoration:underline;text-underline-offset:3px;font-size:12px;padding:6px 0 0}
+.admin-delete-button{width:100%;color:#873c33!important}
+.admin-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.admin-delete-list{max-height:190px;overflow:auto;padding-left:22px;margin:16px 0;overflow-wrap:anywhere}
+.admin-danger{background:#923e34;border-color:#923e34}
+#passwordform .field{margin-top:4px}
+#history>div{border-bottom:1px solid var(--line);padding:7px 0;font-size:12px;font-weight:400}
+@media(max-width:800px){.admin-account{gap:5px}.admin-account .btn{font-size:11px;padding:6px;min-height:34px}.admin-identity{max-width:100px;font-size:10px}.workspace>header .avatar{display:none}.workspace>header>span:not(.avatar){font-size:11px;margin:0 5px}.admin-login{margin:25px auto}.admin-bulk{gap:7px 10px}.admin-bulk .check{font-size:11px}.admin-bulk #selection-count{font-size:11px}.admin-delete-link{font-size:11px}}
+@media(max-width:400px){.admin-identity{display:none}.admin-bulk #selection-count{margin-left:0}.admin-bulk [data-delete-selected]{margin-left:auto}}
