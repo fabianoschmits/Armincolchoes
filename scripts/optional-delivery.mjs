@@ -1,7 +1,5 @@
-export function optionalDeliveryMarkup(){
- return '<details class="delivery-estimate"><summary>Consultar entrega (opcional)</summary><p>Informe o CEP para incluir na mensagem. Frete e prazo serão combinados com o vendedor.</p><form id="ship" class="field"><label for="estimate-cep">CEP para entrega</label><input id="estimate-cep" name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="95800-000" pattern="[0-9]{5}-?[0-9]{3}" maxlength="9" required><button class="btn out small" type="submit">Incluir CEP no pedido</button></form><div id="shipresult" role="status">'+(shipping?.cep?'CEP incluído na mensagem. Frete e prazo a combinar com o vendedor.':'')+'</div></details>';
-}
-function cartSummary(){return '<div class="summary-row total"><span>Total dos produtos</span><span>'+brl(subtotal())+'</span></div><p>Entrega opcional na próxima etapa.</p>';}
+export function optionalDeliveryMarkup(){return '';}
+function cartSummary(){return '<div class="summary-row total"><span>Subtotal dos produtos</span><span>'+brl(subtotal())+'</span></div><p>Entrega ou retirada a combinar com o vendedor na próxima etapa.</p>';}
 export function updateDeliveryTotal(){
  const result=$('#checkouttotal');if(!result)return;
  const delivery=$('#delivery')?.value==='ship';
@@ -10,7 +8,6 @@ export function updateDeliveryTotal(){
 export function optionalDeliverySource(source){
  return source
   .replace(/<form id="ship"[\s\S]*?<\/form><div id="shipresult">[\s\S]*?<\/div>/g,'')
-  .replace("<aside class=\"panel\"><h2>Seu pedido</h2>'+","<aside class=\"panel\"><h2>Seu pedido</h2>'+optionalDeliveryMarkup()+")
   .replace("+summary()+'<a class=\"btn\" href=\"#/checkout\">","+cartSummary()+'<a class=\"btn\" href=\"#/checkout\">")
   .replace("$('#checkouttotal').innerHTML='<div class=\"summary-row total\"><span>Total simulado</span><span>'+brl(subtotal()+(ship?79:0))+'</span></div>'","updateDeliveryTotal()")
   .replace("(data.get('delivery')==='ship'?79:0)","(data.get('delivery')==='ship'?(shipping?.cost||0):0)")

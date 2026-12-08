@@ -47,3 +47,39 @@ dialog:has(#publication-preview){width:min(1120px,96vw);max-width:96vw;max-heigh
 #publication-preview{display:block;width:100%;height:62dvh;min-height:360px;border:1px solid var(--line,#dedbd2);border-radius:8px;background:#faf7f0;margin:14px 0}
 .audit-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.audit-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;gap:12px}.audit-filters>*{min-width:0}.audit-filters input,.audit-filters select{max-width:100%}.audit-note{color:var(--muted,#6b7478);font-size:13px;line-height:1.6;margin:16px 0}.audit-events{display:grid;gap:14px;margin:12px 0}.audit-event-head{display:flex;justify-content:space-between;gap:12px;align-items:start}.audit-event p{font-size:13px;overflow-wrap:anywhere;margin:7px 0}.audit-event time{font-size:12px;white-space:nowrap}.audit-event summary{cursor:pointer;margin-top:12px;font-size:13px}.audit-table{overflow:auto;margin-top:12px}.audit-table table{border-collapse:collapse;width:100%;font-size:12px}.audit-table th,.audit-table td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line,#dedbd2);max-width:350px;min-width:90px;white-space:pre-wrap;overflow-wrap:anywhere}.session-data{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-top:18px}.session-data dt{font-size:12px;color:var(--muted,#6b7478)}.session-data dd{margin:4px 0 0;font-size:13px}
 @media(max-width:600px){.audit-event-head{flex-direction:column}.audit-tabs .btn{flex:1}.audit-filters{grid-template-columns:1fr 1fr}.audit-filters label:first-child{grid-column:1/-1}.audit-table th,.audit-table td{max-width:200px}#publication-preview{height:60dvh;min-height:320px}}
+
+/* Compact editor disclosures keep the existing paper, type and navy actions. */
+.editor-heading h1{margin-top:8px}
+.editor-actionbar{position:sticky;top:64px;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;margin-bottom:16px;background:var(--bg)}
+.editor-actions{display:flex;gap:8px;flex-shrink:0}
+#editor-save-state{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+#editor-save-state.has-changes{color:var(--navy);font-weight:600}
+.card.editor-section{padding:0;scroll-margin-top:145px}
+.editor-section>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none;padding:16px 18px;cursor:pointer;border-radius:7px}
+.editor-section>summary::-webkit-details-marker{display:none}
+.editor-section>summary:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+.editor-section-label{display:grid;gap:5px;min-width:0}
+.editor-section-label strong{font:500 22px/1.15 'Playfair Display',Georgia,serif}
+.editor-section-label small{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.editor-section-icon{flex-shrink:0;font-size:23px;line-height:1;color:var(--navy)}
+.editor-section[open]>.editor-section-icon,.editor-section[open]>summary>.editor-section-icon{transform:rotate(45deg)}
+.editor-section[open]>summary{border-bottom:1px solid var(--line);border-radius:7px 7px 0 0}
+.editor-section-content{padding:16px 18px 18px;margin-top:0}
+.editor-section-content>p{font-size:12px;line-height:1.6;margin-bottom:12px}
+.editor-full-preview{width:100%;margin-top:16px;white-space:normal}
+.sidepreview{top:140px}
+.sidepreview .card>p{font-size:12px;line-height:1.6;margin-top:8px}
+#list-title{scroll-margin-top:80px}
+@media(max-width:800px){
+  #side{overflow-y:auto;overscroll-behavior:contain}
+  .editor-actionbar{top:58px;flex-wrap:wrap;gap:6px;padding:10px 0}
+  #editor-save-state{flex-basis:100%;font-size:11px}
+  .editor-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+  .editor-actions .btn{min-height:44px;white-space:normal;font-size:12px;padding:8px}
+  .card.editor-section{scroll-margin-top:170px}
+  .editor-section>summary{padding:14px 13px}
+  .editor-section-label strong{font-size:21px}
+  .editor-section-content{padding:14px 13px}
+  .sidepreview{position:static}
+  #list-title{scroll-margin-top:72px}
+}

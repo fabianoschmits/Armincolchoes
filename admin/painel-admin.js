@@ -6,10 +6,13 @@ import {createAuditController} from './audit.js';
 import { createPageSelection } from './selection.js';
 import {listingSection,listingLabels,listingActions,actionLabels} from './listing-state.js';
 import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
+import {createEditorDraftMemory,createEditorSectionMemory,revealEditorControl,validateEditorForm} from './editor-state.js';
+import {installPanelAccessibility} from './interactions.js';
 
 const $ = selector => document.querySelector(selector);
 const main = $('#main');
 const dialog = $('#preview');
+const panelA11y=installPanelAccessibility();
 const sizes = window.ARMIN_CATALOG?.sizes || {};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = value => Number.isFinite(Number(value))&&Number(value)>=0?Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }):'Preço a definir';
@@ -23,6 +26,7 @@ document.addEventListener('input',event=>{
  input.setSelectionRange(cursor,cursor);
 });
 const selection = createPageSelection();
+const editorDrafts=createEditorDraftMemory();
 let backend,audit;
 let editorBaseline='',pendingPublication=null,sessionSync=false;
 let identity = null;
@@ -47,17 +51,24 @@ let selecting=false,pendingTransition=null;
 let identityRefresh = false;
 let teamMembers = [];
 let visibleHash='',stopRestore=()=>{};
+let approvedEditorHash='';
+let newEditorId='';
 try{history.scrollRestoration='manual';}catch{}
 const listRoutes=new Set(['inicio','anuncios','estoque','rascunhos','pausados','sem-estoque','excluidos']);
 const routeSections={anuncios:'announced',rascunhos:'draft',pausados:'paused','sem-estoque':'zero',excluidos:'deleted'};
 const currentSection=()=>routeSections[route]||selectedStat;
 const navigation=()=>createNavigationMemory(sessionStorage,'staff-'+identity.id);
+const editorSections=()=>createEditorSectionMemory(sessionStorage,identity.id);
+function rememberEditorDraft(){if(current&&$('#editorform')&&canManageProducts()){syncForm();editorDrafts.remember(current,editorBaseline);}}
+function editorHasChanges(){rememberEditorDraft();return Boolean(current&&editorDrafts.get(current.id));}
+function confirmEditorNavigation(){return !editorHasChanges()||window.confirm('Este anúncio tem alterações não salvas. Sair da edição? Você poderá retomá-las neste painel enquanto não recarregar a página nem sair da conta.');}
 function rememberPage(){if(!identity||!visibleHash||visibleHash!==(location.hash||'#/inicio'))return;navigation().set(visibleHash,{y:window.scrollY,page,query,brand,status,selectedStat});}
-function closeMenus(){ $('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}
+function closeMenus(){ $('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');panelA11y.sync();}
 function returnToList(){const origin=identity&&navigation().get('editor-origin');const target=origin?.hash||'#/anuncios';history.replaceState(null,'',target);render();}
-document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#/"]');if(!a||mutationBusy)return;rememberPage();if(identity&&listRoutes.has(route)&&/^#\/(editar|novo)(\/|$)/.test(a.getAttribute('href')))navigation().set('editor-origin',{hash:location.hash||'#/inicio'});},true);
+document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#/"]');if(!a||mutationBusy||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||a.target==='_blank')return;if(a.hash!==location.hash){if(!confirmEditorNavigation()){event.preventDefault();event.stopImmediatePropagation();return;}approvedEditorHash=a.hash;}rememberPage();if(identity&&listRoutes.has(route)&&/^#\/(editar|novo)(\/|$)/.test(a.getAttribute('href')))navigation().set('editor-origin',{hash:location.hash||'#/inicio'});},true);
 window.addEventListener('scroll',()=>{if(!mutationBusy)rememberPage();},{passive:true});
 window.addEventListener('pagehide',rememberPage);
+window.addEventListener('beforeunload',event=>{rememberEditorDraft();if(editorDrafts.hasChanges()){event.preventDefault();event.returnValue='';}});
 document.addEventListener('click',event=>{if(!event.target.closest('#side,#menu')){$('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');}if(!event.target.closest('#admin-account,#account-toggle')){const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){const accountOpen=$('#account-menu')&&!$('#account-menu').hidden;closeMenus();if(accountOpen)$('#account-toggle')?.focus();}});
 
@@ -128,6 +139,7 @@ function updateShell() {
 
 function clearSession(message = '') {
   audit?.clear();
+  editorDrafts.clear();editorBaseline='';approvedEditorHash='';newEditorId='';
   epoch++;
   identity = null;
   products = [];
@@ -269,12 +281,27 @@ function field(key, label, kind = 'text', values = [], full = false) {
   return '<label class="field ' + (full ? 'full' : '') + '">' + label + (kind === 'select' ? '<select name="' + key + '"' + disabled + '>' + opts(values, value) + '</select>' : kind === 'textarea' ? '<textarea name="' + key + '"' + disabled + '>' + esc(value) + '</textarea>' : '<input name="' + key + '" type="' + kind + '" value="' + esc(value) + '"' + disabled + (kind === 'number' ? ' min="' + (['minimum'].includes(key) ? '0' : ['installments'].includes(key) ? '1' : '0.01') + '" step="' + (['minimum', 'installments'].includes(key) ? '1' : ['price', 'old'].includes(key) ? '0.01' : 'any') + '"' + (key === 'installments' ? ' max="24"' : '') : '') + '>') + '</label>';
 }
 
-function section(title, description, content) { return '<section class="card"><div class="sectionhead"><h2>' + title + '</h2><p>' + description + '</p></div><div class="fields">' + content + '</div></section>'; }
+function section(key,title,description,content,fields=true){
+  return '<details class="card editor-section" data-editor-section="'+key+'" '+(editorSections().isOpen(current.id,key)?'open':'')+'><summary><span class="editor-section-label"><strong>'+title+'</strong><small data-editor-summary="'+key+'">'+esc(description)+'</small></span><span class="editor-section-icon" aria-hidden="true">+</span></summary><div class="editor-section-content '+(fields?'fields':'')+'">'+content+'</div></details>';
+}
 
 function editor() {
   const saved = Boolean(current.updatedAt);
   const disabled = canManageProducts() ? '' : ' disabled';
-  return '<div class="head"><div><a href="#/anuncios">← Anúncios</a><h1 style="margin-top:8px">' + (canManageProducts() ? saved ? 'Editar anúncio' : 'Novo anúncio' : 'Consultar anúncio') + '</h1><p>' + (canManageProducts() ? 'Edite, salve como rascunho ou revise para publicar.' : 'Consulte os dados e registre movimentações de estoque.') + '</p></div>' + (canManageProducts() ? '<button class="btn" type="button" data-save>Salvar rascunho</button>' : '') + '</div>' + errorBox('editorerror') + '<div class="editor"><form id="editorform" class="form"><nav class="editor-jump" aria-label="Seções do anúncio">' + ['Informações', 'Características', 'Preços', 'Estoque', 'Fotos', 'SEO'].map((label, i) => '<button type="button" data-jump="' + i + '">' + label + '</button>').join('') + '</nav>' + section('Informações do anúncio', 'Identificação e categorias.', field('name', 'Nome do produto', 'text', [], true) + field('brand', 'Marca', 'select', brandNames()) + field('cat', 'Categoria', 'select', ['Colchões', 'Camas box', 'Bases', 'Acessórios']) + field('sku', 'Código interno / SKU') + field('ean', 'Código de barras / EAN') + field('description', 'Descrição comercial', 'textarea', [], true)) + section('Características', 'Dados usados na busca e nas recomendações.', field('size', 'Tamanho', 'select', Object.keys(sizes)) + field('type', 'Tecnologia', 'select', ['Espuma', 'Molas ensacadas', 'Molas', 'Híbrido', 'Látex']) + field('comfort', 'Conforto', 'select', ['Macio', 'Intermediário', 'Firme']) + field('density', 'Densidade') + field('width', 'Largura (cm)', 'number') + field('length', 'Comprimento (cm)', 'number') + field('height', 'Altura (cm)', 'number') + field('weight', 'Peso suportado por pessoa (kg)', 'number') + field('color', 'Cor / acabamento') + field('warranty', 'Garantia') + field('materials', 'Materiais', 'textarea', [], true) + field('features', 'Diferenciais', 'textarea', [], true)) + section('Preços e ofertas', 'O preço fica oculto na prévia quando não há estoque.', field('price', 'Preço de venda (R$)', 'number') + field('old', 'Preço anterior (R$)', 'number') + field('installments', 'Parcelas', 'number') + field('offerStart', 'Início da oferta', 'date') + field('offerEnd', 'Fim da oferta', 'date') + '<label class="check"><input type="checkbox" name="interestFree" ' + (current.interestFree ? 'checked' : '') + disabled + '> Sem juros</label>') + section('Estoque', 'Quantidade visível somente à equipe da loja.', '<label class="field">Quantidade disponível<input name="stock" type="number" value="' + Number(current.stock || 0) + '" min="0" max="1000000" step="1" required></label>' + field('minimum', 'Estoque mínimo', 'number') + '<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="' + esc(current.id) + '">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>') + '<section class="card"><div class="sectionhead"><h2>Fotos do produto</h2><p>A primeira imagem é a capa. Organize as demais para o carrossel.</p></div><div id="photos"></div>' + (canManageProducts() ? '<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>' : '') + '</section>' + section('Exibição e SEO', 'Configuração da vitrine e da busca.', field('metaTitle', 'Título SEO', 'text', [], true) + field('metaDescription', 'Descrição SEO', 'textarea', [], true) + '<label class="check"><input type="checkbox" name="featured" ' + (current.featured ? 'checked' : '') + disabled + '> Destaque na página inicial</label>') + (canManageProducts() ? '<button class="btn" type="submit">Salvar rascunho</button>' : '') + '</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div></div><div class="card"><h3>Publicação</h3><p style="margin:8px 0 14px">Revise a página completa do produto antes de confirmar. Alterações salvas como rascunho não substituem a versão publicada.</p><button class="btn" type="button" data-publish style="width:100%">Revisar e publicar</button></div>' + (canManageProducts() && saved ? '<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="' + esc(current.id) + '">Excluir anúncio</button></div>' : '') + '</div></div>';
+  const info=section('info','Informações do anúncio','Identificação e categorias.',
+    field('name','Nome do produto','text',[],true)+field('brand','Marca','select',brandNames())+field('cat','Categoria','select',['Colchões','Camas box','Bases','Acessórios'])+field('sku','Código interno / SKU')+field('ean','Código de barras / EAN')+field('description','Descrição comercial','textarea',[],true));
+  const characteristics=section('characteristics','Características','Tamanho, tecnologia e materiais.',
+    field('size','Tamanho','select',Object.keys(sizes))+field('type','Tecnologia','select',['Espuma','Molas ensacadas','Molas','Híbrido','Látex'])+field('comfort','Conforto','select',['Macio','Intermediário','Firme'])+field('density','Densidade')+field('width','Largura (cm)','number')+field('length','Comprimento (cm)','number')+field('height','Altura (cm)','number')+field('weight','Peso suportado por pessoa (kg)','number')+field('color','Cor / acabamento')+field('warranty','Garantia')+field('materials','Materiais','textarea',[],true)+field('features','Diferenciais','textarea',[],true));
+  const prices=section('prices','Preços e ofertas','Preço, parcelamento e período de oferta.',
+    field('price','Preço de venda (R$)','number')+field('old','Preço anterior (R$)','number')+field('installments','Parcelas','number')+field('offerStart','Início da oferta','date')+field('offerEnd','Fim da oferta','date')+'<label class="check"><input type="checkbox" name="interestFree" '+(current.interestFree?'checked':'')+disabled+'> Sem juros</label>');
+  const stock=section('stock','Estoque','Quantidade visível somente à equipe da loja.',
+    '<label class="field">Quantidade disponível<input name="stock" type="number" value="'+Number(current.stock||0)+'" min="0" max="1000000" step="1" required></label>'+field('minimum','Estoque mínimo','number')+'<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="'+esc(current.id)+'">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>');
+  const photos=section('photos','Fotos do produto','A primeira imagem é a capa.',
+    '<p>A primeira imagem é a capa. Organize as demais para o carrossel.</p><div id="photos"></div>'+(canManageProducts()?'<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>':''),false);
+  const seo=section('seo','Exibição e SEO','Configuração da vitrine e da busca.',
+    field('metaTitle','Título SEO','text',[],true)+field('metaDescription','Descrição SEO','textarea',[],true)+'<label class="check"><input type="checkbox" name="featured" '+(current.featured?'checked':'')+disabled+'> Destaque na página inicial</label>');
+  const actions=canManageProducts()?'<div class="editor-actionbar"><span id="editor-save-state" role="status"></span><div class="editor-actions"><button class="btn out" type="button" data-save>Salvar rascunho</button><button class="btn" type="button" data-publish>Revisar e publicar</button></div></div>':'';
+  return '<div class="head editor-heading"><div><a href="#/anuncios">← Anúncios</a><h1>'+(canManageProducts()?saved?'Editar anúncio':'Novo anúncio':'Consultar anúncio')+'</h1><p>Abra as seções que deseja editar. Salve o rascunho ou revise para publicar.</p></div></div>'+actions+errorBox('editorerror')+'<div class="editor"><form id="editorform" class="form" novalidate><nav class="editor-jump" aria-label="Seções do anúncio">'+['Informações','Características','Preços','Estoque','Fotos','SEO'].map((label,i)=>'<button type="button" data-jump="'+i+'">'+label+'</button>').join('')+'</nav>'+info+characteristics+prices+stock+photos+seo+'</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div><button class="btn out editor-full-preview" type="button" data-editor-preview>Abrir prévia completa</button></div><div class="card"><h3>Publicação</h3><p>Alterações salvas como rascunho não substituem a versão publicada. Use “Revisar e publicar” para conferir a página completa e atualizar a loja.</p></div>'+(canManageProducts()&&saved?'<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="'+esc(current.id)+'">Excluir anúncio</button></div>':'')+'</div></div>';
 }
 
 function previewMarkup(p, index = 0) {
@@ -301,8 +328,24 @@ function updatePreview() {
   const note = $('#stocknote');
   if (note) note.innerHTML = Number(current.stock) > 0 ? '<span class="pill">Disponível para venda</span>' : '<span class="pill zero">Sem estoque · preço oculto na prévia</span>';
   updatePublishState();
+  updateEditorSummaries();
   const history = $('#history');
   if (history) history.innerHTML = '<small>Movimentações de estoque</small>' + (current.history || []).slice(0, 6).map(m => '<div>' + esc(m.reason) + ' · ' + esc(m.delta > 0 ? '+' + m.delta : m.delta) + ' un. · ' + esc(new Date(m.date).toLocaleString('pt-BR')) + '</div>').join('');
+}
+
+function updateEditorSummaries(){
+  if(!current)return;
+  const summaries={
+    info:[current.name||'Nome do produto',current.brand,current.cat].filter(Boolean).join(' · '),
+    characteristics:[current.size,current.type,current.comfort].filter(Boolean).join(' · ')||'Tamanho, tecnologia e materiais',
+    prices:(current.price===''?'Preço a definir':money(current.price))+' · '+(current.installments||10)+'x'+(current.interestFree?' sem juros':''),
+    stock:Number(current.stock||0)+' un. disponíveis · Mínimo '+Number(current.minimum||0),
+    photos:current.images.length+' de 6 fotos'+(current.images.length?' · Primeira foto como capa':' · Adicione a foto de capa'),
+    seo:[current.featured?'Destaque na página inicial':'Sem destaque',current.metaTitle||'Título SEO automático'].join(' · ')
+  };
+  document.querySelectorAll('[data-editor-summary]').forEach(el=>el.textContent=summaries[el.dataset.editorSummary]);
+  const state=$('#editor-save-state');
+  if(state){const changed=JSON.stringify(current)!==editorBaseline;state.textContent=changed?'Alterações não salvas':!current.updatedAt?'Novo rascunho':current.listingState==='announced'&&!hasUnpublishedChanges(current,brands)?'Versão publicada':'Rascunho salvo';state.classList.toggle('has-changes',changed);}
 }
 
 function showPhotos() {
@@ -312,7 +355,7 @@ function showPhotos() {
   updatePreview();
 }
 
-function renderEditor() { editorBaseline=JSON.stringify(current); main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
+function renderEditor() { editorBaseline=editorDrafts.get(current.id)?.baseline||JSON.stringify(current); main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
 
 async function renderTeam() {
   const requestEpoch=epoch;
@@ -350,6 +393,7 @@ async function saveTeamAccess(form) {
 }
 
 function render() {
+  rememberEditorDraft();
   main.removeAttribute('aria-busy');
   if (!identity) { renderLogin(); return; }
   if (!dataReady) { if (loadError) renderLoadError(loadError); else renderLoading(); return; }
@@ -363,7 +407,8 @@ function render() {
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
   if(route==='equipe'){ current=null;$('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
-  current = route === 'novo' && canManageProducts() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
+  current = route === 'novo' && canManageProducts() ? editorDrafts.get(newEditorId)?.product||blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
+  if(current){if(route==='novo')newEditorId=current.id;current=editorDrafts.get(current.id)?.product||current;}
   photoIndex = 0;
   $('#crumb').textContent = listingLabels[routeSections[route]]||({ inicio: 'Visão geral', anuncios: 'Anúncios', estoque: 'Estoque', rascunhos: 'Rascunhos', novo: 'Novo anúncio', editar: 'Editar anúncio' })[route] || 'Visão geral';
   document.querySelectorAll('#side nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/' + route));
@@ -402,6 +447,7 @@ async function operation(task, errorTarget) {
     for (const [el, disabled] of controls) if (el.isConnected) el.disabled = disabled;
     main.removeAttribute('aria-busy');
     dialog.removeAttribute('aria-busy');
+    updatePublishState();
   }
 }
 
@@ -414,6 +460,7 @@ async function persistCurrent(isActive) {
   if (!isActive()) return null;
   updateCache(saved);
   if (current?.id === draft.id) current = clone(saved);
+  editorDrafts.remove(saved.id);editorBaseline=JSON.stringify(saved);if(newEditorId===saved.id)newEditorId='';
   if (route === 'novo' && current?.id === saved.id) {
     history.replaceState(null, '', '#/editar/' + encodeURIComponent(saved.id));
     route = 'editar';
@@ -425,7 +472,7 @@ async function persistCurrent(isActive) {
 async function saveCurrent() {
   if (!current || !canManageProducts()) return;
   const form = $('#editorform');
-  if (!form.reportValidity()) return;
+  if (!validateEditorForm(form)) return;
   syncForm();
   clearError('#editorerror');
   await operation(async isActive => {
@@ -438,6 +485,7 @@ async function saveCurrent() {
 function showDialog(markup) {
   pendingDelete = [];
   dialog.innerHTML = markup;
+  panelA11y.labelDialog(dialog);
   if (!dialog.open) dialog.showModal();
 }
 
@@ -449,7 +497,7 @@ async function openMove(id) {
   if (current?.id === id) {
     syncForm();
     if (!current.updatedAt) {
-      if (!$('#editorform').reportValidity()) return;
+      if (!validateEditorForm($('#editorform'))) return;
       const saved = await operation(async isActive => { if (await persistCurrent(isActive)) { if (current?.id === id) renderEditor(); notify('Rascunho criado. Registre a movimentação.'); } }, '#editorerror');
       if (!saved) return;
     }
@@ -582,7 +630,7 @@ async function uploadFiles(input) {
   const limit = 6 - current.images.length;
   if (files.length > limit) { showError('#editorerror', new Error('O anúncio pode ter até seis imagens. Selecione menos arquivos.')); input.value = ''; return; }
   if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024)) { showError('#editorerror', new Error('Use imagens JPEG, PNG ou WebP de até 8 MiB.')); input.value = ''; return; }
-  if (!files.length || !$('#editorform').reportValidity()) return;
+  if (!files.length || !validateEditorForm($('#editorform'))) return;
   syncForm();
   clearError('#editorerror');
   await operation(async isActive => {
@@ -628,6 +676,7 @@ async function login(form) {
 
 async function signOut() {
   if (authBusy || mutationBusy) return;
+  rememberEditorDraft();if(editorDrafts.hasChanges()&&!window.confirm('Há anúncios com alterações não salvas. Sair da conta e descartar essas alterações?'))return;
   authBusy = true;
   let failed = false;
   try { try{await backend.touchSession(true);}catch{} await backend.signOut(); }
@@ -716,7 +765,8 @@ document.addEventListener('click', event => {
     updateList(); return;
   }
   if (button.hasAttribute('data-reset-filters')) { resetFilters(); updateList(); return; }
-  if (button.dataset.page) { selecting=false;page += Number(button.dataset.page); updateList(); return; }
+  if (button.dataset.page) { selecting=false;page += Number(button.dataset.page); updateList();$('#list-title')?.scrollIntoView({block:'start',behavior:'instant'});return; }
+  if(button.hasAttribute('data-editor-preview')){syncForm();try{if(validateEditorForm($('#editorform')))openPreview(current);}catch(error){showError('#editorerror',error);}return;}
   if (button.dataset.view) { const product = products.find(p=>p.id===button.dataset.view); if (product) openPreview(product); return; }
   if (button.dataset.move) { void openMove(button.dataset.move); return; }
   if (button.hasAttribute('data-refresh-stock')) { void refreshStock(); return; }
@@ -724,7 +774,7 @@ document.addEventListener('click', event => {
   if (button.dataset.deleteId) { const p=find(button.dataset.deleteId);if(p)openTransition([p],'delete');return; }
   if (button.hasAttribute('data-reload-current')) { showDialog(dialogHead('Recarregar anúncio') + '<form id="reloadform"><p>Descartar as alterações deste formulário e carregar a versão atual do banco?</p>' + errorBox('reloaderror') + '<div class="admin-dialog-actions"><button type="button" class="btn out" data-close>Cancelar</button><button type="submit" class="btn">Recarregar</button></div></form>'); return; }
   if (button.dataset.qtyStep) { const input = $('#moveform')?.elements.qty; if (input) { input.value = Math.max(1, Number(input.value || 1) + Number(button.dataset.qtyStep)); updateMove(); } return; }
-  if (button.dataset.jump !== undefined) { document.querySelectorAll('#editorform > section')[Number(button.dataset.jump)]?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); return; }
+  if (button.dataset.jump !== undefined) { const group=document.querySelectorAll('#editorform > details.editor-section')[Number(button.dataset.jump)];if(group){group.open=true;group.scrollIntoView({behavior:'instant',block:'start'});group.querySelector('summary')?.focus({preventScroll:true});}return; }
   if (button.dataset.previewIndex !== undefined) { const index = Number(button.dataset.previewIndex); const modal = button.closest('#modalpic'); if (modal) { const p = find(modal.dataset.id); if (p) modal.innerHTML = previewMarkup(p, index); } else { photoIndex = index; updatePreview(); } return; }
   if (!canManageProducts() || !current) return;
   if (button.id === 'add-url') {
@@ -743,7 +793,9 @@ document.addEventListener('click', event => {
 });
 
 dialog.addEventListener('cancel', event => { if (mutationBusy) event.preventDefault(); else pendingDelete = []; });
-window.addEventListener('hashchange', () => { if (dialog.open && !mutationBusy) dialog.close(); selection.setContext('route-' + location.hash, []); render(); });
+document.addEventListener('toggle',event=>{const group=event.target;if(!identity||!current||!group.matches?.('#editorform > details.editor-section'))return;editorSections().setOpen(current.id,group.dataset.editorSection,group.open);},true);
+document.addEventListener('invalid',event=>{if(event.target.closest('#editorform'))revealEditorControl(event.target);},true);
+window.addEventListener('hashchange', () => {if(mutationBusy||(location.hash!==approvedEditorHash&&!confirmEditorNavigation())){history.replaceState(null,'',visibleHash||'#/inicio');approvedEditorHash='';return;}approvedEditorHash='';if(dialog.open)dialog.close();selection.setContext('route-'+location.hash,[]);render();});
 function refreshIdentity() {
   if (!identity || authBusy || mutationBusy || identityRefresh) return;
   identityRefresh = true;
@@ -778,9 +830,25 @@ try {
   showError('#configerror', error);
 }
 
-function updatePublishState(){const button=$('[data-publish]');if(!button||!current)return;const pending=hasUnpublishedChanges(current,brands);button.disabled=!canManageProducts()||mutationBusy||(current.listingState==='announced'&&!pending&&JSON.stringify(current)===editorBaseline);button.textContent=current.status==='published'?'Revisar e publicar alterações':'Revisar e publicar';}
-function openPublication(){if(!current||!canManageProducts()||!$('#editorform').reportValidity())return;syncForm();try{toProductPayload(current,brands);if(!current.name.trim()||!current.brand||!Number.isFinite(Number(current.price))||Number(current.price)<=0||!current.images.length)throw new Error('Para publicar, informe nome, marca, preço e ao menos uma foto.');if(!Number.isSafeInteger(current.stock)||current.stock<0)throw new Error('Informe uma quantidade inteira de estoque.');pendingPublication=clone(current);showDialog(dialogHead('Revisar anúncio antes de publicar','Confira a página completa, incluindo fotos, preço e características.')+'<form id="publishform"><iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe>'+errorBox('publisherror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Voltar à edição</button><button class="btn" type="submit">Publicar agora</button></div></form>');const frame=$('#publication-preview');frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'armin-product-preview',product:previewProductRow(pendingPublication,ref=>backend.imageUrl(ref))},location.origin),{once:true});}catch(error){showError('#editorerror',error);}}
-async function publishCurrent(){if(!pendingPublication||!canManageProducts())return;await operation(async isActive=>{const product=await backend.saveListing(pendingPublication,{publish:true});if(!isActive())return;updateCache(product);current=clone(product);pendingPublication=null;dialog.close();returnToList();notify('Anúncio publicado na loja.');},'#publisherror');}
+function updatePublishState(){const button=$('[data-publish]');if(!button||!current)return;const pending=hasUnpublishedChanges(current,brands);button.disabled=!canManageProducts()||mutationBusy||(current.listingState==='announced'&&!pending&&JSON.stringify(current)===editorBaseline);}
+function openPublication(){
+  if(!current||!canManageProducts())return;
+  syncForm();if(!validateEditorForm($('#editorform')))return;clearError('#editorerror');
+  try{
+    const missing=!current.name.trim()?['name','Informe o nome do produto para publicar.']:!current.brand?['brand','Selecione uma marca para publicar.']:!Number.isFinite(Number(current.price))||Number(current.price)<=0?['price','Informe um preço maior que zero para publicar.']:!current.images.length?['upload','Adicione ao menos uma foto para publicar.']:null;
+    if(missing)throw Object.assign(new Error(missing[1]),{field:missing[0]});
+    toProductPayload(current,brands);
+    if(!Number.isSafeInteger(current.stock)||current.stock<0)throw Object.assign(new Error('Informe uma quantidade inteira de estoque.'),{field:'stock'});
+    pendingPublication=clone(current);
+    showDialog(dialogHead('Revisar anúncio antes de publicar','Confira a página completa, incluindo fotos, preço e características.')+'<form id="publishform"><iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe>'+errorBox('publisherror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Voltar à edição</button><button class="btn" type="submit">Publicar agora</button></div></form>');
+    sendProductPreview(pendingPublication);
+  }catch(error){
+    showError('#editorerror',error);
+    const control=error.field==='upload'?$('#upload'):error.field?$('#editorform [name="'+error.field+'"]'):null;
+    if(control){revealEditorControl(control);control.scrollIntoView({block:'center',behavior:'instant'});control.focus({preventScroll:true});}
+  }
+}
+async function publishCurrent(){if(!pendingPublication||!canManageProducts())return;await operation(async isActive=>{const product=await backend.saveListing(pendingPublication,{publish:true});if(!isActive())return;updateCache(product);current=clone(product);editorDrafts.remove(product.id);editorBaseline=JSON.stringify(product);if(newEditorId===product.id)newEditorId='';pendingPublication=null;dialog.close();returnToList();notify('Anúncio publicado na loja.');},'#publisherror');}
 document.addEventListener('focusout',event=>{const field=event.target;if(!field.matches('input[data-money]'))return;try{field.value=formatMoneyInput(field.value);field.setCustomValidity('');if(field.closest('#editorform')){syncForm();updatePreview();}}catch(error){field.setCustomValidity(error.message);}});
 async function touchStaffSession(){if(!identity||!dataReady||authBusy||sessionSync||!navigator.onLine)return;sessionSync=true;try{await backend.touchSession(false);}catch{/* Connection gaps are shown as unconfirmed sessions, never invented logout times. */}finally{sessionSync=false;}}
 setInterval(()=>void touchStaffSession(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void touchStaffSession();});window.addEventListener('focus',()=>void touchStaffSession());

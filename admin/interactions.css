@@ -1,0 +1,2 @@
+/* The mobile navigation must remain usable in short and landscape viewports. */
+@media(max-width:800px){#side{overflow-y:auto;overscroll-behavior:contain}}

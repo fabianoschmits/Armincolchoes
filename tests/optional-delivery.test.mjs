@@ -1,14 +1,17 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
 import {buildStorefront} from '../scripts/storefront.mjs';
-import {optionalDeliveryMarkup,updateDeliveryTotal} from '../scripts/optional-delivery.mjs';
-test('delivery calculator appears only in checkout, collapsed and separate from the order form',async()=>{
+import {updateDeliveryTotal} from '../scripts/optional-delivery.mjs';
+import {renderOrderItem} from '../scripts/whatsapp-checkout.mjs';
+test('checkout removes CEP fields while keeping optional address and installments collapsed',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const s=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
  const checkout=s.slice(s.indexOf('function checkout()'),s.indexOf('function guideCriteria('));
- const ctx=vm.createContext({subtotal:()=>100,cart:{p:1},products:[{id:'p',name:'Teste'}],shipping:null,esc:x=>x,brl:x=>'R$ '+x,icon:()=>''});
- vm.runInContext(optionalDeliveryMarkup.toString()+checkout,ctx);const html=vm.runInContext('checkout()',ctx);
- assert.match(html,/<details class="delivery-estimate">/,'calculator starts collapsed');
- assert.ok(html.indexOf('id="ship"')>html.indexOf('</form>'),'calculator is outside the order form');
+ const ctx=vm.createContext({subtotal:()=>100,cart:{p:1},products:[{id:'p',name:'Teste',brand:'Inducol',cat:'Colchões',type:'Espuma',size:'Casal',comfort:'Firme',height:25,weight:120,price:100}],shipping:null,esc:x=>x,brl:x=>'R$ '+x,icon:()=>''});
+ vm.runInContext(renderOrderItem.toString().replace(/^export /,'')+checkout,ctx);const html=vm.runInContext('checkout()',ctx);
+ assert.doesNotMatch(html,/delivery-estimate|estimate-cep|id="ship"/,'checkout has no CEP estimator');
+ assert.match(html,/<details id="address"[^>]*hidden><summary>/,'optional address fields can be collapsed');
+ assert.match(html,/<details id="order-installments"[^>]*hidden><summary>/,'card installments can be collapsed');
+ assert.equal((html.match(/name="cep"/g)||[]).length,0,'checkout has no CEP field');
  for(const name of ['detail','cartpage']){const start=s.indexOf('function '+name+'('),end=s.indexOf('\nfunction ',start+1);assert.equal(s.slice(start,end).includes('id="ship"'),false,name+' has no delivery calculator');}
 });
 test('delivery without a quote adds no automatic charge; pickup ignores previous quotes',()=>{
@@ -17,4 +20,15 @@ test('delivery without a quote adds no automatic charge; pickup ignores previous
  assert.match(total.innerHTML,/A combinar/);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/179/);
  ctx.shipping={cost:29};vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/R\$ 129/);
  delivery.value='pickup';vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/Retirada na loja/);assert.match(total.innerHTML,/R\$ 100/);
+});
+
+test('pickup disables delivery fields and delivery opens their collapsible section',async()=>{
+ const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
+ const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
+ const start=generated.indexOf("document.addEventListener('change',e=>{let el=e.target;");
+ const code=generated.slice(start,generated.indexOf('\n',start));
+ const inputs=[{required:true,disabled:false}],address={hidden:false,open:false,querySelectorAll:()=>inputs};let listener;
+ vm.runInNewContext(code,{document:{addEventListener(type,fn){listener=fn;}},$:()=>address,updateDeliveryTotal(){}});
+ listener({target:{id:'delivery',value:'pickup',dataset:{}}});assert.equal(inputs[0].disabled,true);assert.equal(address.hidden,true);
+ listener({target:{id:'delivery',value:'ship',dataset:{}}});assert.equal(inputs[0].disabled,false);assert.equal(inputs[0].required,false);assert.equal(address.open,true);assert.equal(address.hidden,false);
 });

@@ -5,6 +5,8 @@ import { publicAdminConfig } from './admin-config.mjs';
 import { createNavigationMemory, restoreNavigationPosition } from '../admin/navigation.js';
 import {optionalDeliverySource,deliveryHelpers} from './optional-delivery.mjs';
 import {whatsappCheckoutSource,whatsappHelpers} from './whatsapp-checkout.mjs';
+import {storefrontUsabilitySource,usabilityHelpers} from './storefront-usability.mjs';
+import {installStorefrontAccessibility} from '../admin/interactions.js';
 
 function navigationSource(source){
  const setup=`const createNavigationMemory=${createNavigationMemory.toString()};
@@ -17,7 +19,7 @@ document.addEventListener('click',event=>{if(event.target.closest('a[href^="#"]'
 window.addEventListener('pagehide',rememberNavigation);
 window.addEventListener('scroll',()=>{if(visibleRoute===routeKey())rememberNavigation();},{passive:true});
 const menuStyle=document.createElement('style');menuStyle.textContent='button[data-action="menu"]{border:0;background:transparent;box-shadow:none}';document.head.append(menuStyle);
-function closeShopMenu(){const panel=document.getElementById('mobilepanel');if(panel)panel.hidden=true;document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');}
+function closeShopMenu(){const panel=document.getElementById('mobilepanel');if(panel)panel.hidden=true;storefrontA11y.sync();document.querySelector('[data-action="menu"]')?.setAttribute('aria-expanded','false');}
 document.addEventListener('click',event=>{if(!event.target.closest('#mobilepanel,[data-action="menu"],[data-action="search"]'))closeShopMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){const panel=document.getElementById('mobilepanel');if(panel&&!panel.hidden){closeShopMenu();document.querySelector('[data-action="menu"]')?.focus();}}});
 document.addEventListener('click',event=>{const button=event.target.closest('[data-action="menu"]');if(button){const open=!document.getElementById('mobilepanel').hidden;button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');}});
@@ -86,7 +88,7 @@ if(previewMode){products.splice(0);const style=document.createElement('style');s
 try{if(!previewMode)products.splice(0,products.length,...await loadCatalog());}
 catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catálogo temporariamente indisponível</h1><p>Tente novamente em instantes.</p><button class="btn" id="catalog-retry">Tentar novamente</button></div></section>';document.querySelector('#catalog-retry').addEventListener('click',()=>location.reload());return;}
 `;
- let body=navigationSource(whatsappCheckoutSource(optionalDeliverySource(source))).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
+ let body=navigationSource(storefrontUsabilitySource(whatsappCheckoutSource(optionalDeliverySource(source)))).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
   // A preview loads only one product. It must never synchronize or clean the real customer's cart.
   .replace('function store(k,d){try{','function store(k,d){if(previewMode)return d;try{')
   .replace('function save(k,v){try{','function save(k,v){if(previewMode)return;try{')
@@ -106,9 +108,13 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
 ${productHelpers}
 ${deliveryHelpers}
 ${whatsappHelpers}
+${usabilityHelpers}
+${installStorefrontAccessibility.toString()}
+const storefrontA11y=installStorefrontAccessibility();
 ${body}
+installStorefrontUsability();
 let catalogRefreshing=false;
-window.addEventListener('focus',async()=>{if(previewMode||catalogRefreshing)return;catalogRefreshing=true;try{const rows=await loadCatalog();rememberNavigation();products.splice(0,products.length,...rows);cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});
+window.addEventListener('focus',async()=>{if(previewMode||catalogRefreshing||document.getElementById('checkout')||document.activeElement?.matches?.('input,select,textarea'))return;catalogRefreshing=true;try{const rows=await loadCatalog();rememberNavigation();products.splice(0,products.length,...rows);cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});
 })();
 `;
 }
