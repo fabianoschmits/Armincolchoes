@@ -13,7 +13,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
  return async function handler(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   const send=(status,code,data)=>{const payload=code?{error:{code}}:{data};if(typeof res.status==='function')return res.status(status).json(payload);res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.end(JSON.stringify(payload));};
-  if(!['GET','POST','PATCH'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH');return send(405,'VALIDATION');}
+  if(!['GET','POST','PATCH','DELETE'].includes(req.method)){res.setHeader('Allow','GET, POST, PATCH, DELETE');return send(405,'VALIDATION');}
   if(req.headers.origin){try{if(new URL(req.headers.origin).host!==req.headers.host)return send(403,'ACCESS_DENIED');}catch{return send(403,'ACCESS_DENIED');}}
   const token=/^Bearer ([A-Za-z0-9._-]+)$/.exec(req.headers.authorization||'')?.[1];
   if(!token)return send(401,'AUTH_REQUIRED');
@@ -26,6 +26,15 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    if(staff.error||!staff.data?.active||staff.data.role!=='admin')return send(403,'ACCESS_DENIED');
    if(req.method==='GET'){const result=await client.rpc('admin_list_staff');if(result.error)return send(result.error.code==='42501'?403:500,result.error.code==='42501'?'ACCESS_DENIED':'NETWORK');const contacts=await client.from('staff_contacts').select('user_id,phone');if(contacts.error)return send(500,'NETWORK');return send(200,null,result.data.map(member=>({...member,phone:contacts.data.find(c=>c.user_id===member.user_id)?.phone||''})));}
    let body;try{body=await bodyOf(req);}catch{return send(400,'VALIDATION');}
+   if(req.method==='DELETE'){
+    if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||body.userId===user.data.user.id)return send(400,'VALIDATION');
+    const key=env.SUPABASE_SERVICE_ROLE_KEY;
+    if(!key)return send(503,'NETWORK');
+    const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    const deleted=await privileged.auth.admin.deleteUser(body.userId);
+    if(deleted.error)return send(500,'NETWORK');
+    return send(200,null,{deleted:body.userId});
+   }
    let phone;try{if(body.phone!==undefined&&body.phone!=='')phone=normalizePhone(body.phone);}catch{return send(400,'VALIDATION');}
    if(req.method==='PATCH'){
     if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||!['admin','seller'].includes(body.role)||typeof body.active!=='boolean')return send(400,'VALIDATION');

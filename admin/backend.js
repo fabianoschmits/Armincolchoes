@@ -326,6 +326,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     loadTeam() { return run(()=>teamRequest('GET')); },
     createStaff(data) { return run(()=>teamRequest('POST',data)); },
     updateStaff(data) { return run(()=>teamRequest('PATCH',data)); },
+    deleteStaff(userId) { return run(()=>teamRequest('DELETE',{userId})); },
 
     imageUrl(reference) {
       if (typeof reference !== 'string') return '/fallback.svg';

@@ -450,7 +450,7 @@ async function createTeamAccount(form) {
 function openTeamAccess(id) {
   if(!isAdmin())return;
   const member=teamMembers.find(p=>p.user_id===id);if(!member)return;
-  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Este contato ficará disponível na loja para receber pedidos pelo WhatsApp. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div></form>');
+  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Este contato ficará disponível na loja para receber pedidos pelo WhatsApp. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div>'+(id!==identity.id?'<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Excluir conta de vendedor</button></div>':'')+'</form>');
 }
 async function saveTeamAccess(form) {
   if(!isAdmin()||!form.reportValidity())return;
@@ -843,6 +843,18 @@ document.addEventListener('change', event => {
 
 document.addEventListener('click', event => {
   if (mutationBusy && event.target.closest('a[href^="#"]')) { event.preventDefault(); return; }
+  const deleteStaffBtn=event.target.closest('[data-delete-staff]');
+  if(deleteStaffBtn&&isAdmin()){
+    const staffId=deleteStaffBtn.dataset.deleteStaff;
+    const member=teamMembers.find(m=>m.user_id===staffId);
+    if(!window.confirm('Excluir permanentemente a conta de "'+(member?.full_name||member?.email||'vendedor')+'"?'))return;
+    void operation(async isActive=>{
+      await backend.deleteStaff(staffId);
+      if(!isActive())return;
+      dialog.close();notify('Conta de vendedor excluída.');await renderTeam();
+    },'#teamaccesserror');
+    return;
+  }
   const unlockBtn=event.target.closest('[data-unlock-profile]');
   if(unlockBtn){
     const input=$('#profileform')?.elements.namedItem(unlockBtn.dataset.unlockProfile);
