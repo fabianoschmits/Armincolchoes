@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import {normalizePhone} from '../scripts/whatsapp-order.mjs';
 
 async function bodyOf(req) {
  if(req.body && typeof req.body==='object' && !Array.isArray(req.body))return req.body;
@@ -23,11 +24,12 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    if(user.error||!user.data?.user)return send(401,'AUTH_REQUIRED');
    const staff=await client.from('staff').select('role,active').eq('user_id',user.data.user.id).maybeSingle();
    if(staff.error||!staff.data?.active||staff.data.role!=='admin')return send(403,'ACCESS_DENIED');
-   if(req.method==='GET'){const result=await client.rpc('admin_list_staff');if(result.error)return send(result.error.code==='42501'?403:500,result.error.code==='42501'?'ACCESS_DENIED':'NETWORK');return send(200,null,result.data);}
+   if(req.method==='GET'){const result=await client.rpc('admin_list_staff');if(result.error)return send(result.error.code==='42501'?403:500,result.error.code==='42501'?'ACCESS_DENIED':'NETWORK');const contacts=await client.from('staff_contacts').select('user_id,phone');if(contacts.error)return send(500,'NETWORK');return send(200,null,result.data.map(member=>({...member,phone:contacts.data.find(c=>c.user_id===member.user_id)?.phone||''})));}
    let body;try{body=await bodyOf(req);}catch{return send(400,'VALIDATION');}
+   let phone;try{if(body.phone!==undefined&&body.phone!=='')phone=normalizePhone(body.phone);}catch{return send(400,'VALIDATION');}
    if(req.method==='PATCH'){
     if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||!['admin','seller'].includes(body.role)||typeof body.active!=='boolean')return send(400,'VALIDATION');
-    const result=await client.rpc('admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active});
+    const result=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active,...(phone?{p_phone:phone}:{})});
     if(result.error)return send(result.error.code==='42501'?403:400,result.error.code==='42501'?'ACCESS_DENIED':'VALIDATION');
     return send(200,null,result.data);
    }
@@ -42,6 +44,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    if(created.error||!created.data?.user)return send(409,'ACCOUNT_EXISTS');
    const assigned=await client.rpc('admin_manage_staff',{p_user_id:created.data.user.id,p_role:'seller',p_active:true});
    if(assigned.error){await privileged.auth.admin.deleteUser(created.data.user.id);return send(assigned.error.code==='42501'?403:500,assigned.error.code==='42501'?'ACCESS_DENIED':'NETWORK');}
+   if(phone){const contact=await client.rpc('staff_save_contact',{p_user_id:created.data.user.id,p_phone:phone});if(contact.error){await privileged.auth.admin.deleteUser(created.data.user.id);return send(500,'NETWORK');}}
    return send(201,null,assigned.data);
   }catch{return send(500,'NETWORK');}
  };

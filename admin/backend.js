@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import {normalizePhone} from '../scripts/whatsapp-order.mjs';
 import { toProductModel, toProductPayload } from './product-model.js';
 
 const messages = {
@@ -75,7 +76,9 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     const staff = staffResult.data;
     if (!staff || staff.active !== true || !['admin', 'seller'].includes(staff.role)) { clearPrivateData(); return null; }
     cacheUserId = user.id;
-    return { id: user.id, email: user.email ?? '', fullName: String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? ''), role: staff.role };
+    const contact=await client.from('staff_contacts').select('phone').eq('user_id',user.id).maybeSingle();
+    assertCurrent(generation);if(contact.error)throw contact.error;
+    return { id: user.id, email: user.email ?? '', fullName: String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? ''), role: staff.role,phone:contact.data?.phone||'' };
   }
 
   async function requireIdentity(role) {
@@ -167,11 +170,14 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       return run(async () => { const response = await client.auth.signOut({ scope: 'local' }); if (response.error) throw response.error; });
     },
 
-    updateProfile({fullName} = {}) {
+    updateProfile({fullName,phone} = {}) {
       return run(async () => {
         await requireIdentity();
         const generation=authGeneration;
         if(typeof fullName!=='string'||fullName.trim().length<2||fullName.trim().length>100)throw failure('VALIDATION');
+        let normalized;try{normalized=normalizePhone(phone);}catch{throw failure('VALIDATION');}
+        const contact=await client.rpc('staff_save_contact',{p_phone:normalized});
+        assertCurrent(generation);if(contact.error)throw contact.error;
         const response=await client.auth.updateUser({data:{full_name:fullName.trim()}});
         assertCurrent(generation);
         if(response.error)throw response.error;

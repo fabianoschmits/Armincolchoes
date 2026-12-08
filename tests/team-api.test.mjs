@@ -31,3 +31,12 @@ test('only valid explicit team roles are accepted and role changes use the calle
  const id='11111111-1111-4111-8111-111111111111';assert.equal((await call('PATCH',{userId:id,role:'admin',active:true})).status,200);
  assert.deepEqual(state.rpc[0].args,{p_user_id:id,p_role:'admin',p_active:true});
 });
+
+test('invalid commercial phone stops account creation and admin updates normalize a valid destination atomically',async()=>{
+ const {call,state}=fixture();
+ assert.equal((await call('POST',{name:'Pessoa',email:'person@example.test',password:'ExampleStrong@123',phone:'invalid'})).status,400);
+ assert.equal(state.created.length,0);
+ const userId='11111111-1111-4111-8111-111111111111';
+ assert.equal((await call('PATCH',{userId,role:'seller',active:true,phone:'(51) 99999-1234'})).status,200);
+ assert.deepEqual(state.rpc[0],{name:'admin_manage_staff_contact',args:{p_user_id:userId,p_role:'seller',p_active:true,p_phone:'5551999991234'}});
+});

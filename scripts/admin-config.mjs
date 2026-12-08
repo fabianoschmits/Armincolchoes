@@ -39,6 +39,6 @@ export function injectAdminHtml(html, config) {
   if (config.adminMode !== 'supabase') return html;
   const entry = /<script src="\/painel\.js(?:\?[^"]*)?" defer><\/script>/;
   if (!entry.test(html)) throw new Error('Ponto de entrada do painel original não encontrado.');
-  return html.replace('</head>', '<link rel="stylesheet" href="/painel-admin.css"></head>')
+  return html.replace('Ambiente demonstrativo<br>Sem publicação real','Gestão da loja<br>Acesso restrito').replace('Eletro Armin · Dados demonstrativos locais · Nenhuma alteração é publicada na loja.','Eletro Armin · Gestão de anúncios e equipe').replace('</head>', '<link rel="stylesheet" href="/painel-admin.css"></head>')
     .replace(entry, '<script src="/admin-config.js" defer></script><script src="/painel-admin.js" defer></script>');
 }

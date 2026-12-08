@@ -1,4 +1,5 @@
 import { createAdminBackend } from './backend.js';
+import {formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 import {parseMoney,formatMoneyInput} from './money.js';
 import {toProductPayload,previewProductRow,hasUnpublishedChanges} from './product-model.js';
 import {createAuditController} from './audit.js';
@@ -14,6 +15,13 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 const money = value => Number.isFinite(Number(value))&&Number(value)>=0?Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }):'Preço a definir';
 const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const clone = value => structuredClone(value);
+document.addEventListener('input',event=>{
+ const input=event.target;if(!input.matches('input[name="phone"]'))return;
+ const position=input.selectionStart??input.value.length,digitCount=input.value.slice(0,position).replace(/\D/g,'').length,atEnd=position===input.value.length;
+ input.value=formatPhoneInput(input.value);
+ let cursor=input.value.length;if(!atEnd){let seen=0;for(let i=0;i<input.value.length;i++){if(/\d/.test(input.value[i]))seen++;if(seen===digitCount){cursor=i+1;break;}}}
+ input.setSelectionRange(cursor,cursor);
+});
 const selection = createPageSelection();
 let backend,audit;
 let editorBaseline='',pendingPublication=null,sessionSync=false;
@@ -101,7 +109,7 @@ function updateShell() {
   const bottom = $('#side .sidebottom p');
   if (bottom) bottom.innerHTML = identity ? 'Gestão de anúncios<br>Acesso autenticado' : 'Gestão da loja<br>Acesso restrito';
   const footer = document.querySelector('.workspace > footer');
-  if (footer) footer.textContent = 'Eletro Armin · Gestão de anúncios · Catálogo e equipe · Checkout demonstrativo';
+  if (footer) footer.textContent = 'Eletro Armin · Gestão de anúncios · Catálogo e equipe · Pedidos pelo WhatsApp';
   let account = $('#admin-account');
   if (!account) {
     account = document.createElement('div');
@@ -309,13 +317,13 @@ function renderEditor() { editorBaseline=JSON.stringify(current); main.innerHTML
 async function renderTeam() {
   const requestEpoch=epoch;
   if(!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem gerenciar a equipe.</p></section>';return;}
-  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><p>Use ao menos 12 caracteres. A pessoa poderá trocar a senha pelo menu da conta ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
+  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999"></label><p>Este número será usado para receber pedidos. Se não informado, o vendedor deverá cadastrá-lo no primeiro acesso.</p><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><p>Use ao menos 12 caracteres. A pessoa poderá trocar a senha pelo menu da conta ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
   if(location.hash==='#/equipe/novo'){main.querySelector('.head h1').textContent='Criar conta de vendedor';main.querySelectorAll('section.card')[1].hidden=true;}else{main.querySelectorAll('section.card')[0].hidden=true;main.querySelector('.head').insertAdjacentHTML('beforeend','<a class="btn" href="#/equipe/novo">Adicionar vendedor</a>');}
   try{
     const members=await backend.loadTeam();
     if(requestEpoch!==epoch||route!=='equipe'||!isAdmin())return;
     teamMembers=members||[];
-    $('#team-list').innerHTML=teamMembers.map(member=>'<div class="team-member"><div><strong>'+esc(member.full_name||member.email)+'</strong><p>'+esc(member.email)+'</p><p>'+(member.role==='admin'?'Administrador':'Vendedor')+' · '+(member.active?'Ativo':'Inativo')+'</p></div>'+(member.user_id===identity.id?'<span>Sua conta</span>':'<button class="btn out small" type="button" data-team-id="'+esc(member.user_id)+'">Gerenciar acesso</button>')+'</div>').join('')||'<p>Nenhuma conta cadastrada.</p>';
+    $('#team-list').innerHTML=teamMembers.map(member=>'<div class="team-member"><div><strong>'+esc(member.full_name||member.email)+'</strong><p>'+esc(member.email)+'</p><p>'+(member.role==='admin'?'Administrador':'Vendedor')+' · '+(member.active?'Ativo':'Inativo')+'</p><p>WhatsApp: '+esc(member.phone?formatPhoneInput(member.phone):'Não informado')+'</p></div>'+('<button class="btn out small" type="button" data-team-id="'+esc(member.user_id)+'">Gerenciar conta</button>')+'</div>').join('')||'<p>Nenhuma conta cadastrada.</p>';
   }catch(error){if(requestEpoch===epoch&&route==='equipe'){if(['AUTH_REQUIRED','ACCESS_DENIED'].includes(error.code))clearSession(errorMessage(error));else{$('#team-list').innerHTML='<p>Não foi possível carregar a equipe.</p><button class="btn out" type="button" data-team-retry>Tentar novamente</button>';showError('#teamerror',error);}}}
 }
 
@@ -323,20 +331,20 @@ async function createTeamAccount(form) {
   if(!isAdmin()||!form.reportValidity())return;
   const data=new FormData(form);
   await operation(async isActive=>{
-    await backend.createStaff({name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password'))});
+    await backend.createStaff({name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password')),phone:String(data.get('phone'))});
     if(!isActive())return;
     form.elements.password.value='';notify('Conta de vendedor criada.');await renderTeam();
   },'#teamerror');
 }
 function openTeamAccess(id) {
   if(!isAdmin())return;
-  const member=teamMembers.find(p=>p.user_id===id);if(!member||id===identity.id)return;
-  showDialog(dialogHead('Gerenciar acesso',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Confirmar acesso</button></div></form>');
+  const member=teamMembers.find(p=>p.user_id===id);if(!member)return;
+  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Este contato ficará disponível na loja para receber pedidos pelo WhatsApp. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div></form>');
 }
 async function saveTeamAccess(form) {
   if(!isAdmin()||!form.reportValidity())return;
   await operation(async isActive=>{
-    await backend.updateStaff({userId:form.dataset.id,role:form.elements.role.value,active:form.elements.active.checked});
+    await backend.updateStaff({userId:form.dataset.id,role:form.elements.role.value,active:form.elements.active.checked,phone:form.elements.phone.value});
     if(!isActive())return;dialog.close();notify('Acesso atualizado.');await renderTeam();
   },'#teamaccesserror');
 }
@@ -348,6 +356,7 @@ function render() {
   const parts = (location.hash.slice(2) || 'inicio').split('/');
   stopRestore();closeMenus();
   route = parts[0];selecting=false;visibleHash=location.hash||'#/inicio';
+  if(!identity.phone&&!['perfil','senha'].includes(route)){location.replace('#/perfil');return;}
   const remembered=navigation().get(visibleHash);
   if(listRoutes.has(route)){page=remembered?.page||1;query=remembered?.query||'';brand=remembered?.brand||'';status=remembered?.status||'';selectedStat=remembered?.selectedStat||'all';}
   if(route==='logs'){current=null;$('#crumb').textContent='Logs e auditoria';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='logs-link'));if(isAdmin())void audit.render(()=>{stopRestore=restoreNavigationPosition(remembered);});else main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem consultar a auditoria.</p></section>';return;}
@@ -546,9 +555,9 @@ async function confirmDelete() {
   }, '#deleteerror');
 }
 
-function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><form id="profileform" class="form"><label class="field">Nome completo<input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" required></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
+function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><p>Cadastre seu WhatsApp comercial com DDD para receber pedidos dos clientes. O contato ficará disponível na loja e poderá ser atualizado aqui.</p><form id="profileform" class="form"><label class="field">Nome completo<input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" required></label><label class="field">WhatsApp comercial com DDD<input name="phone" type="tel" autocomplete="tel" maxlength="30" value="'+esc(formatPhoneInput(identity.phone))+'" required></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
 function passwordPage(){return '<div class="head"><h1>Trocar senha</h1></div><section class="card"><form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="12" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" maxlength="72" required></label>'+errorBox('passworderror')+'<button class="btn" type="submit">Salvar nova senha</button></form></section>';}
-async function saveProfile(form){if(!form.reportValidity())return;clearError('#profileerror');await operation(async isActive=>{const updated=await backend.updateProfile({fullName:form.elements.fullName.value});if(!isActive())return;identity=updated;updateShell();notify('Perfil atualizado.');},'#profileerror');}
+async function saveProfile(form){if(!form.reportValidity())return;clearError('#profileerror');await operation(async isActive=>{const updated=await backend.updateProfile({fullName:form.elements.fullName.value,phone:form.elements.phone.value});if(!isActive())return;identity=updated;updateShell();notify('Perfil atualizado.');},'#profileerror');}
 function openPassword() {
   showDialog(dialogHead('Trocar senha') + '<form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="12" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="12" required></label>' + errorBox('passworderror') + '<button type="submit" class="btn">Salvar nova senha</button></form>');
 }

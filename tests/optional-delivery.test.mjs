@@ -15,6 +15,6 @@ test('delivery without a quote adds no automatic charge; pickup ignores previous
  const total={innerHTML:''},delivery={value:'ship'},ctx=vm.createContext({$:id=>id==='#checkouttotal'?total:delivery,shipping:null,subtotal:()=>100,brl:x=>'R$ '+x});
  vm.runInContext(updateDeliveryTotal.toString()+';updateDeliveryTotal()',ctx);
  assert.match(total.innerHTML,/A combinar/);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/179/);
- ctx.shipping={cost:29};vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/R\$ 129/);
+ ctx.shipping={cost:29};vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/R\$ 129/);
  delivery.value='pickup';vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/Retirada na loja/);assert.match(total.innerHTML,/R\$ 100/);
 });

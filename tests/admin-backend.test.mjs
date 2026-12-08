@@ -65,7 +65,7 @@ function fixture(overrides = {}) {
 
 test('identity comes from verified user and active staff, never the role in metadata', async () => {
   const { backend, state } = fixture({ staff: { user_id: 'u1', role: 'seller', active: true } });
-  assert.deepEqual(await backend.getIdentity(), { id: 'u1', email: 'staff@example.test', fullName: 'Pessoa', role: 'seller' });
+  assert.deepEqual(await backend.getIdentity(), { id: 'u1', email: 'staff@example.test', fullName: 'Pessoa', role: 'seller',phone:'' });
   assert.ok(state.requests.some(r => r.kind === 'getUser'));
   state.staff.active = false;
   assert.equal(await backend.getIdentity(), null);
@@ -251,7 +251,8 @@ test('error mapping never exposes backend messages', () => {
 
 test('profile updates only the verified staff name, never role or e-mail', async () => {
  const {backend,state}=fixture();
- await backend.updateProfile({fullName:'  Fabiano Schmits  ',role:'admin',email:'other@example.test'});
+ await backend.updateProfile({fullName:'  Fabiano Schmits  ',phone:'(51) 99999-1234',role:'admin',email:'other@example.test'});
+ assert.deepEqual(state.requests.find(r=>r.name==='staff_save_contact').args,{p_phone:'5551999991234'});
  assert.deepEqual(state.requests.find(r=>r.kind==='updateUser').attributes,{data:{full_name:'Fabiano Schmits'}});
  const denied=fixture({staff:{user_id:'u1',role:'seller',active:false}});
  await assert.rejects(denied.backend.updateProfile({fullName:'Pessoa'}));

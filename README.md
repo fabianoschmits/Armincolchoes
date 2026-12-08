@@ -4,23 +4,25 @@ Uma experiência digital de descoberta e gestão de colchões, com a identidade 
 
 **[Conheça a loja](https://armincolchoes.vercel.app)** · **[Painel de gestão](https://armincolchoes.vercel.app/painel)** — acesso restrito à equipe autorizada.
 
-## Uma demonstração completa
+## Catálogo e atendimento
 
-O projeto apresenta a jornada de uma loja de colchões, da escolha do produto à gestão do catálogo. A versão on-line utiliza dados demonstrativos para mostrar as funcionalidades; modelos, imagens, preços, quantidades, ofertas e informações comerciais de exemplo não representam uma oferta de venda confirmada.
+O projeto conecta a escolha do colchão ao atendimento da Eletro Armin. O cliente consulta o catálogo, reúne os produtos no carrinho e prepara uma mensagem para o WhatsApp de um vendedor. A disponibilidade, o valor final, a entrega e o pagamento são confirmados nessa conversa.
 
-O catálogo inicial reúne **64 produtos de sete marcas**. Os exemplos podem ser editados ou retirados gradualmente pelo administrador, mantendo o histórico. A quantidade visível acompanha a gestão do catálogo e poderá mudar ao longo da evolução do projeto.
+O catálogo inicial reúne **64 produtos de sete marcas**. A equipe pode editar e retirar anúncios, mantendo o histórico. A quantidade visível acompanha a gestão do catálogo.
 
 ## A experiência da loja
 
 - Catálogo com pesquisa, filtros por características, marcas, ofertas e disponibilidade.
 - Carrosséis, galerias de imagens e páginas de detalhes dos produtos.
 - Guia de colchões, comparação de modelos e favoritos.
-- Carrinho, cálculo demonstrativo de entrega e pedidos simulados.
+- Carrinho e preparação de pedidos para envio ao vendedor pelo WhatsApp.
+- Escolha de Pix, dinheiro ou cartão de 1 a 12 vezes, com aviso de possível acréscimo acima de 6 vezes.
+- Consulta opcional de entrega por CEP, com frete e prazo combinados com o vendedor.
 - Conteúdo sobre conforto, conservação e boas práticas.
 - Layout adaptado ao desktop e ao celular, preservando logotipo, cores, tipografia e animações da marca.
 - Retorno aos produtos e páginas com pesquisa, filtros e posição de rolagem preservados na sessão do navegador.
 
-**O checkout é demonstrativo. Não há cobrança, processamento de cartão ou confirmação de venda real.** Favoritos, carrinho e pedidos de teste são mantidos no próprio navegador; não constituem pedidos comerciais enviados à loja.
+O cliente escolhe um contato comercial ativo, revisa a mensagem com os produtos, quantidades, valores e parcelas e abre o WhatsApp. É necessário tocar em enviar no WhatsApp para encaminhar a mensagem. O site não processa cartões nem confirma pagamentos ou reservas automaticamente. O carrinho permanece disponível, pois abrir a conversa não comprova o envio do pedido.
 
 ## Como funciona a gestão
 
@@ -28,9 +30,9 @@ O painel em `/painel` utiliza autenticação do Supabase. Administradores e vend
 
 **Salvar rascunho** preserva as alterações sem substituir a versão já publicada. **Revisar e publicar** abre a página completa do produto em um modal, usando a mesma apresentação da loja. A vitrine só recebe a nova versão após a confirmação em **Publicar agora**. Novos produtos publicados aparecem no catálogo e na seção de novidades da página inicial.
 
-O círculo com as iniciais no cabeçalho abre as opções da conta. Cada integrante pode editar o nome do próprio perfil e acessar a página **Trocar senha**, informando a senha atual. Administradores também encontram os atalhos para gerenciar a equipe e criar vendedores.
+O círculo com as iniciais no cabeçalho abre as opções da conta. Cada integrante pode editar o nome e o WhatsApp comercial do próprio perfil e acessar a página **Trocar senha**, informando a senha atual. O WhatsApp recebe máscara com DDD durante a digitação; contas sem número são direcionadas ao perfil no primeiro acesso. Administradores também encontram os atalhos para gerenciar a equipe e criar vendedores.
 
-Na seção **Equipe**, somente administradores podem criar contas de vendedores, promover vendedores a administradores e ativar ou desativar acessos. Essas alterações são verificadas no servidor e registradas para auditoria; ninguém pode promover a própria conta ou remover o próprio acesso administrativo.
+Na seção **Equipe**, somente administradores podem criar contas de vendedores, cadastrar e atualizar os números comerciais da equipe, promover vendedores a administradores e ativar ou desativar acessos. Essas alterações são verificadas no servidor e registradas para auditoria; ninguém pode promover a própria conta ou remover o próprio acesso administrativo. Apenas contatos de contas ativas ficam disponíveis para pedidos; a lista pública não expõe e-mails, permissões ou credenciais.
 
 Ao abrir um anúncio e voltar, ou salvar sua edição, o painel recupera a pesquisa, os filtros, a página e a posição anterior da lista. Esse contexto é separado por conta e guardado na sessão do navegador.
 
@@ -40,7 +42,7 @@ O botão **Selecionar** ativa as caixas de seleção e as ações em lote da pá
 
 A exclusão retira o anúncio da vitrine e o move para Excluídos, preservando os registros para auditoria. Edição comercial, estoque e mudanças de estado em lote usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A prévia completa exibe somente o produto, incluindo fotos, descrição, preço, materiais e características.
 
-A vitrine consulta somente as versões públicas revisadas e os exemplos autorizados, sem acesso às tabelas internas ou às quantidades exatas de estoque. As fotos armazenadas de forma privada só são entregues ao visitante quando pertencem à versão pública atual. Novos cadastros permanecem privados até a confirmação da publicação. O checkout continua demonstrativo, mesmo em anúncios publicados.
+A vitrine consulta somente as versões públicas revisadas e os anúncios autorizados, sem acesso às tabelas internas ou às quantidades exatas de estoque. As fotos armazenadas de forma privada só são entregues ao visitante quando pertencem à versão pública atual. Novos cadastros permanecem privados até a confirmação da publicação.
 
 ## Auditoria da equipe
 

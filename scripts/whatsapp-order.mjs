@@ -1,0 +1,30 @@
+export function normalizePhone(value){
+ if(typeof value!=='string'||value.length>30||!/^[+\d\s().-]+$/.test(value))throw new Error('Informe um WhatsApp válido com DDD.');
+ let digits=value.replace(/\D/g,'');if(digits.length===10||digits.length===11)digits='55'+digits;
+ if(!/^55[1-9][1-9](?:[2-5]\d{7}|9\d{8})$/.test(digits))throw new Error('Informe um WhatsApp brasileiro válido com DDD.');
+ return digits;
+}
+export function formatPhoneInput(value){
+ let digits=String(value||'').replace(/\D/g,'');if(digits.length>11&&digits.startsWith('55'))digits=digits.slice(2);digits=digits.slice(0,11);
+ if(!digits)return '';if(digits.length<2)return '('+digits;
+ const area='('+digits.slice(0,2)+')',local=digits.slice(2),split=local.length>8?5:4;
+ return area+(local?' '+local.slice(0,split)+(local.length>split?'-'+local.slice(split):''):'');
+}
+export function createWhatsAppOrder({phone,name,items,payment,installments=1,delivery,cep='',city='',address=''}){
+ const destination=normalizePhone(phone);
+ if(!['pix','card','cash'].includes(payment)||!['pickup','ship'].includes(delivery)||!Number.isInteger(Number(installments))||Number(installments)<1||Number(installments)>12||!Array.isArray(items)||!items.length||items.length>100)throw new Error('Revise os dados do pedido.');
+ const plain=value=>String(value||'').replace(/&(amp|lt|gt|quot|#39);/g,(_,entity)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[entity])).replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,300);
+ const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ let total=0;const lines=items.map(({product:p,quantity:n})=>{
+  if(!p||!p.available||!Number.isFinite(p.price)||p.price<=0||!Number.isSafeInteger(n)||n<1||n>99)throw new Error('Há produtos indisponíveis. Revise o carrinho.');
+  total+=p.price*n;
+  return n+' × '+plain(p.name)+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+money(p.price)+' cada · '+money(p.price*n);
+ });
+ const count=Number(installments);
+ const text=['Olá! '+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de fazer este pedido:',...lines,'Subtotal dos produtos: '+money(total),
+  'Pagamento: '+(payment==='card'?'Cartão em '+count+'x':payment==='pix'?'Pix':'Dinheiro'),
+  ...(payment==='card'&&count>6?['Acima de 6x pode haver acréscimo. Confirmar valor e parcelas com o vendedor.']:[]),
+  delivery==='pickup'?'Recebimento: retirada na loja.':'Recebimento: entrega a combinar.'+(cep?' CEP '+plain(cep)+'.':'')+(city?' '+plain(city)+'.':'')+(address?' '+plain(address):''),
+  'Podemos confirmar disponibilidade, valor final e combinar o pagamento?'].join('\n\n');
+ return 'https://wa.me/'+destination+'?text='+encodeURIComponent(text);
+}
