@@ -47,6 +47,7 @@ export function toProductModel(row, brands = []) {
     offerStart: displayDate(row.offer_start), offerEnd: displayDate(row.offer_end),
     updatedAt: row.updated_at ?? null, createdAt: row.created_at ?? null,
     status: row.status ?? 'draft', isDemo: row.is_demo ?? false, deletedAt: row.deleted_at ?? null,
+    listingState:row.listing_state??(row.status==='published'?'announced':'draft'),catalogRemovedAt:row.catalog_removed_at??null,
     publishedAt:row.published_at??null, publicationSnapshot:row.published_snapshot??null,
     images: [...(row.product_images ?? [])].sort((a, b) => a.position - b.position).map(image => image.url),
     history: [...(row.stock_movements ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))

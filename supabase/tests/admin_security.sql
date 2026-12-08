@@ -118,7 +118,7 @@ select public.admin_save_product(jsonb_build_object('id',current_setting('armin.
 select public.admin_save_product(jsonb_build_object('id',current_setting('armin.test_seller_product'),'name','Seller edited','price',110),'[]',(select updated_at from public.products where id=current_setting('armin.test_seller_product')));
 select pg_temp.assert_true((select name from public.products where id=current_setting('armin.test_seller_product'))='Seller edited','seller edita anuncio');
 select public.admin_soft_delete_products(array[current_setting('armin.test_seller_product')]);
-select public.admin_restore_products(array[current_setting('armin.test_seller_product')]);
+select public.staff_transition_listings((select jsonb_build_array(jsonb_build_object('id',id,'updatedAt',updated_at)) from public.products where id=current_setting('armin.test_seller_product')),'restore');
 select pg_temp.expect_state('select public.admin_manage_staff(auth.uid(),''admin'',true)','42501');
 select pg_temp.expect_state('select public.admin_list_staff()','42501');
 select pg_temp.expect_state('update public.products set name=''invasao''','42501');
@@ -193,11 +193,11 @@ select pg_temp.expect_state('select public.admin_soft_delete_products(array_fill
 select pg_temp.expect_state('select public.admin_soft_delete_products(array[current_setting(''armin.test_p1''),''inexistente''])','22023');
 select pg_temp.assert_true((select count(*) from public.products where id=current_setting('armin.test_p1'))=1,'lote invalido nao exclui parcialmente');
 select pg_temp.assert_true((select count(*) from public.admin_soft_delete_products(array[current_setting('armin.test_p1'),current_setting('armin.test_p1')],'Teste reversivel'))=1,'lote deduplicado retorna uma exclusao');
-select pg_temp.assert_true((select count(*) from public.products where id=current_setting('armin.test_p1'))=0,'excluido invisivel na gestao');
-select pg_temp.assert_true((select count(*) from public.product_images where product_id=current_setting('armin.test_p1'))=0,'fotos de excluido invisiveis');
+select pg_temp.assert_true((select count(*) from public.products where id=current_setting('armin.test_p1') and deleted_at is not null)=1,'excluido visivel somente na lixeira da equipe');
+select pg_temp.assert_true((select count(*) from public.product_images where product_id=current_setting('armin.test_p1'))=1,'fotos preservadas para consulta na lixeira');
 select pg_temp.expect_state('select public.adjust_stock(current_setting(''armin.test_p1''),1,''excluido'',100)','22023');
-select pg_temp.expect_state('select public.admin_restore_products(array[current_setting(''armin.test_p1''),''inexistente''])','22023');
-select pg_temp.assert_true((select count(*) from public.admin_restore_products(array[current_setting('armin.test_p1')]))=1,'restauracao reversivel');
+select pg_temp.expect_state('select public.admin_restore_products(array[current_setting(''armin.test_p1'')])','42501');
+select public.staff_transition_listings((select jsonb_build_array(jsonb_build_object('id',id,'updatedAt',updated_at)) from public.products where id=current_setting('armin.test_p1')),'restore');
 select pg_temp.assert_true((select count(*) from public.products where id=current_setting('armin.test_p1'))=1,'restaurado visivel');
 select pg_temp.assert_true((select count(*) from public.product_images where product_id=current_setting('armin.test_p1'))=1,'restauracao preserva fotos');
 reset role;

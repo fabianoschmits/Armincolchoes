@@ -34,7 +34,11 @@ Na seção **Equipe**, somente administradores podem criar contas de vendedores,
 
 Ao abrir um anúncio e voltar, ou salvar sua edição, o painel recupera a pesquisa, os filtros, a página e a posição anterior da lista. Esse contexto é separado por conta e guardado na sessão do navegador.
 
-A exclusão retira o anúncio das listas e da vitrine demonstrativa, preservando os registros para auditoria. Edição comercial e estoque usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A seleção é limitada à página atual e exige confirmação antes da exclusão.
+Os grupos **Anunciados**, **Rascunhos**, **Pausados**, **Sem estoque** e **Excluídos** têm contadores e critérios separados. Anunciados são os produtos da vitrine com estoque; Sem estoque reúne os anúncios da vitrine aguardando reposição. Rascunhos e pausados ficam privados. Uma alteração ainda não publicada aparece como aviso no anúncio, sem duplicá-lo em Rascunhos.
+
+O botão **Selecionar** ativa as caixas de seleção e as ações em lote da página atual. Pausar, mover para rascunho, excluir, restaurar e remover da lixeira exigem confirmação com os produtos envolvidos. Restaurar retorna a um rascunho privado; voltar à vitrine exige revisão e publicação individual. Remover da lixeira encerra a gestão desse registro, preservando sua auditoria e histórico de estoque.
+
+A exclusão retira o anúncio da vitrine e o move para Excluídos, preservando os registros para auditoria. Edição comercial, estoque e mudanças de estado em lote usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A prévia completa exibe somente o produto, incluindo fotos, descrição, preço, materiais e características.
 
 A vitrine consulta somente as versões públicas revisadas e os exemplos autorizados, sem acesso às tabelas internas ou às quantidades exatas de estoque. As fotos armazenadas de forma privada só são entregues ao visitante quando pertencem à versão pública atual. Novos cadastros permanecem privados até a confirmação da publicação. O checkout continua demonstrativo, mesmo em anúncios publicados.
 

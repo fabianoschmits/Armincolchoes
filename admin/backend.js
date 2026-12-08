@@ -194,15 +194,17 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       });
     },
 
-    load() {
+    load({includeDeleted=false}={}) {
       return run(async () => {
         await requireIdentity();
         const generation = authGeneration;
         await loadBrands();
-        const response = await client.from('products').select(productColumns).is('deleted_at', null).order('created_at', { ascending: false });
+        let query=client.from('products').select(productColumns);
+        if(!includeDeleted)query=query.is('deleted_at',null);
+        const response = await query.order('created_at', { ascending: false });
         assertCurrent(generation);
         if (response.error) throw response.error;
-        const products = await Promise.all((response.data ?? []).filter(row => !row.deleted_at).map(modelFromRow));
+        const products = await Promise.all((response.data ?? []).filter(row => !row.catalog_removed_at&&(includeDeleted||!row.deleted_at)).map(modelFromRow));
         assertCurrent(generation);
         return { products, brands: brands.map(brand => ({ ...brand })) };
       });
@@ -219,6 +221,13 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
         return getProduct(args.p_product.id);
       });
     },
+
+    transitionListings(targets,action){return run(async()=>{
+      await requireIdentity();const generation=authGeneration;
+      if(!['pause','draft','delete','restore','remove'].includes(action)||!Array.isArray(targets)||!targets.length||targets.length>100||new Set(targets.map(p=>p.id)).size!==targets.length||targets.some(p=>!productIdValid(p.id)||typeof p.updatedAt!=='string'||!Number.isFinite(Date.parse(p.updatedAt))))throw failure('VALIDATION');
+      const response=await client.rpc('staff_transition_listings',{p_targets:targets.map(p=>({id:p.id,updatedAt:p.updatedAt})),p_action:action});
+      assertCurrent(generation);if(response.error)throw response.error;return response.data;
+    });},
 
     saveListing(product,{publish=false}={}) {
       return run(async()=>{

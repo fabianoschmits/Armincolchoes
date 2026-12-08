@@ -6,7 +6,7 @@ values('validation-public-demo',(select id from public.brands where active order
 insert into public.product_images(product_id,position,url)
 values('validation-public-demo',0,'storage://armin-drafts/validation-public-demo/private.png');
 -- Only the explicitly reviewed image is projected, never an unreviewed upload.
-update public.products set published_snapshot=public.staff_product_state(id)||jsonb_build_object('version',gen_random_uuid(),'images',jsonb_build_array('/fallback.svg'))
+update public.products set listing_state='announced',published_snapshot=public.staff_product_state(id)||jsonb_build_object('version',gen_random_uuid(),'images',jsonb_build_array('/fallback.svg'))
  where id='validation-public-demo';
 update public.products set name='Unreviewed edit',price=999 where id='validation-public-demo';
 set local role anon;

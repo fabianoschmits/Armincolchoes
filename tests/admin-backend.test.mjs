@@ -73,6 +73,22 @@ test('identity comes from verified user and active staff, never the role in meta
   assert.ok(state.signsOut > 0);
 });
 
+test('lifecycle transitions pass exact reviewed versions and reject duplicates or publication bypass',async()=>{
+ const {backend,state}=fixture({staff:{user_id:'u1',role:'seller',active:true}});
+ await backend.transitionListings([{id:'p1',updatedAt:'2026-12-07T12:00:00.123456Z'}],'pause');
+ assert.deepEqual(state.requests.find(r=>r.name==='staff_transition_listings').args,{p_targets:[{id:'p1',updatedAt:'2026-12-07T12:00:00.123456Z'}],p_action:'pause'});
+ await assert.rejects(backend.transitionListings([{id:'p1',updatedAt:'2026-12-07T12:00:00Z'}],'publish'),{code:'VALIDATION'});
+ await assert.rejects(backend.transitionListings([{id:'p1'},{id:'p1'}],'delete'),{code:'VALIDATION'});
+});
+
+test('trash is opt-in for management reads and removed records never return',async()=>{
+ const {backend,state}=fixture();
+ state.products.push({id:'trash',deleted_at:'2026-12-08T10:00:00Z',catalog_removed_at:null});
+ state.products.push({id:'removed',deleted_at:'2026-12-08T10:00:00Z',catalog_removed_at:'2026-12-08T11:00:00Z'});
+ assert.deepEqual((await backend.load()).products.map(p=>p.id),['p1']);
+ assert.deepEqual((await backend.load({includeDeleted:true})).products.map(p=>p.id),['p1','trash']);
+});
+
 test('no user returns null and management reads require authentication', async () => {
   const { backend, state } = fixture({ user: null });
   assert.equal(await backend.getIdentity(), null);
