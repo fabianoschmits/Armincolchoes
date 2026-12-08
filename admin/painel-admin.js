@@ -157,7 +157,7 @@ function clearSession(message = '') {
 
 function renderLogin(message = '') {
   $('#crumb').textContent = 'Entrar';
-  main.innerHTML = '<section class="card admin-login"><div class="sectionhead"><h1>Acesse o painel</h1><p>Entre com sua conta de gestão da Eletro Armin.</p></div><form id="loginform" class="form"><label class="field">E-mail<input type="email" name="email" required autocomplete="username" autocapitalize="none"></label><label class="field">Senha<input type="password" name="password" required autocomplete="current-password"></label>' + errorBox('loginerror') + '<button type="submit" class="btn">Entrar</button></form></section>';
+  main.innerHTML = '<section class="card admin-login"><div class="sectionhead"><h1>Acesse o painel</h1><p>Entre com seu nome ou e-mail da Eletro Armin.</p></div><form id="loginform" class="form"><label class="field">Nome ou e-mail<input type="text" name="email" required autocomplete="username" autocapitalize="none" placeholder="Seu nome ou e-mail"></label><label class="field">Senha<input type="password" name="password" required autocomplete="current-password"></label>' + errorBox('loginerror') + '<button type="submit" class="btn">Entrar</button></form></section>';
   if (message) showError('#loginerror', new Error(message));
 }
 
@@ -436,6 +436,11 @@ async function renderTeam() {
 async function createTeamAccount(form) {
   if(!isAdmin()||!form.reportValidity())return;
   const data=new FormData(form);
+  const fullName=String(data.get('name')||'').trim();
+  const normalized=fullName.toLowerCase();
+  if(normalized&&teamMembers.some(m=>m.active&&String(m.full_name||'').trim().toLowerCase()===normalized)){
+    if(!window.confirm('Já existe uma conta ativa com o nome "'+fullName+'". Se dois vendedores tiverem o mesmo nome, não será possível entrar apenas pelo nome (será necessário usar o e-mail). Deseja criar mesmo assim?'))return;
+  }
   await operation(async isActive=>{
     await backend.createStaff({name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password')),phone:String(data.get('phone'))});
     if(!isActive())return;

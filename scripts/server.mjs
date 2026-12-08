@@ -7,6 +7,7 @@ import { prepareAdminAssets } from './admin-assets.mjs';
 import { loadStorefrontConfig, buildStorefront } from './storefront.mjs';
 import { parseEnv } from 'node:util';
 import { createTeamHandler } from '../api/team.mjs';
+import { createStaffLoginHandler } from '../api/staff-login.mjs';
 import {createProductImageHandler} from '../api/product-image.mjs';
 import {mobileViewportHtml} from './mobile-viewport.mjs';
 import {liveStorefrontHtml} from './whatsapp-checkout.mjs';
@@ -18,6 +19,7 @@ await prepareAdminAssets(project,adminDir,config);
 const storefront=await loadStorefrontConfig(project);
 let privateEnv={};try{privateEnv=parseEnv(await readFile(path.join(project,'.env'),'utf8'));}catch(error){if(error.code!=='ENOENT')throw error;}
 const teamHandler=createTeamHandler({env:{...privateEnv,...process.env}});
+const staffLoginHandler=createStaffLoginHandler({env:{...privateEnv,...process.env}});
 const productImageHandler=createProductImageHandler({env:{...privateEnv,...process.env}});
 const adminAssets=new Set(['/painel-admin.js','/painel-admin.css','/admin-config.js']);
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon'};
@@ -26,6 +28,7 @@ http.createServer(async(req,res)=>{
  try{
  if(new URL(req.url,'http://localhost').pathname==='/api/product-image'){await productImageHandler(req,res);return;}
  if(new URL(req.url,'http://localhost').pathname==='/api/team'){await teamHandler(req,res);return;}
+ if(new URL(req.url,'http://localhost').pathname==='/api/staff-login'){await staffLoginHandler(req,res);return;}
  if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
  let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(p==='/'||p==='')p='/index.html';

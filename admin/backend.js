@@ -152,11 +152,29 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
   return {
     getIdentity() { return run(readIdentity); },
 
-    signIn(email, password) {
+    signIn(identifier, password) {
       return run(async () => {
-        if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) throw failure('VALIDATION');
-        const response = await client.auth.signInWithPassword({ email: email.trim(), password });
-        if (response.error) throw response.error;
+        if (typeof identifier !== 'string' || !identifier.trim() || typeof password !== 'string' || !password) throw failure('VALIDATION');
+        const value = identifier.trim();
+        if (value.includes('@')) {
+          const response = await client.auth.signInWithPassword({ email: value, password });
+          if (response.error) throw response.error;
+        } else {
+          const response = await fetch('/api/staff-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: value, password })
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok || !payload?.data?.access_token || !payload?.data?.refresh_token) {
+            throw failure(payload?.error?.code || 'INVALID_CREDENTIALS');
+          }
+          const session = await client.auth.setSession({
+            access_token: payload.data.access_token,
+            refresh_token: payload.data.refresh_token
+          });
+          if (session.error) throw session.error;
+        }
         let identity;
         try { identity = await readIdentity(); }
         catch (error) { clearPrivateData(); await client.auth.signOut({ scope: 'local' }).catch(() => {}); throw error; }
