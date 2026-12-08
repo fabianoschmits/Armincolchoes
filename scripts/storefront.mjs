@@ -90,6 +90,7 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
   .replace('function save(k,v){try{','function save(k,v){if(previewMode)return;try{')
   .replaceAll('Adicionar à sacola','Adicionar ao carrinho')
   .replaceAll('Sua sacola está vazia','Seu carrinho está vazio')
+  .replace(/<section class="care-sources">[\s\S]*?<\/section>/,section=>section.replace(/<a\b[\s\S]*?<\/a>/g,'').replace('Referências e orientações dos fabricantes','Orientações dos fabricantes'))
   .replace('list.map(card)','list.filter(Boolean).map(card)')
   .replace('offerHero(products[slideIndex-1])','(products[slideIndex-1]?.available?offerHero(products[slideIndex-1]):originalHero())');
  body=body.replace("section('Novidades',products.slice(0,4))","section('Novidades',products.filter(p=>!arminOrder.has(p.id)).sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0)).concat(products.filter(p=>arminOrder.has(p.id))).slice(0,4))").replaceAll("10x de '+brl(p.price/10)+' sem juros","'+paymentPlan(p)+'")
