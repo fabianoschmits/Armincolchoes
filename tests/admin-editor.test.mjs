@@ -29,7 +29,11 @@ test('section expansion is remembered separately for each announcement and staff
   const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
   const sections=createEditorSectionMemory(storage,'staff-a');
   assert.equal(sections.isOpen('p1','info'),true);
+  assert.equal(sections.isOpen('p1','prices'),true);
   assert.equal(sections.isOpen('p1','photos'),false);
+  assert.equal(sections.isOpen('p1','characteristics'),false);
+  assert.equal(sections.isOpen('p1','stock'),false);
+  assert.equal(sections.isOpen('p1','seo'),false);
   sections.setOpen('p1','info',false);
   sections.setOpen('p1','photos',true);
   assert.equal(createEditorSectionMemory(storage,'staff-a').isOpen('p1','info'),false);

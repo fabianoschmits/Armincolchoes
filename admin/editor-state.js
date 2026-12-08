@@ -19,7 +19,7 @@ export function createEditorSectionMemory(storage,staffId){
   let records={};
   try{const saved=JSON.parse(storage.getItem(key));if(saved&&typeof saved==='object'&&!Array.isArray(saved))records=saved;}catch{}
   return {
-    isOpen(productId,section){return typeof records[productId]?.[section]==='boolean'?records[productId][section]:section==='info';},
+    isOpen(productId,section){return typeof records[productId]?.[section]==='boolean'?records[productId][section]:(section==='info'||section==='prices');},
     setOpen(productId,section,open){
       const states=Object.hasOwn(records,productId)&&typeof records[productId]==='object'?records[productId]:{};
       records[productId]={...states,[section]:Boolean(open)};
