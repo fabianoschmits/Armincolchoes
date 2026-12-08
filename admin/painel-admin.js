@@ -642,7 +642,7 @@ async function reloadCurrent() {
   }, '#reloaderror');
 }
 
-function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; page = 1; selection.setContext('reset-' + Date.now(), []); const form = $('#listfilters'); if (form) form.reset(); }
+function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; page = 1; selection.setContext('reset-' + Date.now(), []); const form = $('#listfilters'); if (form) {form.reset();$('#query').value='';$('#brandfilter').value='';$('#statusfilter').value='';} }
 
 document.addEventListener('submit', event => {
   const form = event.target;
