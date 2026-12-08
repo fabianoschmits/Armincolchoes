@@ -7,6 +7,7 @@ import { loadStorefrontConfig, buildStorefront } from './storefront.mjs';
 import {mobileViewportHtml} from './mobile-viewport.mjs';
 import {liveStorefrontHtml} from './whatsapp-checkout.mjs';
 import {storefrontUsabilityHtml} from './storefront-usability.mjs';
+import {brandAssetsHtml} from './brand-assets.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 await rm(path.join(root,'dist'),{recursive:true,force:true});
 await mkdir(path.join(root,'dist'),{recursive:true});
@@ -19,5 +20,6 @@ if(config.adminMode==='supabase'){
  const panel=path.join(root,'dist/painel.html');
  await writeFile(panel,injectAdminHtml(await readFile(panel,'utf8'),config));
 }
-for(const name of ['index.html','painel.html']){const file=path.join(root,'dist',name);let html=liveStorefrontHtml(await readFile(file,'utf8'));if(name==='index.html')html=storefrontUsabilityHtml(html);await writeFile(file,mobileViewportHtml(html));}
+const shareOrigin=process.env.VERCEL_PROJECT_PRODUCTION_URL?'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL:'https://armincolchoes.vercel.app';
+for(const name of ['index.html','painel.html']){const file=path.join(root,'dist',name);let html=liveStorefrontHtml(await readFile(file,'utf8'));if(name==='index.html')html=storefrontUsabilityHtml(html);html=brandAssetsHtml(html,{origin:shareOrigin});await writeFile(file,mobileViewportHtml(html));}
 console.log('Build concluído: dist/ (somente arquivos públicos; painel '+config.adminMode+').');
