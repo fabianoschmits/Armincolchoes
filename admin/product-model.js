@@ -1,3 +1,4 @@
+import {parseMoney} from './money.js';
 // Image references and concurrency tokens stay canonical; presentation URLs are separate.
 const optionalText = value => value == null || String(value).trim() === '' ? null : String(value);
 const displayNumber = value => value == null ? '' : Number(value);
@@ -46,6 +47,7 @@ export function toProductModel(row, brands = []) {
     offerStart: displayDate(row.offer_start), offerEnd: displayDate(row.offer_end),
     updatedAt: row.updated_at ?? null, createdAt: row.created_at ?? null,
     status: row.status ?? 'draft', isDemo: row.is_demo ?? false, deletedAt: row.deleted_at ?? null,
+    publishedAt:row.published_at??null, publicationSnapshot:row.published_snapshot??null,
     images: [...(row.product_images ?? [])].sort((a, b) => a.position - b.position).map(image => image.url),
     history: [...(row.stock_movements ?? [])].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       .map(movement => ({ delta: Number(movement.delta), reason: movement.reason ?? '', date: movement.created_at }))
@@ -53,6 +55,25 @@ export function toProductModel(row, brands = []) {
   for (const [field, column] of Object.entries(textFields)) model[field] = row[column] ?? '';
   for (const [field, column] of Object.entries(numberFields)) model[field] = displayNumber(row[column]);
   return model;
+}
+
+export function previewProductRow(model,resolveImage=value=>value,now=Date.now()){
+ const p=toProductPayload(model,[{id:model.brandId??1,name:model.brand}]).p_product;
+ const old=(!p.offer_start||Date.parse(p.offer_start)<=now)&&(!p.offer_end||Date.parse(p.offer_end)>now)?p.old_price:null;
+ return {...p,id:model.id,brand:model.brand,cat:model.cat,type:model.type,old,available:model.stock>0&&p.price>0,
+  images:model.images.map(resolveImage),img:resolveImage(model.images[0]||'/fallback.svg')};
+}
+
+export function hasUnpublishedChanges(model,brands=[]){
+ const snapshot=model.publicationSnapshot;
+ if(!snapshot)return true;
+ try{
+  const payload=toProductPayload(model,brands).p_product;
+  return Object.entries(payload).some(([key,value])=>{
+   const old=snapshot.product?.[key];
+   return ['offer_start','offer_end'].includes(key)&&old&&value?Date.parse(old)!==Date.parse(value):JSON.stringify(old)!==JSON.stringify(value);
+  })||JSON.stringify(snapshot.images)!==JSON.stringify(model.images)||snapshot.product?.stock!==model.stock;
+ }catch{return true;}
 }
 
 export function toProductPayload(model, brands = []) {
@@ -67,7 +88,7 @@ export function toProductPayload(model, brands = []) {
     offer_start: offerDate(model.offerStart), offer_end: offerDate(model.offerEnd)
   };
   for (const [field, column] of Object.entries(textFields)) product[column] = optionalText(model[field]);
-  for (const [field, column] of Object.entries(numberFields)) product[column] = numberValue(model[field], { exclusive: true });
+  for (const [field, column] of Object.entries(numberFields)) product[column] = numberValue(['price','old'].includes(field)?parseMoney(model[field]):model[field], { exclusive: true });
   if (product.old_price != null && (product.price == null || product.old_price <= product.price)) throw invalid('O preço anterior deve ser maior que o preço de venda.');
   if (product.offer_start && product.offer_end && product.offer_end <= product.offer_start) throw invalid('O fim da oferta deve ser posterior ao início.');
   const images = model.images ?? [];

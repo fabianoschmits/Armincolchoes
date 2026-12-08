@@ -27,9 +27,9 @@ test('generated storefront preserves source mode and requires a live catalog bef
  const config={supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'};
  const generated=buildStorefront(source,config);
  new vm.Script(generated);
- assert.ok(generated.includes('/rest/v1/catalog_demo'));
+ assert.ok(generated.includes('/rest/v1/catalog_showcase'));
  assert.ok(generated.includes("cache: 'no-store'"));
- assert.ok(generated.indexOf('await loadCatalog')<generated.indexOf('render(false)'));
+ assert.ok(generated.indexOf('await loadCatalog')<generated.indexOf("window.addEventListener('hashchange'"));
  assert.ok(generated.includes('products.splice'));
  assert.ok(!generated.includes('PRIVATE_KEY'));
  assert.throws(()=>buildStorefront(source.replace('function galleryMarkup','function changedGallery'),config));

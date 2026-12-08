@@ -5,10 +5,14 @@ values('validation-public-demo',(select id from public.brands where active order
  ('validation-private-draft',(select id from public.brands where active order by id limit 1),'Private draft',false,100,1);
 insert into public.product_images(product_id,position,url)
 values('validation-public-demo',0,'storage://armin-drafts/validation-public-demo/private.png');
+-- Only the explicitly reviewed image is projected, never an unreviewed upload.
+update public.products set published_snapshot=public.staff_product_state(id)||jsonb_build_object('version',gen_random_uuid(),'images',jsonb_build_array('/fallback.svg'))
+ where id='validation-public-demo';
+update public.products set name='Unreviewed edit',price=999 where id='validation-public-demo';
 set local role anon;
 do $$ begin
- if not exists(select 1 from public.catalog_demo where id='validation-public-demo' and price is null and not available and images='[]'::jsonb and img is null) then
-   raise exception 'Demo projection must hide private images and out-of-stock prices'; end if;
+ if not exists(select 1 from public.catalog_demo where id='validation-public-demo' and name='Example' and price is null and not available and images='["/fallback.svg"]'::jsonb and img='/fallback.svg') then
+   raise exception 'Demo projection must hide unreviewed edits, private uploads and out-of-stock prices'; end if;
  if exists(select 1 from public.catalog_demo where id='validation-private-draft') then
    raise exception 'Real drafts must not be public'; end if;
  begin perform stock from public.products limit 1; raise exception 'Private table exposed';

@@ -24,7 +24,9 @@ O catálogo inicial reúne **64 produtos de sete marcas**. Os exemplos podem ser
 
 ## Como funciona a gestão
 
-O painel em `/painel` utiliza autenticação do Supabase. Administradores e vendedores têm a mesma liberdade para cadastrar e editar produtos, organizar fotos, movimentar estoque e remover anúncios individualmente ou por seleção em lote.
+O painel em `/painel` utiliza autenticação do Supabase. Administradores e vendedores podem cadastrar e editar produtos, organizar fotos, ajustar estoque dentro da edição, publicar anúncios e removê-los individualmente ou por seleção em lote. Os preços aceitam valores como `1599` e `1.599,90`, com apresentação no formato brasileiro.
+
+**Salvar rascunho** preserva as alterações sem substituir a versão já publicada. **Revisar e publicar** abre a página completa do produto em um modal, usando a mesma apresentação da loja. A vitrine só recebe a nova versão após a confirmação em **Publicar agora**. Novos produtos publicados aparecem no catálogo e na seção de novidades da página inicial.
 
 O círculo com as iniciais no cabeçalho abre as opções da conta. Cada integrante pode editar o nome do próprio perfil e acessar a página **Trocar senha**, informando a senha atual. Administradores também encontram os atalhos para gerenciar a equipe e criar vendedores.
 
@@ -34,7 +36,13 @@ Ao abrir um anúncio e voltar, ou salvar sua edição, o painel recupera a pesqu
 
 A exclusão retira o anúncio das listas e da vitrine demonstrativa, preservando os registros para auditoria. Edição comercial e estoque usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A seleção é limitada à página atual e exige confirmação antes da exclusão.
 
-A vitrine consulta uma projeção pública dos exemplos, sem acesso às tabelas internas, quantidades exatas de estoque ou fotos privadas. Cadastros reais novos permanecem como rascunhos privados; publicação comercial e pagamentos serão liberados em uma etapa própria.
+A vitrine consulta somente as versões públicas revisadas e os exemplos autorizados, sem acesso às tabelas internas ou às quantidades exatas de estoque. As fotos armazenadas de forma privada só são entregues ao visitante quando pertencem à versão pública atual. Novos cadastros permanecem privados até a confirmação da publicação. O checkout continua demonstrativo, mesmo em anúncios publicados.
+
+## Auditoria da equipe
+
+A página **Logs e auditoria** é exclusiva dos administradores. A partir da ativação dessa função, registra cadastros, salvamentos, publicações, ajustes de preços e estoque e exclusões, com responsável, horário e comparação dos campos alterados. Há filtros por pessoa, atividade e período, além de paginação.
+
+A aba **Logins e sessões** mostra o horário de entrada, o último contato com o painel, a saída confirmada e a duração observada da sessão. Fechar o navegador ou perder a conexão não equivale a uma saída confirmada. Esses registros não medem trabalho contínuo nem monitoram as páginas visitadas.
 
 ## Tecnologia e cuidado com os dados
 

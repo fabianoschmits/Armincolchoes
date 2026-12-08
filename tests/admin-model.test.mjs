@@ -61,3 +61,22 @@ test('invalid numbers, dates, unknown brands and signed photo URLs do not become
     assert.throws(() => toProductPayload({ id: 'p1', ...patch }, brands), error => error.code === 'VALIDATION');
   }
 });
+
+test('full publication preview respects the same offer window as the public catalog',async()=>{
+ const {previewProductRow}=await import('../admin/product-model.js');
+ const model={id:'p1',brand:'Inducol',brandId:7,price:1599.9,old:1999.9,stock:2,images:['/fallback.svg'],offerStart:'2026-12-08',offerEnd:'2026-12-10'};
+ assert.equal(previewProductRow(model,undefined,Date.parse('2026-12-07T12:00:00Z')).old,null);
+ assert.equal(previewProductRow(model,undefined,Date.parse('2026-12-09T12:00:00Z')).old,1999.9);
+ assert.equal(previewProductRow(model,undefined,Date.parse('2026-12-10T00:00:00Z')).old,null);
+});
+
+test('published revision becomes pending when commercial fields, stock or photos change',async()=>{
+ const {hasUnpublishedChanges}=await import('../admin/product-model.js');
+ const model={id:'p1',brand:'Inducol',brandId:7,price:1599.9,stock:2,images:['/fallback.svg']};
+ const payload=toProductPayload(model,brands).p_product;
+ model.publicationSnapshot={product:{...payload,stock:2},images:['/fallback.svg']};
+ assert.equal(hasUnpublishedChanges(model,brands),false);
+ assert.equal(hasUnpublishedChanges({...model,price:'1.699,90'},brands),true);
+ assert.equal(hasUnpublishedChanges({...model,stock:3},brands),true);
+ assert.equal(hasUnpublishedChanges({...model,images:['/catalogo/linha-0.svg']},brands),true);
+});

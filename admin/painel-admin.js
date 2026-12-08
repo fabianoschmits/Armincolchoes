@@ -1,4 +1,7 @@
 import { createAdminBackend } from './backend.js';
+import {parseMoney,formatMoneyInput} from './money.js';
+import {toProductPayload,previewProductRow,hasUnpublishedChanges} from './product-model.js';
+import {createAuditController} from './audit.js';
 import { createPageSelection } from './selection.js';
 import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
 
@@ -7,11 +10,12 @@ const main = $('#main');
 const dialog = $('#preview');
 const sizes = window.ARMIN_CATALOG?.sizes || {};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const money = value => Number.isFinite(Number(value))&&Number(value)>=0?Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }):'Preço a definir';
 const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const clone = value => structuredClone(value);
 const selection = createPageSelection();
-let backend;
+let backend,audit;
+let editorBaseline='',pendingPublication=null,sessionSync=false;
 let identity = null;
 let products = [];
 let brands = [];
@@ -85,11 +89,11 @@ function updateShell() {
   $('#side nav').hidden = !identity;
   let teamLink=$('#team-link');
   if(!teamLink){teamLink=document.createElement('a');teamLink.id='team-link';teamLink.href='#/equipe';teamLink.textContent='Equipe';$('#side nav').append(teamLink);}
-  teamLink.hidden=!isAdmin();
+  teamLink.hidden=!isAdmin();let logsLink=$('#logs-link');if(!logsLink){logsLink=document.createElement('a');logsLink.id='logs-link';logsLink.href='#/logs';logsLink.textContent='Logs e auditoria';$('#side nav').append(logsLink);}logsLink.hidden=!isAdmin();
   const bottom = $('#side .sidebottom p');
   if (bottom) bottom.innerHTML = identity ? 'Gestão de anúncios<br>Acesso autenticado' : 'Gestão da loja<br>Acesso restrito';
   const footer = document.querySelector('.workspace > footer');
-  if (footer) footer.textContent = 'Eletro Armin · Gestão de anúncios · Publicação e pagamentos desativados';
+  if (footer) footer.textContent = 'Eletro Armin · Gestão de anúncios · Catálogo e equipe · Checkout demonstrativo';
   let account = $('#admin-account');
   if (!account) {
     account = document.createElement('div');
@@ -97,7 +101,7 @@ function updateShell() {
     account.className = 'admin-account';
     document.querySelector('.workspace > header').append(account);
   }
-  account.innerHTML = identity ? '<span class="admin-identity">'+esc(identity.fullName||identity.email)+'</span><div id="account-menu" class="account-menu" hidden><strong>'+esc(identity.fullName||identity.email)+'</strong><small>'+esc(identity.email)+'</small><small>'+(isAdmin()?'Administrador':'Vendedor')+'</small><a href="#/perfil">Editar perfil</a><a href="#/senha">Trocar senha</a><a href="#/anuncios">Meus anúncios</a>'+(isAdmin()?'<a href="#/equipe">Gerenciar equipe e permissões</a><a href="#/equipe/novo">Criar conta de vendedor</a>':'')+'<button type="button" data-signout>Sair da conta</button></div>' : '';
+  account.innerHTML = identity ? '<span class="admin-identity">'+esc(identity.fullName||identity.email)+'</span><div id="account-menu" class="account-menu" hidden><strong>'+esc(identity.fullName||identity.email)+'</strong><small>'+esc(identity.email)+'</small><small>'+(isAdmin()?'Administrador':'Vendedor')+'</small><a href="#/perfil">Editar perfil</a><a href="#/senha">Trocar senha</a><a href="#/anuncios">Meus anúncios</a>'+(isAdmin()?'<a href="#/logs">Logs e auditoria</a><a href="#/equipe">Gerenciar equipe e permissões</a><a href="#/equipe/novo">Criar conta de vendedor</a>':'')+'<button type="button" data-signout>Sair da conta</button></div>' : '';
   account.hidden = !identity;
   if($('#account-menu'))$('#account-menu').hidden=!accountWasOpen;
   let avatar = $('.workspace > header .avatar');
@@ -107,6 +111,7 @@ function updateShell() {
 }
 
 function clearSession(message = '') {
+  audit?.clear();
   epoch++;
   identity = null;
   products = [];
@@ -167,7 +172,7 @@ async function authenticateAndLoad() {
     dataReady = false;
     updateShell();
     renderLoading();
-    if (await loadData()) render();
+    if (await loadData()) {render();void touchStaffSession();}
   } catch (error) {
     if (error?.code === 'AUTH_REQUIRED' || error?.code === 'ACCESS_DENIED') clearSession(errorMessage(error));
     else if (identity) renderLoadError(error);
@@ -191,18 +196,18 @@ function pic(ref, alt) { return '<img src="' + esc(safeImg(ref)) + '" alt="' + e
 function opts(values, value, placeholder = 'Selecione') { return '<option value="">' + esc(placeholder) + '</option>' + [...new Set([...values, ...(value ? [value] : [])])].map(v => '<option value="' + esc(v) + '" ' + (v === value ? 'selected' : '') + '>' + esc(v) + '</option>').join(''); }
 function pill(p) { return Number(p.stock) > 0 ? '<span class="pill">Disponível</span>' : '<span class="pill zero">Sem estoque</span>'; }
 function heading(title, description) { return '<div class="head"><div><h1>' + title + '</h1><p>' + description + '</p></div>' + (canManageProducts() ? '<a href="#/novo" class="btn">+ Novo anúncio</a>' : '') + '</div>'; }
-function statusMatches(p, value) { return value === 'available' ? Number(p.stock) > 0 : value === 'zero' ? Number(p.stock) === 0 : value === 'draft' ? p.status === 'draft' : true; }
+function statusMatches(p, value) { return value === 'available' ? Number(p.stock) > 0 : value === 'zero' ? Number(p.stock) === 0 : value === 'draft' ? (p.status === 'draft'||hasUnpublishedChanges(p,brands)) : true; }
 
 function statCards() {
   const list = activeProducts();
   const active = route === 'rascunhos' ? 'draft' : selectedStat;
-  return '<div class="stats" role="group" aria-label="Filtrar anúncios">' + [['all', 'Anúncios', list.length], ['available', 'Disponíveis', list.filter(p => p.stock > 0).length], ['zero', 'Sem estoque', list.filter(p => !p.stock).length], ['draft', 'Rascunhos', list.filter(p => p.status === 'draft').length]].map(([key, label, count]) => '<button type="button" class="stat statbutton ' + (active === key ? 'active' : '') + '" data-stat="' + key + '" aria-pressed="' + (active === key) + '"><small>' + label + '</small><strong>' + count + '</strong></button>').join('') + '</div>';
+  return '<div class="stats" role="group" aria-label="Filtrar anúncios">' + [['all', 'Anúncios', list.length], ['available', 'Disponíveis', list.filter(p => p.stock > 0).length], ['zero', 'Sem estoque', list.filter(p => !p.stock).length], ['draft', 'Rascunhos', list.filter(p => statusMatches(p,'draft')).length]].map(([key, label, count]) => '<button type="button" class="stat statbutton ' + (active === key ? 'active' : '') + '" data-stat="' + key + '" aria-pressed="' + (active === key) + '"><small>' + label + '</small><strong>' + count + '</strong></button>').join('') + '</div>';
 }
 
 function productCard(p) {
   const id = esc(p.id);
   const href = '#/editar/' + encodeURIComponent(p.id);
-  return '<article class="admin-product">' + (canManageProducts() ? '<label class="admin-select"><input type="checkbox" data-select-id="' + id + '" aria-label="Selecionar ' + esc(p.name || 'Sem título') + '"></label>' : '') + '<a class="admin-photo" href="' + href + '">' + pic(p.images?.[0], p.name) + '<span class="cardstatus">' + pill(p) + '</span></a><div class="admin-product-body"><small class="product-meta">' + esc(p.brand || 'Sem marca') + ' · ' + esc(p.size || 'Sem tamanho') + '</small><a class="product-name" href="' + href + '">' + esc(p.name || 'Sem título') + '</a><div class="admin-price">' + (Number(p.stock) > 0 && Number(p.price) > 0 ? money(p.price) : '—') + '</div><div class="stockline"><span>Estoque: <strong>' + Number(p.stock || 0) + '</strong></span>' + (p.status === 'draft' ? '<small>Rascunho</small>' : '') + '</div><div class="card-actions"><a class="btn small" href="' + href + '">' + (canManageProducts() ? 'Editar' : 'Consultar') + '</a><button type="button" class="btn out small" data-view="' + id + '">Prévia</button></div><button type="button" class="btn out small stock-action" data-move="' + id + '">Ajustar estoque</button>' + (canManageProducts() ? '<button type="button" class="admin-delete-link" data-delete-id="' + id + '">Excluir anúncio</button>' : '') + '</div></article>';
+  return '<article class="admin-product">' + (canManageProducts() ? '<label class="admin-select"><input type="checkbox" data-select-id="' + id + '" aria-label="Selecionar ' + esc(p.name || 'Sem título') + '"></label>' : '') + '<a class="admin-photo" href="' + href + '">' + pic(p.images?.[0], p.name) + '<span class="cardstatus">' + pill(p) + '</span></a><div class="admin-product-body"><small class="product-meta">' + esc(p.brand || 'Sem marca') + ' · ' + esc(p.size || 'Sem tamanho') + '</small><a class="product-name" href="' + href + '">' + esc(p.name || 'Sem título') + '</a><div class="admin-price">' + (Number(p.stock) > 0 && Number(p.price) > 0 ? money(p.price) : '—') + '</div><div class="stockline"><span>Estoque: <strong>' + Number(p.stock || 0) + '</strong></span>' + (p.status === 'published' ? '<small>Publicado'+(hasUnpublishedChanges(p,brands)?' · Rascunho pendente':'')+'</small>' : '<small>Rascunho</small>') + '</div><div class="card-actions"><a class="btn small" href="' + href + '">' + (canManageProducts() ? 'Editar' : 'Consultar') + '</a><button type="button" class="btn out small" data-view="' + id + '">Prévia</button></div><button type="button" class="btn out small stock-action" data-move="' + id + '">Ajustar estoque</button>' + (canManageProducts() ? '<button type="button" class="admin-delete-link" data-delete-id="' + id + '">Excluir anúncio</button>' : '') + '</div></article>';
 }
 
 function listPage() {
@@ -241,6 +246,7 @@ function updateList() {
 
 function field(key, label, kind = 'text', values = [], full = false) {
   let value = current[key] ?? '';
+  if(['price','old'].includes(key))return '<label class="field">'+label+'<input name="'+key+'" type="text" inputmode="decimal" data-money autocomplete="off" value="'+esc(formatMoneyInput(value))+'"></label>';
   if (kind === 'date' && value) value = String(value).slice(0, 10);
   const disabled = canManageProducts() ? '' : ' disabled';
   return '<label class="field ' + (full ? 'full' : '') + '">' + label + (kind === 'select' ? '<select name="' + key + '"' + disabled + '>' + opts(values, value) + '</select>' : kind === 'textarea' ? '<textarea name="' + key + '"' + disabled + '>' + esc(value) + '</textarea>' : '<input name="' + key + '" type="' + kind + '" value="' + esc(value) + '"' + disabled + (kind === 'number' ? ' min="' + (['minimum'].includes(key) ? '0' : ['installments'].includes(key) ? '1' : '0.01') + '" step="' + (['minimum', 'installments'].includes(key) ? '1' : ['price', 'old'].includes(key) ? '0.01' : 'any') + '"' + (key === 'installments' ? ' max="24"' : '') : '') + '>') + '</label>';
@@ -251,20 +257,22 @@ function section(title, description, content) { return '<section class="card"><d
 function editor() {
   const saved = Boolean(current.updatedAt);
   const disabled = canManageProducts() ? '' : ' disabled';
-  return '<div class="head"><div><a href="#/anuncios">← Anúncios</a><h1 style="margin-top:8px">' + (canManageProducts() ? saved ? 'Editar anúncio' : 'Novo anúncio' : 'Consultar anúncio') + '</h1><p>' + (canManageProducts() ? 'Prepare o cadastro sem publicar na loja.' : 'Consulte os dados e registre movimentações de estoque.') + '</p></div>' + (canManageProducts() ? '<button class="btn" type="button" data-save>Salvar rascunho</button>' : '') + '</div>' + errorBox('editorerror') + '<div class="editor"><form id="editorform" class="form"><nav class="editor-jump" aria-label="Seções do anúncio">' + ['Informações', 'Características', 'Preços', 'Estoque', 'Fotos', 'SEO'].map((label, i) => '<button type="button" data-jump="' + i + '">' + label + '</button>').join('') + '</nav>' + section('Informações do anúncio', 'Identificação e categorias.', field('name', 'Nome do produto', 'text', [], true) + field('brand', 'Marca', 'select', brandNames()) + field('cat', 'Categoria', 'select', ['Colchões', 'Camas box', 'Bases', 'Acessórios']) + field('sku', 'Código interno / SKU') + field('ean', 'Código de barras / EAN') + field('description', 'Descrição comercial', 'textarea', [], true)) + section('Características', 'Dados usados na busca e nas recomendações.', field('size', 'Tamanho', 'select', Object.keys(sizes)) + field('type', 'Tecnologia', 'select', ['Espuma', 'Molas ensacadas', 'Molas', 'Híbrido', 'Látex']) + field('comfort', 'Conforto', 'select', ['Macio', 'Intermediário', 'Firme']) + field('density', 'Densidade') + field('width', 'Largura (cm)', 'number') + field('length', 'Comprimento (cm)', 'number') + field('height', 'Altura (cm)', 'number') + field('weight', 'Peso suportado por pessoa (kg)', 'number') + field('color', 'Cor / acabamento') + field('warranty', 'Garantia') + field('materials', 'Materiais', 'textarea', [], true) + field('features', 'Diferenciais', 'textarea', [], true)) + section('Preços e ofertas', 'O preço fica oculto na prévia quando não há estoque.', field('price', 'Preço de venda (R$)', 'number') + field('old', 'Preço anterior (R$)', 'number') + field('installments', 'Parcelas', 'number') + field('offerStart', 'Início da oferta', 'date') + field('offerEnd', 'Fim da oferta', 'date') + '<label class="check"><input type="checkbox" name="interestFree" ' + (current.interestFree ? 'checked' : '') + disabled + '> Sem juros</label>') + section('Estoque', 'Quantidade visível somente à equipe da loja.', '<label class="field">Quantidade disponível<input name="stock" type="number" value="' + Number(current.stock || 0) + '" readonly></label>' + field('minimum', 'Estoque mínimo', 'number') + '<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="' + esc(current.id) + '">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>') + '<section class="card"><div class="sectionhead"><h2>Fotos do produto</h2><p>A primeira imagem é a capa. Organize as demais para o carrossel.</p></div><div id="photos"></div>' + (canManageProducts() ? '<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>' : '') + '</section>' + section('Exibição e SEO', 'Preparação para a futura publicação.', field('metaTitle', 'Título SEO', 'text', [], true) + field('metaDescription', 'Descrição SEO', 'textarea', [], true) + '<label class="check"><input type="checkbox" name="featured" ' + (current.featured ? 'checked' : '') + disabled + '> Destaque na página inicial</label>') + (canManageProducts() ? '<button class="btn" type="submit">Salvar rascunho</button>' : '') + '</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div></div><div class="card"><h3>Publicação</h3><p style="margin:8px 0 14px">A publicação na loja será habilitada em uma próxima etapa.</p><button class="btn" disabled style="width:100%">Publicar anúncio</button></div>' + (canManageProducts() && saved ? '<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="' + esc(current.id) + '">Excluir anúncio</button></div>' : '') + '</div></div>';
+  return '<div class="head"><div><a href="#/anuncios">← Anúncios</a><h1 style="margin-top:8px">' + (canManageProducts() ? saved ? 'Editar anúncio' : 'Novo anúncio' : 'Consultar anúncio') + '</h1><p>' + (canManageProducts() ? 'Edite, salve como rascunho ou revise para publicar.' : 'Consulte os dados e registre movimentações de estoque.') + '</p></div>' + (canManageProducts() ? '<button class="btn" type="button" data-save>Salvar rascunho</button>' : '') + '</div>' + errorBox('editorerror') + '<div class="editor"><form id="editorform" class="form"><nav class="editor-jump" aria-label="Seções do anúncio">' + ['Informações', 'Características', 'Preços', 'Estoque', 'Fotos', 'SEO'].map((label, i) => '<button type="button" data-jump="' + i + '">' + label + '</button>').join('') + '</nav>' + section('Informações do anúncio', 'Identificação e categorias.', field('name', 'Nome do produto', 'text', [], true) + field('brand', 'Marca', 'select', brandNames()) + field('cat', 'Categoria', 'select', ['Colchões', 'Camas box', 'Bases', 'Acessórios']) + field('sku', 'Código interno / SKU') + field('ean', 'Código de barras / EAN') + field('description', 'Descrição comercial', 'textarea', [], true)) + section('Características', 'Dados usados na busca e nas recomendações.', field('size', 'Tamanho', 'select', Object.keys(sizes)) + field('type', 'Tecnologia', 'select', ['Espuma', 'Molas ensacadas', 'Molas', 'Híbrido', 'Látex']) + field('comfort', 'Conforto', 'select', ['Macio', 'Intermediário', 'Firme']) + field('density', 'Densidade') + field('width', 'Largura (cm)', 'number') + field('length', 'Comprimento (cm)', 'number') + field('height', 'Altura (cm)', 'number') + field('weight', 'Peso suportado por pessoa (kg)', 'number') + field('color', 'Cor / acabamento') + field('warranty', 'Garantia') + field('materials', 'Materiais', 'textarea', [], true) + field('features', 'Diferenciais', 'textarea', [], true)) + section('Preços e ofertas', 'O preço fica oculto na prévia quando não há estoque.', field('price', 'Preço de venda (R$)', 'number') + field('old', 'Preço anterior (R$)', 'number') + field('installments', 'Parcelas', 'number') + field('offerStart', 'Início da oferta', 'date') + field('offerEnd', 'Fim da oferta', 'date') + '<label class="check"><input type="checkbox" name="interestFree" ' + (current.interestFree ? 'checked' : '') + disabled + '> Sem juros</label>') + section('Estoque', 'Quantidade visível somente à equipe da loja.', '<label class="field">Quantidade disponível<input name="stock" type="number" value="' + Number(current.stock || 0) + '" min="0" max="1000000" step="1" required></label>' + field('minimum', 'Estoque mínimo', 'number') + '<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="' + esc(current.id) + '">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>') + '<section class="card"><div class="sectionhead"><h2>Fotos do produto</h2><p>A primeira imagem é a capa. Organize as demais para o carrossel.</p></div><div id="photos"></div>' + (canManageProducts() ? '<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>' : '') + '</section>' + section('Exibição e SEO', 'Configuração da vitrine e da busca.', field('metaTitle', 'Título SEO', 'text', [], true) + field('metaDescription', 'Descrição SEO', 'textarea', [], true) + '<label class="check"><input type="checkbox" name="featured" ' + (current.featured ? 'checked' : '') + disabled + '> Destaque na página inicial</label>') + (canManageProducts() ? '<button class="btn" type="submit">Salvar rascunho</button>' : '') + '</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div></div><div class="card"><h3>Publicação</h3><p style="margin:8px 0 14px">Revise a página completa do produto antes de confirmar. Alterações salvas como rascunho não substituem a versão publicada.</p><button class="btn" type="button" data-publish style="width:100%">Revisar e publicar</button></div>' + (canManageProducts() && saved ? '<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="' + esc(current.id) + '">Excluir anúncio</button></div>' : '') + '</div></div>';
 }
 
 function previewMarkup(p, index = 0) {
   const images = p.images || [];
   const available = Number(p.stock) > 0;
-  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (Number(p.old) > Number(p.price) ? '<div class="old">' + money(p.old) + '</div>' : '') + '<div class="price">' + (p.price === '' || p.price == null ? 'Preço a definir' : money(p.price)) + '</div><small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small><button class="btn" disabled>Adicionar à sacola</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Compra indisponível</button>') + '</div>';
+  const old=(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())?Number(p.old):0;
+  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + (p.price === '' || p.price == null ? 'Preço a definir' : money(p.price)) + '</div><small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small><button class="btn" disabled>Adicionar à sacola</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Compra indisponível</button>') + '</div>';
 }
 
 function syncForm() {
   const form = $('#editorform');
   if (!form || !current || !canManageProducts()) return;
   for (const el of form.elements) {
-    if (!el.name || el.name === 'stock') continue;
+    if (!el.name) continue;
+    if(el.hasAttribute('data-money')){try{current[el.name]=parseMoney(el.value)??'';el.setCustomValidity('');}catch(error){current[el.name]=el.value;el.setCustomValidity(error.message);}continue;}
     current[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? el.value === '' ? '' : Number(el.value) : el.value;
   }
 }
@@ -275,6 +283,7 @@ function updatePreview() {
   if (preview) preview.innerHTML = previewMarkup(current, Math.min(photoIndex, Math.max(0, current.images.length - 1)));
   const note = $('#stocknote');
   if (note) note.innerHTML = Number(current.stock) > 0 ? '<span class="pill">Disponível para venda</span>' : '<span class="pill zero">Sem estoque · preço oculto na prévia</span>';
+  updatePublishState();
   const history = $('#history');
   if (history) history.innerHTML = '<small>Movimentações de estoque</small>' + (current.history || []).slice(0, 6).map(m => '<div>' + esc(m.reason) + ' · ' + esc(m.delta > 0 ? '+' + m.delta : m.delta) + ' un. · ' + esc(new Date(m.date).toLocaleString('pt-BR')) + '</div>').join('');
 }
@@ -286,7 +295,7 @@ function showPhotos() {
   updatePreview();
 }
 
-function renderEditor() { main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
+function renderEditor() { editorBaseline=JSON.stringify(current); main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
 
 async function renderTeam() {
   const requestEpoch=epoch;
@@ -332,9 +341,10 @@ function render() {
   route = parts[0];visibleHash=location.hash||'#/inicio';
   const remembered=navigation().get(visibleHash);
   if(listRoutes.has(route)){page=remembered?.page||1;query=remembered?.query||'';brand=remembered?.brand||'';status=remembered?.status||'';selectedStat=remembered?.selectedStat||'all';}
+  if(route==='logs'){current=null;$('#crumb').textContent='Logs e auditoria';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='logs-link'));if(isAdmin())void audit.render(()=>{stopRestore=restoreNavigationPosition(remembered);});else main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem consultar a auditoria.</p></section>';return;}
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
-  if(route==='equipe'){ $('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
+  if(route==='equipe'){ current=null;$('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
   current = route === 'novo' && canManageProducts() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
   photoIndex = 0;
   $('#crumb').textContent = ({ inicio: 'Visão geral', anuncios: 'Anúncios', estoque: 'Estoque', rascunhos: 'Rascunhos', novo: 'Novo anúncio', editar: 'Editar anúncio' })[route] || 'Visão geral';
@@ -382,7 +392,7 @@ async function persistCurrent(isActive) {
   const draft = clone(current);
   if (draft.price !== '' && draft.price != null && (!Number.isFinite(Number(draft.price)) || Number(draft.price) <= 0)) throw new Error('Informe um preço maior que zero ou deixe o campo vazio.');
   if (Number(draft.old) > 0 && Number(draft.old) <= Number(draft.price)) throw new Error('O preço anterior precisa ser maior que o preço de venda.');
-  const saved = await backend.saveProduct(draft);
+  const saved = await backend.saveListing(draft);
   if (!isActive()) return null;
   updateCache(saved);
   if (current?.id === draft.id) current = clone(saved);
@@ -429,7 +439,7 @@ async function openMove(id) {
   if (fromEditor && current?.id !== id) return;
   const p = current?.id === id ? current : find(id);
   if (!p) return;
-  showDialog(dialogHead('Ajustar estoque', p.name || 'Novo produto') + '<form id="moveform" data-id="' + esc(id) + '" data-stock="' + Number(p.stock || 0) + '"><div class="movement-summary"><span>Estoque atual <strong>' + Number(p.stock || 0) + '</strong></span><span>Após ajuste <strong id="nextstock">' + Number(p.stock || 0) + '</strong></span></div><div class="fields"><label class="field full">Tipo de movimentação<select name="kind"><option value="sale">Venda / retirada</option><option value="in" ' + (!p.stock ? 'selected' : '') + '>Reposição / entrada</option></select></label><label class="field full">Quantidade<div class="stepper"><button type="button" data-qty-step="-1" aria-label="Diminuir quantidade">−</button><input type="number" name="qty" min="1" step="1" inputmode="numeric" value="1" required><button type="button" data-qty-step="1" aria-label="Aumentar quantidade">+</button></div></label><label class="field full" id="reprice">Novo preço de venda (R$)<input type="number" name="price" min="0.01" step=".01" inputmode="decimal" placeholder="Informe o preço"></label><label class="field full">Observação (opcional)<input name="reason" maxlength="300" placeholder="Ex.: Venda presencial"></label></div><p id="movehint" class="movehint"></p>' + errorBox('moveerror') + '<button class="btn applymove" type="submit">Aplicar</button></form>');
+  showDialog(dialogHead('Ajustar estoque', p.name || 'Novo produto') + '<form id="moveform" data-id="' + esc(id) + '" data-stock="' + Number(p.stock || 0) + '"><div class="movement-summary"><span>Estoque atual <strong>' + Number(p.stock || 0) + '</strong></span><span>Após ajuste <strong id="nextstock">' + Number(p.stock || 0) + '</strong></span></div><div class="fields"><label class="field full">Tipo de movimentação<select name="kind"><option value="sale">Venda / retirada</option><option value="in" ' + (!p.stock ? 'selected' : '') + '>Reposição / entrada</option></select></label><label class="field full">Quantidade<div class="stepper"><button type="button" data-qty-step="-1" aria-label="Diminuir quantidade">−</button><input type="number" name="qty" min="1" step="1" inputmode="numeric" value="1" required><button type="button" data-qty-step="1" aria-label="Aumentar quantidade">+</button></div></label><label class="field full" id="reprice">Novo preço de venda (R$)<input type="text" name="price" data-money inputmode="decimal" placeholder="Informe o preço"></label><label class="field full">Observação (opcional)<input name="reason" maxlength="300" placeholder="Ex.: Venda presencial"></label></div><p id="movehint" class="movehint"></p>' + errorBox('moveerror') + '<button class="btn applymove" type="submit">Aplicar</button></form>');
   updateMove();
 }
 
@@ -457,7 +467,7 @@ async function applyMove(form) {
   const sale = data.get('kind') === 'sale';
   if (!Number.isInteger(qty) || qty < 1) return;
   const delta = sale ? -qty : qty;
-  const price = data.get('price') ? Number(data.get('price')) : null;
+  const price = data.get('price') ? parseMoney(data.get('price')) : null;
   const reason = String(data.get('reason') || (sale ? 'Venda / retirada' : 'Reposição'));
   syncForm();
   clearError('#moveerror');
@@ -591,7 +601,7 @@ async function signOut() {
   if (authBusy || mutationBusy) return;
   authBusy = true;
   let failed = false;
-  try { await backend.signOut(); }
+  try { try{await backend.touchSession(true);}catch{} await backend.signOut(); }
   catch { failed = true; }
   finally {
     clearSession();
@@ -616,9 +626,10 @@ function resetFilters() { query = ''; brand = ''; status = ''; page = 1; selecti
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
+  if (form.id === 'publishform') { void publishCurrent(); return; }
   if (form.id === 'profileform') { void saveProfile(form); return; }
   if (form.id === 'loginform') { void login(form); return; }
   if (form.id === 'editorform') { void saveCurrent(); return; }
@@ -634,6 +645,7 @@ document.addEventListener('submit', event => {
 });
 
 document.addEventListener('input', event => {
+  if(event.target.matches('input[data-money]')){try{parseMoney(event.target.value);event.target.setCustomValidity('');}catch(error){event.target.setCustomValidity(error.message);}}
   if (event.target.closest('#editorform') && event.target.name) { syncForm(); updatePreview(); }
   if (event.target.closest('#moveform') && !mutationBusy) updateMove();
 });
@@ -661,6 +673,7 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-password')) { openPassword(); return; }
   if (button.hasAttribute('data-team-retry')) { void renderTeam(); return; }
   if (button.dataset.teamId) { openTeamAccess(button.dataset.teamId); return; }
+  if (button.hasAttribute('data-publish')) { openPublication(); return; }
   if (button.hasAttribute('data-save')) { void saveCurrent(); return; }
   if (button.dataset.stat) {
     const next = button.dataset.stat;
@@ -710,7 +723,7 @@ function refreshIdentity() {
     if (changedRole) syncForm();
     identity = user;
     updateShell();
-    if (changedRole) { if (current) renderEditor(); else if(route==='equipe')void renderTeam();else updateList(); }
+    if (changedRole) { if (current) renderEditor(); else render(); }
   }).catch(error => {
     if (requestEpoch === epoch && ['AUTH_REQUIRED', 'ACCESS_DENIED'].includes(error?.code)) clearSession(errorMessage(error));
     // Transient network errors do not discard a form. RLS still controls every operation.
@@ -721,6 +734,7 @@ window.addEventListener('focus', refreshIdentity);
 updateShell();
 try {
   backend = createAdminBackend(window.ARMIN_ADMIN_CONFIG);
+  audit=createAuditController({backend,getIdentity:()=>identity,main});
   backend.subscribe(event => {
     if (event === 'SIGNED_OUT') clearSession('Sua sessão terminou. Entre novamente.');
     else if (['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) refreshIdentity();
@@ -730,3 +744,10 @@ try {
   main.innerHTML = '<section class="card"><h1>Painel indisponível</h1>' + errorBox('configerror') + '</section>';
   showError('#configerror', error);
 }
+
+function updatePublishState(){const button=$('[data-publish]');if(!button||!current)return;const pending=hasUnpublishedChanges(current,brands);button.disabled=!canManageProducts()||mutationBusy||(current.status==='published'&&!pending&&JSON.stringify(current)===editorBaseline);button.textContent=current.status==='published'?'Revisar e publicar alterações':'Revisar e publicar';}
+function openPublication(){if(!current||!canManageProducts()||!$('#editorform').reportValidity())return;syncForm();try{toProductPayload(current,brands);if(!current.name.trim()||!current.brand||!Number.isFinite(Number(current.price))||Number(current.price)<=0||!current.images.length)throw new Error('Para publicar, informe nome, marca, preço e ao menos uma foto.');if(!Number.isSafeInteger(current.stock)||current.stock<0)throw new Error('Informe uma quantidade inteira de estoque.');pendingPublication=clone(current);showDialog(dialogHead('Revisar anúncio antes de publicar','Confira a página completa, incluindo fotos, preço e características.')+'<form id="publishform"><iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe>'+errorBox('publisherror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Voltar à edição</button><button class="btn" type="submit">Publicar agora</button></div></form>');const frame=$('#publication-preview');frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'armin-product-preview',product:previewProductRow(pendingPublication,ref=>backend.imageUrl(ref))},location.origin),{once:true});}catch(error){showError('#editorerror',error);}}
+async function publishCurrent(){if(!pendingPublication||!canManageProducts())return;await operation(async isActive=>{const product=await backend.saveListing(pendingPublication,{publish:true});if(!isActive())return;updateCache(product);current=clone(product);pendingPublication=null;dialog.close();returnToList();notify('Anúncio publicado na loja.');},'#publisherror');}
+document.addEventListener('focusout',event=>{const field=event.target;if(!field.matches('input[data-money]'))return;try{field.value=formatMoneyInput(field.value);field.setCustomValidity('');if(field.closest('#editorform')){syncForm();updatePreview();}}catch(error){field.setCustomValidity(error.message);}});
+async function touchStaffSession(){if(!identity||!dataReady||authBusy||sessionSync||!navigator.onLine)return;sessionSync=true;try{await backend.touchSession(false);}catch{/* Connection gaps are shown as unconfirmed sessions, never invented logout times. */}finally{sessionSync=false;}}
+setInterval(()=>void touchStaffSession(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void touchStaffSession();});window.addEventListener('focus',()=>void touchStaffSession());

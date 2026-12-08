@@ -242,3 +242,21 @@ test('profile updates only the verified staff name, never role or e-mail', async
  assert.equal(denied.state.requests.some(r=>r.kind==='updateUser'),false);
  await assert.rejects(backend.updateProfile({fullName:'x'}));
 });
+
+test('atomic listing save carries desired stock and explicit publication separately from commercial fields', async()=>{
+ const {backend,state}=fixture();
+ const product=(await backend.load()).products[0];product.price='1.599,90';product.stock=4;
+ await backend.saveListing(product,{publish:true});
+ const call=state.requests.find(r=>r.kind==='rpc'&&r.name==='staff_save_listing');
+ assert.equal(call.args.p_product.price,1599.9);assert.equal(call.args.p_stock,4);assert.equal(call.args.p_publish,true);
+ assert.equal(call.args.p_product.status,undefined);assert.equal(call.args.p_product.stock,undefined);
+ await assert.rejects(backend.saveListing({...product,stock:-1}));
+ await assert.rejects(backend.saveListing({...product,stock:1.5}));
+});
+test('audit is admin-only and session tracking cannot supply another user or timestamp',async()=>{
+ const admin=fixture();await admin.backend.loadAudit({kind:'sessions',page:2});
+ const call=admin.state.requests.find(r=>r.kind==='rpc'&&r.name==='admin_audit_page');assert.equal(call.args.p_offset,50);
+ const seller=fixture({staff:{user_id:'u1',role:'seller',active:true}});await assert.rejects(seller.backend.loadAudit({kind:'products'}));
+ assert.equal(seller.state.requests.some(r=>r.name==='admin_audit_page'),false);
+ await seller.backend.touchSession(false);const touch=seller.state.requests.find(r=>r.name==='staff_session_touch');assert.deepEqual(touch.args,{p_end:false});
+});

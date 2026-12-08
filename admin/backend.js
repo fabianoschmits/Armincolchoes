@@ -220,6 +220,26 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       });
     },
 
+    saveListing(product,{publish=false}={}) {
+      return run(async()=>{
+        await requireIdentity();const generation=authGeneration;
+        if(!Number.isSafeInteger(product.stock)||product.stock<0||product.stock>1000000||typeof publish!=='boolean')throw failure('VALIDATION');
+        const args=toProductPayload(product,await loadBrands());
+        const response=await client.rpc('staff_save_listing',{...args,p_stock:product.stock,p_publish:publish});
+        assertCurrent(generation);if(response.error)throw response.error;
+        return getProduct(product.id);
+      });
+    },
+
+    touchSession(end=false){return run(async()=>{await requireIdentity();const response=await client.rpc('staff_session_touch',{p_end:end===true});if(response.error)throw response.error;});},
+    loadAudit({kind='products',actor=null,action=null,from=null,until=null,page=1}={}){
+      return run(async()=>{await requireIdentity('admin');const generation=authGeneration;
+        if(!['products','sessions'].includes(kind)||!Number.isSafeInteger(page)||page<1)throw failure('VALIDATION');
+        const response=await client.rpc('admin_audit_page',{p_kind:kind,p_actor:actor||null,p_action:action||null,p_from:from||null,p_until:until||null,p_offset:(page-1)*50,p_limit:50});
+        assertCurrent(generation);if(response.error)throw response.error;return response.data;
+      });
+    },
+
     adjustStock(id, delta, reason, newPrice = null) {
       return run(async () => {
         await requireIdentity();
