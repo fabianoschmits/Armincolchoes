@@ -112,3 +112,17 @@ dialog:has(#publication-preview){width:min(1120px,96vw);max-width:96vw;max-heigh
 .carousel-preview-copy p{font-size:12px;margin:6px 0 10px;line-height:1.4}
 .carousel-preview-photo{aspect-ratio:1.2;display:grid;place-items:center}
 .carousel-preview-photo img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.card-actions.single{grid-template-columns:1fr}
+.card-more-actions{margin-top:6px;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+.card-more-actions>summary{cursor:pointer;list-style:none;padding:7px 10px;font-size:12px;font-weight:600;color:var(--navy);display:flex;align-items:center;justify-content:space-between}
+.card-more-actions>summary::-webkit-details-marker{display:none}
+.card-more-actions>summary:after{content:'+';font-size:15px;line-height:1}
+.card-more-actions[open]>summary:after{content:'−'}
+.card-more-actions[open]>summary{border-bottom:1px solid var(--line)}
+.card-more-list{padding:8px;display:grid;gap:6px}
+.card-more-list .btn{width:100%;min-height:34px;font-size:12px}
+.publication-diff{border:1px solid var(--line);border-radius:6px;padding:12px;background:#faf6ee;margin-bottom:12px}
+.publication-diff strong{display:block;font-size:13px;color:var(--navy);margin-bottom:6px}
+.publication-diff p{font-size:12px;margin:0}
+.publication-diff .diff-new{font-weight:600;color:var(--navy)}
+@media(max-width:800px){.card-more-actions>summary{min-height:40px;padding:8px 10px}.card-more-list .btn{min-height:40px}}

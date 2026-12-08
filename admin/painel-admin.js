@@ -234,8 +234,9 @@ function statCards(){
 function productCard(p){
  const id=esc(p.id),href='#/editar/'+encodeURIComponent(p.id),state=listingSection(p);
  const actions=listingActions(state).map(action=>'<button type="button" class="btn out small" data-transition="'+action+'" data-target-id="'+id+'">'+actionLabels[action]+'</button>').join('');
+ const extra=(!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(canManageProducts()?actions:'');
  const name=esc(p.name||'Sem título');
- return '<article class="admin-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<div class="admin-price">'+(Number(p.price)>0?money(p.price):'—')+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong></span><small>'+listingLabels[state]+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions">'+(!p.deletedAt?'<a class="btn small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(canManageProducts()?'<div class="lifecycle-actions">'+actions+'</div>':'')+'</div></article>';
+ return '<article class="admin-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<div class="admin-price">'+(Number(p.price)>0?money(p.price):'—')+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong></span><small>'+listingLabels[state]+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions'+(p.deletedAt?' single':'')+'">'+(!p.deletedAt?'<a class="btn small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(extra?'<details class="card-more-actions"><summary>Mais ações</summary><div class="card-more-list">'+extra+'</div></details>':'')+'</div></article>';
 }
 
 function listPage() {
@@ -922,6 +923,23 @@ try {
 }
 
 function updatePublishState(){const button=$('[data-publish]');if(!button||!current)return;const pending=hasUnpublishedChanges(current,brands);button.disabled=!canManageProducts()||mutationBusy||(current.listingState==='announced'&&!pending&&JSON.stringify(current)===editorBaseline);}
+function publicationDiffSummary(model){
+  const snap=model.publicationSnapshot;
+  if(!snap?.product)return '<div class="publication-diff"><strong>Primeira publicação</strong><p>Este anúncio ainda não está ativo na loja.</p></div>';
+  const labels={name:'Nome',brand_id:'Marca',category:'Categoria',technology:'Tecnologia',size:'Tamanho',comfort:'Conforto',price:'Preço',old_price:'Preço anterior',stock:'Estoque',installments:'Parcelas',interest_free:'Sem juros',description:'Descrição',features:'Diferenciais',materials:'Materiais',density:'Densidade',width_cm:'Largura',length_cm:'Comprimento',height_cm:'Altura',weight_per_person_kg:'Suporte',color:'Cor',warranty:'Garantia',offer_start:'Início da oferta',offer_end:'Fim da oferta'};
+  const fmt=(k,v)=>v==null||v===''?'—':k==='brand_id'?(brands.find(b=>String(b.id)===String(v))?.name||v):['price','old_price'].includes(k)?money(v):typeof v==='boolean'?(v?'Sim':'Não'):String(v);
+  const payload=toProductPayload(model,brands).p_product;
+  const rows=[];
+  for(const [k,label] of Object.entries(labels)){
+    const before=snap.product[k]??null,after=k==='stock'?model.stock:(payload[k]??null);
+    const same=['offer_start','offer_end'].includes(k)&&before&&after?Date.parse(before)===Date.parse(after):JSON.stringify(before)===JSON.stringify(after);
+    if(!same)rows.push([label,fmt(k,before),fmt(k,after)]);
+  }
+  if(JSON.stringify(snap.images||[])!==JSON.stringify(model.images||[]))rows.push(['Fotos',(snap.images||[]).length+' foto(s)',(model.images||[]).length+' foto(s)']);
+  if((model.carouselPosition??null)!==(model.draftCarouselPosition??null))rows.push(['Carrossel',model.carouselPosition?'Posição '+(model.carouselPosition+1):'Não exibido',model.draftCarouselPosition?'Posição '+(model.draftCarouselPosition+1):'Não exibido']);
+  if(!rows.length)return '<div class="publication-diff"><strong>Nenhuma alteração pendente</strong><p>Os dados conferem com o anúncio ativo na loja.</p></div>';
+  return '<div class="publication-diff"><strong>Alterações em relação ao anúncio ativo ('+rows.length+')</strong><div class="audit-table"><table><thead><tr><th>Campo</th><th>Ativo na loja</th><th>Novo valor</th></tr></thead><tbody>'+rows.map(([f,b,a])=>'<tr><th>'+esc(f)+'</th><td>'+esc(b)+'</td><td class="diff-new">'+esc(a)+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
 function openPublication(){
   if(!current||!canManageProducts())return;
   syncForm();if(!validateEditorForm($('#editorform')))return;clearError('#editorerror');
@@ -931,7 +949,7 @@ function openPublication(){
     toProductPayload(current,brands);
     if(!Number.isSafeInteger(current.stock)||current.stock<0)throw Object.assign(new Error('Informe uma quantidade inteira de estoque.'),{field:'stock'});
     pendingPublication=clone(current);
-    showDialog(dialogHead('Revisar anúncio antes de publicar','Confira a página completa, incluindo fotos, preço e características.')+'<form id="publishform"><iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe>'+errorBox('publisherror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Voltar à edição</button><button class="btn" type="submit">Publicar agora</button></div></form>');
+    showDialog(dialogHead('Revisar anúncio antes de publicar','Confira as alterações e a página completa antes de atualizar a loja.')+'<form id="publishform">'+publicationDiffSummary(pendingPublication)+'<iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe>'+errorBox('publisherror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Voltar à edição</button><button class="btn" type="submit">Publicar agora</button></div></form>');
     sendProductPreview(pendingPublication);
   }catch(error){
     showError('#editorerror',error);
