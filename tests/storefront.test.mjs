@@ -34,3 +34,28 @@ test('generated storefront preserves source mode and requires a live catalog bef
  assert.ok(!generated.includes('PRIVATE_KEY'));
  assert.throws(()=>buildStorefront(source.replace('function galleryMarkup','function changedGallery'),config));
 });
+
+test('an open admin preview cannot read or erase the customer cart during storage synchronization',async()=>{
+ const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
+ const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
+ const storage=generated.slice(generated.indexOf('function store('),generated.indexOf('let cart=store('));
+ const cleanup=generated.slice(generated.indexOf('function cleanCart('),generated.indexOf('function icon('));
+ let writes=0;const saved=new Map([['armin-cart',JSON.stringify({wellness:1})],['armin-favs',JSON.stringify(['wellness'])]]);
+ const context=vm.createContext({previewMode:true,localStorage:{getItem:k=>saved.get(k)??null,setItem(k,v){writes++;saved.set(k,v);}}});
+ vm.runInContext(storage+"let products=[];let cart=store('cart',{});"+cleanup+"cart=store('cart',{});cleanCart();save('cart',{});save('favs',[]);",context);
+ assert.equal(saved.get('armin-cart'),JSON.stringify({wellness:1}));
+ assert.equal(saved.get('armin-favs'),JSON.stringify(['wellness']));
+ assert.equal(writes,0);
+ context.previewMode=false;
+ assert.equal(vm.runInContext("store('cart',{}).wellness",context),1);
+ vm.runInContext("save('cart',{wellness:2})",context);
+ assert.equal(JSON.parse(saved.get('armin-cart')).wellness,2);
+});
+
+test('storefront uses cart terminology consistently',async()=>{
+ const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
+ const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
+ assert.equal(/sacola/i.test(generated),false,'Use only carrinho in customer-facing text');
+ assert.match(generated,/Adicionar ao carrinho/);
+ assert.match(generated,/Seu carrinho está vazio/);
+});
