@@ -450,12 +450,12 @@ async function createTeamAccount(form) {
 function openTeamAccess(id) {
   if(!isAdmin())return;
   const member=teamMembers.find(p=>p.user_id===id);if(!member)return;
-  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Este contato ficará disponível na loja para receber pedidos pelo WhatsApp. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div></form>');
+  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Este contato ficará disponível na loja para receber pedidos pelo WhatsApp. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div></form>');
 }
 async function saveTeamAccess(form) {
   if(!isAdmin()||!form.reportValidity())return;
   await operation(async isActive=>{
-    await backend.updateStaff({userId:form.dataset.id,role:form.elements.role.value,active:form.elements.active.checked,phone:form.elements.phone.value,password:form.elements.password?.value||''});
+    await backend.updateStaff({userId:form.dataset.id,fullName:form.elements.fullName?.value?.trim()||'',role:form.elements.role.value,active:form.elements.active.checked,phone:form.elements.phone.value,password:form.elements.password?.value||''});
     if(!isActive())return;dialog.close();notify('Acesso atualizado.');await renderTeam();
   },'#teamaccesserror');
 }
@@ -692,20 +692,53 @@ async function changePassword(form) {
   }, '#passworderror');
 }
 
+async function compressImageFile(file) {
+  try {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+      const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.84))
+        || await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+      if (!blob || blob.size >= file.size) return file;
+      const ext = blob.type === 'image/webp' ? '.webp' : '.jpg';
+      const base = (file.name || 'imagem').replace(/\.[^.]+$/, '');
+      return new File([blob], base + ext, { type: blob.type, lastModified: Date.now() });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return file;
+  }
+}
+
 async function uploadFiles(input) {
   if (!canManageProducts() || !current) return;
   const productId = current.id;
   const files = Array.from(input.files || []);
   const limit = 6 - current.images.length;
   if (files.length > limit) { showError('#editorerror', new Error('O anúncio pode ter até seis imagens. Selecione menos arquivos.')); input.value = ''; return; }
-  if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024)) { showError('#editorerror', new Error('Use imagens JPEG, PNG ou WebP de até 8 MiB.')); input.value = ''; return; }
+  if (files.some(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024)) { showError('#editorerror', new Error('Use imagens JPEG, PNG ou WebP de até 20 MiB.')); input.value = ''; return; }
   if (!files.length || !validateEditorForm($('#editorform'))) return;
   syncForm();
   clearError('#editorerror');
   await operation(async isActive => {
     if (!current.updatedAt && !await persistCurrent(isActive)) return;
     if (current?.id !== productId) return;
-    for (const file of files) {
+    for (const rawFile of files) {
+      const file = await compressImageFile(rawFile);
+      if (!isActive() || current?.id !== productId) return;
       const ref = await backend.uploadImage(productId, file);
       if (!isActive() || current?.id !== productId) return;
       current.images.push(ref);

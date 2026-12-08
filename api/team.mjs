@@ -31,13 +31,18 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
     if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||!['admin','seller'].includes(body.role)||typeof body.active!=='boolean')return send(400,'VALIDATION');
     const newPassword=body.password===undefined||body.password===''?null:body.password;
     if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<1||newPassword.length>72))return send(400,'VALIDATION');
+    const newName=body.fullName===undefined||body.fullName===''?null:typeof body.fullName==='string'?body.fullName.trim():'';
+    if(newName!==null&&(newName.length<2||newName.length>100))return send(400,'VALIDATION');
     const result=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active,...(phone?{p_phone:phone}:{})});
     if(result.error)return send(result.error.code==='42501'?403:400,result.error.code==='42501'?'ACCESS_DENIED':'VALIDATION');
-    if(newPassword!==null){
+    if(newPassword!==null||newName!==null){
      const key=env.SUPABASE_SERVICE_ROLE_KEY;
      if(!key)return send(503,'NETWORK');
      const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
-     const updated=await privileged.auth.admin.updateUserById(body.userId,{password:newPassword});
+     const attrs={};
+     if(newPassword!==null)attrs.password=newPassword;
+     if(newName!==null)attrs.user_metadata={full_name:newName};
+     const updated=await privileged.auth.admin.updateUserById(body.userId,attrs);
      if(updated.error)return send(500,'NETWORK');
     }
     return send(200,null,result.data);
