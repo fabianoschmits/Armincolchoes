@@ -8,6 +8,7 @@ import { loadStorefrontConfig, buildStorefront } from './storefront.mjs';
 import { parseEnv } from 'node:util';
 import { createTeamHandler } from '../api/team.mjs';
 import {createProductImageHandler} from '../api/product-image.mjs';
+import {mobileViewportHtml} from './mobile-viewport.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../site');
 const project=path.dirname(root),config=await loadAdminConfig(project),adminDir=path.join(project,'.cache/admin-dev');
 await prepareAdminAssets(project,adminDir,config);
@@ -32,6 +33,7 @@ http.createServer(async(req,res)=>{
  let data=await readFile(file);
  if(p==='/app.js'&&storefront)data=Buffer.from(buildStorefront(data.toString('utf8'),storefront));
  if(config.adminMode==='supabase'&&p==='/painel.html')data=Buffer.from(injectAdminHtml(data.toString('utf8'),config));
+ if(ext==='.html')data=Buffer.from(mobileViewportHtml(data.toString('utf8')));
  res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow'});
  res.end(req.method==='HEAD'?undefined:data);
  }catch{res.writeHead(404);res.end('Não encontrado')}

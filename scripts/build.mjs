@@ -4,6 +4,7 @@ import path from 'node:path';
 import { loadAdminConfig, injectAdminHtml } from './admin-config.mjs';
 import { prepareAdminAssets } from './admin-assets.mjs';
 import { loadStorefrontConfig, buildStorefront } from './storefront.mjs';
+import {mobileViewportHtml} from './mobile-viewport.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 await rm(path.join(root,'dist'),{recursive:true,force:true});
 await mkdir(path.join(root,'dist'),{recursive:true});
@@ -16,4 +17,5 @@ if(config.adminMode==='supabase'){
  const panel=path.join(root,'dist/painel.html');
  await writeFile(panel,injectAdminHtml(await readFile(panel,'utf8'),config));
 }
+for(const name of ['index.html','painel.html']){const file=path.join(root,'dist',name);await writeFile(file,mobileViewportHtml(await readFile(file,'utf8')));}
 console.log('Build concluído: dist/ (somente arquivos públicos; painel '+config.adminMode+').');
