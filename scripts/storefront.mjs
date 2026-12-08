@@ -60,7 +60,7 @@ export function normalizeCatalog(rows) {
   const available=row.available===true && Number.isFinite(Number(row.price)) && Number(row.price)>0;
   const p={id:row.id,available,price:available?Number(row.price):0,old:available&&Number(row.old)>Number(row.price)?Number(row.old):0};
   for(const key of ['name','brand','cat','type','size','comfort','description','features','materials','density','color','warranty']) p[key]=text(row[key]);
-  p.width=Number(row.width_cm)||null;p.length=Number(row.length_cm)||null;p.installments=Number.isInteger(Number(row.installments))&&Number(row.installments)>0&&Number(row.installments)<=24?Number(row.installments):10;p.interestFree=row.interest_free!==false;p.featured=row.featured===true;p.publishedAt=Number.isFinite(Date.parse(row.published_at))?row.published_at:null;
+  p.width=Number(row.width_cm)||null;p.length=Number(row.length_cm)||null;p.installments=Number.isInteger(Number(row.installments))&&Number(row.installments)>0&&Number(row.installments)<=24?Number(row.installments):10;p.interestFree=row.interest_free!==false;p.featured=row.featured===true;p.carouselPosition=Number.isInteger(Number(row.carousel_position))&&Number(row.carousel_position)>=1?Number(row.carousel_position):null;p.publishedAt=Number.isFinite(Date.parse(row.published_at))?row.published_at:null;
   p.height=Number(row.height_cm)>0?Number(row.height_cm):'A confirmar';
   p.weight=Number(row.weight_per_person_kg)>0?Number(row.weight_per_person_kg):'A confirmar';
   p.img=image(row.img)||'/fallback.svg';
@@ -95,8 +95,7 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
   .replaceAll('Adicionar à sacola','Adicionar ao carrinho')
   .replaceAll('Sua sacola está vazia','Seu carrinho está vazio')
   .replace(/<section class="care-sources">[\s\S]*?<\/section>/,section=>section.replace(/<a\b[\s\S]*?<\/a>/g,'').replace('Referências e orientações dos fabricantes','Orientações dos fabricantes'))
-  .replace('list.map(card)','list.filter(Boolean).map(card)')
-  .replace('offerHero(products[slideIndex-1])','(products[slideIndex-1]?.available?offerHero(products[slideIndex-1]):originalHero())');
+  .replace('list.map(card)','list.filter(Boolean).map(card)');
  body=body.replace("section('Novidades',products.slice(0,4))","section('Novidades',products.filter(p=>!arminOrder.has(p.id)).sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0)).concat(products.filter(p=>arminOrder.has(p.id))).slice(0,4))").replaceAll("10x de '+brl(p.price/10)+' sem juros","'+paymentPlan(p)+'")
  .replaceAll("10x de '+brl(p.price/10)+'","'+paymentPlan(p,false)+'")
  .replaceAll('sizes[p.size]','productDimensions(p)')

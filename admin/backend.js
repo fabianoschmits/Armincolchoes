@@ -13,7 +13,7 @@ const messages = {
 const failure = code => Object.assign(new Error(messages[code]), { code });
 const productIdValid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
 const imageLifetime = 7200;
-const productColumns = '*,product_images(position,url,alt_text),stock_movements(delta,reason,created_at)';
+const productColumns = '*,product_images(position,url,alt_text),stock_movements(delta,reason,created_at),carousel_highlights(position)';
 
 export function normalizeBackendError(error) {
   const code = String(error?.code ?? '');

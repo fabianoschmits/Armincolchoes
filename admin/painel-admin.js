@@ -212,7 +212,7 @@ async function authenticateAndLoad() {
 }
 
 function blank() {
-  return { id: crypto.randomUUID(), name: '', brand: '', cat: 'Colchões', type: '', size: '', comfort: '', sku: '', ean: '', description: '', features: '', materials: '', density: '', width: '', length: '', height: '', weight: '', color: '', warranty: '', price: '', old: '', stock: 0, minimum: 1, installments: 10, interestFree: true, featured: false, offerStart: '', offerEnd: '', metaTitle: '', metaDescription: '', images: [], history: [], status: 'draft', updatedAt: null };
+  return { id: crypto.randomUUID(), name: '', brand: '', cat: 'Colchões', type: '', size: '', comfort: '', sku: '', ean: '', description: '', features: '', materials: '', density: '', width: '', length: '', height: '', weight: '', color: '', warranty: '', price: '', old: '', stock: 0, minimum: 1, installments: 10, interestFree: true, featured: false, offerStart: '', offerEnd: '', carouselPosition: null, draftCarouselPosition: null, images: [], history: [], status: 'draft', updatedAt: null };
 }
 
 function safeImg(ref) {
@@ -298,10 +298,10 @@ function editor() {
     '<label class="field">Quantidade disponível<input name="stock" type="number" value="'+Number(current.stock||0)+'" min="0" max="1000000" step="1" required></label>'+field('minimum','Estoque mínimo','number')+'<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="'+esc(current.id)+'">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>');
   const photos=section('photos','Fotos do produto','A primeira imagem é a capa.',
     '<p>A primeira imagem é a capa. Organize as demais para o carrossel.</p><div id="photos"></div>'+(canManageProducts()?'<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>':''),false);
-  const seo=section('seo','Exibição e SEO','Configuração da vitrine e da busca.',
-    field('metaTitle','Título SEO','text',[],true)+field('metaDescription','Descrição SEO','textarea',[],true)+'<label class="check"><input type="checkbox" name="featured" '+(current.featured?'checked':'')+disabled+'> Destaque na página inicial</label>');
+  const carousel=section('carousel','Destaque no carrossel','Posição e prévia no carrossel principal.',
+    '<div id="carousel-editor-panel">'+carouselHighlightMarkup()+'</div>',false);
   const actions=canManageProducts()?'<div class="editor-actionbar"><span id="editor-save-state" role="status"></span><div class="editor-actions"><button class="btn out" type="button" data-save>Salvar rascunho</button><button class="btn" type="button" data-publish>Revisar e publicar</button></div></div>':'';
-  return '<div class="head editor-heading"><div><a href="#/anuncios">← Anúncios</a><h1>'+(canManageProducts()?saved?'Editar anúncio':'Novo anúncio':'Consultar anúncio')+'</h1><p>Abra as seções que deseja editar. Salve o rascunho ou revise para publicar.</p></div></div>'+actions+errorBox('editorerror')+'<div class="editor"><form id="editorform" class="form" novalidate><nav class="editor-jump" aria-label="Seções do anúncio">'+['Informações','Características','Preços','Estoque','Fotos','SEO'].map((label,i)=>'<button type="button" data-jump="'+i+'">'+label+'</button>').join('')+'</nav>'+info+characteristics+prices+stock+photos+seo+'</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div><button class="btn out editor-full-preview" type="button" data-editor-preview>Abrir prévia completa</button></div><div class="card"><h3>Publicação</h3><p>Alterações salvas como rascunho não substituem a versão publicada. Use “Revisar e publicar” para conferir a página completa e atualizar a loja.</p></div>'+(canManageProducts()&&saved?'<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="'+esc(current.id)+'">Excluir anúncio</button></div>':'')+'</div></div>';
+  return '<div class="head editor-heading"><div><a href="#/anuncios">← Anúncios</a><h1>'+(canManageProducts()?saved?'Editar anúncio':'Novo anúncio':'Consultar anúncio')+'</h1><p>Abra as seções que deseja editar. Salve o rascunho ou revise para publicar.</p></div></div>'+actions+errorBox('editorerror')+'<div class="editor"><form id="editorform" class="form" novalidate><nav class="editor-jump" aria-label="Seções do anúncio">'+['Informações','Características','Preços','Estoque','Fotos','Carrossel'].map((label,i)=>'<button type="button" data-jump="'+i+'">'+label+'</button>').join('')+'</nav>'+info+characteristics+prices+stock+photos+carousel+'</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div><button class="btn out editor-full-preview" type="button" data-editor-preview>Abrir prévia completa</button></div><div class="card"><h3>Publicação</h3><p>Alterações salvas como rascunho não substituem a versão publicada. Use “Revisar e publicar” para conferir a página completa e atualizar a loja.</p></div>'+(canManageProducts()&&saved?'<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="'+esc(current.id)+'">Excluir anúncio</button></div>':'')+'</div></div>';
 }
 
 function previewMarkup(p, index = 0) {
@@ -321,10 +321,71 @@ function syncForm() {
   }
 }
 
+let carouselPreviewMode='desktop';
+function carouselSlots(){
+  return products.filter(p=>!p.deletedAt&&Number.isInteger(p.carouselPosition)&&p.carouselPosition>=1).sort((a,b)=>a.carouselPosition-b.carouselPosition);
+}
+function carouselPreviewHtml(p){
+  const activeOld=(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())&&Number(p.old)>Number(p.price)?Number(p.old):0;
+  const hasPrice=Number(p.price)>0;
+  return '<div class="carousel-preview-stage '+(carouselPreviewMode==='mobile'?'is-mobile':'is-desktop')+'">'
+    +'<div class="carousel-preview-hero">'
+    +'<div class="carousel-preview-copy">'
+    +'<div class="carousel-preview-eyebrow">'+(activeOld?'Oferta especial':'Destaque')+'</div>'
+    +'<strong>'+esc(p.name||'Nome do produto')+'</strong>'
+    +'<div class="carousel-preview-line"></div>'
+    +(activeOld?'<div class="carousel-preview-old">'+money(activeOld)+'</div>':'')
+    +'<div class="carousel-preview-price">'+(hasPrice?money(p.price):'Preço a definir')+'</div>'
+    +'<p>'+esc(p.size||'Tamanho')+' · '+esc(p.type||'Tecnologia')+'<br>Em até 12x no cartão · consulte condições</p>'
+    +'<span class="btn small">'+(activeOld?'Conhecer oferta':'Conhecer destaque')+'</span>'
+    +'</div>'
+    +'<div class="carousel-preview-photo">'+pic(p.images?.[0],p.name)+'</div>'
+    +'</div></div>';
+}
+function carouselHighlightMarkup(){
+  if(!current)return '';
+  const disabled=canManageProducts()?'':' disabled';
+  const slots=carouselSlots();
+  const maxPos=slots.reduce((m,s)=>Math.max(m,s.carouselPosition),0);
+  const nextPos=maxPos+1;
+  const selected=current.draftCarouselPosition?Number(current.draftCarouselPosition):null;
+  const list=slots.map(item=>{
+    const isSelf=item.id===current.id;
+    const checked=selected===item.carouselPosition;
+    return '<label class="carousel-slot-option'+(checked?' selected':'')+'">'
+      +'<input type="radio" name="carouselSlot" value="'+item.carouselPosition+'" '+(checked?'checked':'')+disabled+' data-occupant-id="'+esc(item.id)+'" data-occupant-name="'+esc(item.name)+'">'
+      +pic(item.images?.[0],item.name)
+      +'<span><strong>Posição '+(item.carouselPosition+1)+'</strong><small>'+esc(item.name)+(isSelf?' (este produto)':'')+'</small></span>'
+      +'</label>';
+  }).join('');
+  const newSelected=selected===nextPos||(selected&&!slots.some(s=>s.carouselPosition===selected));
+  const customPos=newSelected&&selected?selected:nextPos;
+  return '<p>Alterações no carrossel entram na vitrine somente após <strong>Revisar e publicar</strong>. Salvar rascunho não altera a loja.</p>'
+    +'<label class="check"><input type="checkbox" id="carousel-enabled" '+(selected?'checked':'')+disabled+'> Exibir este produto no carrossel principal</label>'
+    +'<div class="carousel-slots">'
+    +'<div class="carousel-slot-fixed"><strong>Posição 1 · Institucional Eletro Armin</strong><small>Fixa e protegida (8s)</small></div>'
+    +(selected?'<div class="carousel-slot-list">'+list
+      +'<label class="carousel-slot-option'+(newSelected?' selected':'')+'"><input type="radio" name="carouselSlot" value="'+customPos+'" '+(newSelected?'checked':'')+disabled+'><span class="carousel-slot-new">+</span><span><strong>Posição '+(customPos+1)+' (nova ao final)</strong><small>Adicionar novo slide ao carrossel</small></span></label>'
+      +'</div>':'')
+    +'</div>'
+    +'<div class="carousel-preview-box">'
+    +'<div class="carousel-preview-head"><strong>Prévia no carrossel</strong><div class="carousel-preview-modes"><button type="button" class="btn small '+(carouselPreviewMode==='desktop'?'':'out')+'" data-carousel-mode="desktop">Desktop</button><button type="button" class="btn small '+(carouselPreviewMode==='mobile'?'':'out')+'" data-carousel-mode="mobile">Celular</button></div></div>'
+    +carouselPreviewHtml(current)
+    +'</div>';
+}
+function refreshCarouselEditor(){
+  const panel=$('#carousel-editor-panel');
+  if(panel)panel.innerHTML=carouselHighlightMarkup();
+  updateEditorSummaries();
+  updateEditorSaveState();
+}
+
 function updatePreview() {
   if (!current) return;
   const preview = $('#livepreview');
   if (preview) preview.innerHTML = previewMarkup(current, Math.min(photoIndex, Math.max(0, current.images.length - 1)));
+  const carouselPanel = $('#carousel-editor-panel');
+  if (carouselPanel) carouselPanel.innerHTML = carouselHighlightMarkup();
   const note = $('#stocknote');
   if (note) note.innerHTML = Number(current.stock) > 0 ? '<span class="pill">Disponível para venda</span>' : '<span class="pill zero">Sem estoque · preço oculto na prévia</span>';
   updatePublishState();
@@ -341,7 +402,7 @@ function updateEditorSummaries(){
     prices:(current.price===''?'Preço a definir':money(current.price))+' · '+(current.installments||10)+'x'+(current.interestFree?' sem juros':''),
     stock:Number(current.stock||0)+' un. disponíveis · Mínimo '+Number(current.minimum||0),
     photos:current.images.length+' de 6 fotos'+(current.images.length?' · Primeira foto como capa':' · Adicione a foto de capa'),
-    seo:[current.featured?'Destaque na página inicial':'Sem destaque',current.metaTitle||'Título SEO automático'].join(' · ')
+    carousel:current.draftCarouselPosition?'Posição '+(Number(current.draftCarouselPosition)+1)+' (após institucional)':'Não exibido no carrossel'
   };
   document.querySelectorAll('[data-editor-summary]').forEach(el=>el.textContent=summaries[el.dataset.editorSummary]);
   const state=$('#editor-save-state');
@@ -742,6 +803,8 @@ document.addEventListener('change', event => {
 
 document.addEventListener('click', event => {
   if (mutationBusy && event.target.closest('a[href^="#"]')) { event.preventDefault(); return; }
+  const modeBtn=event.target.closest('[data-carousel-mode]');
+  if(modeBtn){carouselPreviewMode=modeBtn.dataset.carouselMode;refreshCarouselEditor();return;}
   const button = event.target.closest('button');
   if (!button || button.disabled || mutationBusy) return;
   if (button.id === 'menu') { const open=$('#side').classList.toggle('open');button.setAttribute('aria-expanded',String(open));return; }
@@ -794,6 +857,33 @@ document.addEventListener('click', event => {
 });
 
 dialog.addEventListener('cancel', event => { if (mutationBusy) event.preventDefault(); else pendingDelete = []; });
+document.addEventListener('change',event=>{
+  if(!current||!canManageProducts())return;
+  if(event.target.id==='carousel-enabled'){
+    if(event.target.checked){
+      const slots=carouselSlots();
+      const nextPos=slots.reduce((m,s)=>Math.max(m,s.carouselPosition),0)+1;
+      current.draftCarouselPosition=current.carouselPosition||nextPos;
+    }else{
+      current.draftCarouselPosition=null;
+    }
+    refreshCarouselEditor();
+    return;
+  }
+  if(event.target.name==='carouselSlot'){
+    const pos=Number(event.target.value);
+    const occupantId=event.target.dataset.occupantId;
+    const occupantName=event.target.dataset.occupantName;
+    if(occupantId&&occupantId!==current.id){
+      if(!window.confirm('A posição '+(pos+1)+' já é ocupada por "'+occupantName+'". Deseja substituir este destaque ao publicar?')){
+        refreshCarouselEditor();
+        return;
+      }
+    }
+    current.draftCarouselPosition=pos;
+    refreshCarouselEditor();
+  }
+});
 document.addEventListener('toggle',event=>{const group=event.target;if(!identity||!current||!group.matches?.('#editorform > details.editor-section'))return;editorSections().setOpen(current.id,group.dataset.editorSection,group.open);},true);
 document.addEventListener('invalid',event=>{if(event.target.closest('#editorform'))revealEditorControl(event.target);},true);
 window.addEventListener('hashchange', () => {if(mutationBusy||(location.hash!==approvedEditorHash&&!confirmEditorNavigation())){history.replaceState(null,'',visibleHash||'#/inicio');approvedEditorHash='';return;}approvedEditorHash='';if(dialog.open)dialog.close();selection.setContext('route-'+location.hash,[]);render();});

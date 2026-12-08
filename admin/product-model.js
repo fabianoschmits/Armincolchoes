@@ -5,7 +5,7 @@ const displayNumber = value => value == null ? '' : Number(value);
 const textFields = {
   type: 'technology', size: 'size', comfort: 'comfort', sku: 'sku', ean: 'ean',
   description: 'description', features: 'features', materials: 'materials', density: 'density',
-  color: 'color', warranty: 'warranty', metaTitle: 'meta_title', metaDescription: 'meta_description', sourceUrl: 'source_url'
+  color: 'color', warranty: 'warranty', sourceUrl: 'source_url'
 };
 const numberFields = { width: 'width_cm', length: 'length_cm', height: 'height_cm', weight: 'weight_per_person_kg', price: 'price', old: 'old_price' };
 
@@ -45,6 +45,8 @@ export function toProductModel(row, brands = []) {
     cat: row.category ?? 'Colchões', stock: Number(row.stock ?? 0), minimum: Number(row.minimum_stock ?? 1),
     installments: Number(row.installments ?? 10), interestFree: row.interest_free ?? true, featured: row.featured ?? false,
     offerStart: displayDate(row.offer_start), offerEnd: displayDate(row.offer_end),
+    carouselPosition: Array.isArray(row.carousel_highlights) ? (row.carousel_highlights[0]?.position ?? null) : (row.carousel_highlights?.position ?? row.carousel_position ?? null),
+    draftCarouselPosition: row.draft_carousel_position ?? null,
     updatedAt: row.updated_at ?? null, createdAt: row.created_at ?? null,
     status: row.status ?? 'draft', isDemo: row.is_demo ?? false, deletedAt: row.deleted_at ?? null,
     listingState:row.listing_state??(row.status==='published'?'announced':'draft'),catalogRemovedAt:row.catalog_removed_at??null,
@@ -73,7 +75,7 @@ export function hasUnpublishedChanges(model,brands=[]){
   return Object.entries(payload).some(([key,value])=>{
    const old=snapshot.product?.[key];
    return ['offer_start','offer_end'].includes(key)&&old&&value?Date.parse(old)!==Date.parse(value):JSON.stringify(old)!==JSON.stringify(value);
-  })||JSON.stringify(snapshot.images)!==JSON.stringify(model.images)||snapshot.product?.stock!==model.stock;
+  })||JSON.stringify(snapshot.images)!==JSON.stringify(model.images)||snapshot.product?.stock!==model.stock||(model.draftCarouselPosition??null)!==(model.carouselPosition??null);
  }catch{return true;}
 }
 
@@ -86,7 +88,8 @@ export function toProductPayload(model, brands = []) {
     minimum_stock: numberValue(model.minimum, { integer: true, fallback: 1 }),
     installments: numberValue(model.installments, { integer: true, minimum: 1, maximum: 24, fallback: 10 }),
     interest_free: model.interestFree ?? true, featured: model.featured ?? false,
-    offer_start: offerDate(model.offerStart), offer_end: offerDate(model.offerEnd)
+    offer_start: offerDate(model.offerStart), offer_end: offerDate(model.offerEnd),
+    draft_carousel_position: model.draftCarouselPosition == null || model.draftCarouselPosition === '' ? null : numberValue(model.draftCarouselPosition, { integer: true, minimum: 1 })
   };
   for (const [field, column] of Object.entries(textFields)) product[column] = optionalText(model[field]);
   for (const [field, column] of Object.entries(numberFields)) product[column] = numberValue(['price','old'].includes(field)?parseMoney(model[field]):model[field], { exclusive: true });
