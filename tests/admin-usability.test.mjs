@@ -37,10 +37,10 @@ function editorContext(){
   const saveState={textContent:'',classList:{toggle(){}}};
   const summary={dataset:{editorSummary:'info'},textContent:''};
   const nodes={'#editorform':form,'[data-publish]':publish,'#editor-save-state':saveState};
-  const context=vm.createContext({current,brands,mutationBusy:false,editorBaseline:JSON.stringify(current),editorDrafts:createEditorDraftMemory(),parseMoney,hasUnpublishedChanges,canManageProducts:()=>true,$:selector=>nodes[selector]??null,document:{querySelectorAll:()=>[summary]},money:value=>'R$ '+value});
+  const context=vm.createContext({current,brands,groups:[],mutationBusy:false,editorBaseline:JSON.stringify(current),editorDrafts:createEditorDraftMemory(),parseMoney,hasUnpublishedChanges,canManageProducts:()=>true,$:selector=>nodes[selector]??null,document:{querySelectorAll:()=>[summary]},money:value=>'R$ '+value});
   vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
-  for(const name of ['opts','syncForm','syncEditorSelect','updatePreview','updatePublishState','updateEditorSummaries','refreshCarouselEditor','rememberEditorDraft','editorHasChanges','confirmEditorNavigation'])vm.runInContext(functionSource(name),context);
-  return {context,current,fields,form,publish,saveState,summary};
+  for(const name of ['opts','groupOptions','syncForm','syncEditorSelect','updatePreview','updatePublishState','updateEditorSummaries','refreshCarouselEditor','rememberEditorDraft','editorHasChanges','confirmEditorNavigation'])vm.runInContext(functionSource(name),context);
+  return {context,current,fields,form,publish,saveState,summary,nodes};
 }
 
 for(const [field,values,created] of [['brand',['Castor','Nova marca'],'Nova marca'],['cat',['Colchões','Travesseiros'],'Travesseiros']]){
@@ -82,4 +82,20 @@ test('leaving an unchanged carousel product does not create a draft or ask to di
   assert.equal(context.editorDrafts.hasChanges(),false);
   assert.equal(Object.hasOwn(current,'carouselSlot'),false,'slot controls are not product fields');
   assert.equal(current.draftCarouselPosition,1);
+});
+
+test('changing the brand immediately refreshes matching families and clears incompatible linkage',()=>{
+ const {context,current,fields,nodes}=editorContext();
+ const first='f34c361e-8b5c-46a2-a1cf-5815562aba80',second='fa4c361e-8b5c-46a2-a1cf-5815562aba81';
+ context.groups=[{id:first,name:'Família Castor',brand_id:1},{id:second,name:'Família nova',brand_id:2}];
+ const group=select('productGroupId',first);nodes['#product-group-select']=group;fields.push(group);current.productGroupId=first;
+ fields.namedItem('brand').value='Nova marca';context.syncForm();context.updatePreview();
+ assert.equal(current.productGroupId,null);assert.equal(group.value,'');assert.match(group.options,/Família nova/);assert.doesNotMatch(group.options,/Família Castor/);
+ assert.equal(current.description,'Texto ainda não salvo');
+});
+
+test('the variations disclosure shows the family name or an explicit no-family summary',()=>{
+ const {context,current,summary}=editorContext();summary.dataset.editorSummary='variations';
+ context.updateEditorSummaries();assert.equal(summary.textContent,'Sem família');
+ context.groups=[{id:'group',name:'Wellness Pocket',brand_id:1}];current.productGroupId='group';context.updateEditorSummaries();assert.equal(summary.textContent,'Wellness Pocket');
 });

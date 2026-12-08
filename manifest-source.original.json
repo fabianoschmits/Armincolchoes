@@ -1,0 +1,233 @@
+{
+  "source": "https://armincolchoes.vercel.app",
+  "deploymentId": "dpl_9ZMMNna2AMy14Ka79VPWaZVhVxCH",
+  "version": "20",
+  "fileCount": 45,
+  "files": [
+    {
+      "path": "site/app.js",
+      "sha1": "6237fc0c22e08736fa9c833ab7ea8559ed797cca",
+      "size": 80525
+    },
+    {
+      "path": "site/catalogo/detalhe-0.svg",
+      "sha1": "b5760859f5c998f94fc541713a1c222310c5c391",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-1.svg",
+      "sha1": "13b8550bfa0e18d240a7cd147754ee1d4026f036",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-10.svg",
+      "sha1": "2856ef8d4e3720ab54580609ddece5051af3b1ea",
+      "size": 1413
+    },
+    {
+      "path": "site/catalogo/detalhe-11.svg",
+      "sha1": "f2a2cd141d64906dfa0f972974199722527b1dc5",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-12.svg",
+      "sha1": "f0aa6741166dce18f4e2c65688fd7b5805e3d04e",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-13.svg",
+      "sha1": "9619631d128166fe0d381c52c6dce30cd4fbbbd3",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-14.svg",
+      "sha1": "8ca4e7c3094851331028c4e621943193bbfd7a92",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-15.svg",
+      "sha1": "5ab0fddcf82a7ec66b91a36255a5759ab8d5f175",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-16.svg",
+      "sha1": "26f999fb6eda1c1b6eb9425c731dbc569a2bc6e7",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-2.svg",
+      "sha1": "46455db18178f603b77b016b3c57f5f1a4f217b1",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-3.svg",
+      "sha1": "a9b24a5050ef08ad5e1098e31507d7529d8f2508",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-4.svg",
+      "sha1": "e6d79b4d03692530c8f6924081ac9cada8719099",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-5.svg",
+      "sha1": "22109b95d49f3c69ba32e3ebf0c84493f602c159",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-6.svg",
+      "sha1": "70ee6b440267e24b883fc94b0f03e761ae097ffc",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-7.svg",
+      "sha1": "965a38a323158942ba22ef083a9b965ddf5a7d20",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-8.svg",
+      "sha1": "93283afab397f7f06bbae227e73aed737d4a7e1f",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/detalhe-9.svg",
+      "sha1": "61669c7b73c40aca00a9b13649ca000838159b85",
+      "size": 1310
+    },
+    {
+      "path": "site/catalogo/linha-0.svg",
+      "sha1": "3302cf2fd792ced5f73d4c4ede3a13187c5e2707",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-1.svg",
+      "sha1": "23a5a32e131a870ed1eee441532496e4702047fe",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-10.svg",
+      "sha1": "94634186c36e5fd89d452c5a924c91aebe64a5d2",
+      "size": 1217
+    },
+    {
+      "path": "site/catalogo/linha-11.svg",
+      "sha1": "072a9145be7aacbf8fda5740f8a6e06cc7b44b82",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-12.svg",
+      "sha1": "a8a37be28b256ffb703a501d2597a3a4e749edaf",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-13.svg",
+      "sha1": "8e38eeb46b97c5a5f84835f27666345ddad5a714",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-14.svg",
+      "sha1": "3bfab9fd61b7d7f2f8c6fa3c4bf8e07b0c8d2f27",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-15.svg",
+      "sha1": "4c86320b45c1190a9dab5a99a52c801fa920a103",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-16.svg",
+      "sha1": "d215aef1efb82b41afac97a8ffaac005de805d14",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-2.svg",
+      "sha1": "2b6dea34a3ffd1a575e320f4bd6e3ce0e6ab9b41",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-3.svg",
+      "sha1": "37c5aa78806ae5e9e6425e96163bab7658778894",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-4.svg",
+      "sha1": "5c3e3b4ed5b78343b841adbf9b380620846b2853",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-5.svg",
+      "sha1": "3a1a404a4642748eacef5c6791c02a0a7954197f",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-6.svg",
+      "sha1": "54c3530030f34d1a3465fb386b2e64be80359c68",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-7.svg",
+      "sha1": "d6f79fce49a9a32014ab94638c0ee8b6ec498444",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-8.svg",
+      "sha1": "ff408b777a8170fbb3d837c3c931ec531d325117",
+      "size": 1114
+    },
+    {
+      "path": "site/catalogo/linha-9.svg",
+      "sha1": "7ad9d3401f5d3d3e6aa41714f696ac503a041172",
+      "size": 1114
+    },
+    {
+      "path": "site/fallback.svg",
+      "sha1": "9ce0e4aa4dbe9cb214a1ae1cdb2333fb89f51d18",
+      "size": 614
+    },
+    {
+      "path": "site/index.html",
+      "sha1": "852b9e50959d5939384c0ab7c4592660fbb3ae53",
+      "size": 6823
+    },
+    {
+      "path": "site/logo.svg",
+      "sha1": "9b74e5b9d2f06f9f586eba24ffb020587650f0fb",
+      "size": 1593
+    },
+    {
+      "path": "site/marcas/inducol.svg",
+      "sha1": "12d061c80b2a4d10fa2c112ee008e6d08e467a39",
+      "size": 289
+    },
+    {
+      "path": "site/painel-data.js",
+      "sha1": "60836271de1d65f350922c6f0070eb872790ebee",
+      "size": 24251
+    },
+    {
+      "path": "site/painel.css",
+      "sha1": "be0120590f1ac20d3ba91055fed6c6e5b6b0b8e1",
+      "size": 12740
+    },
+    {
+      "path": "site/painel.html",
+      "sha1": "3c16589172ee375769efa6b54d45dd4936d7ac17",
+      "size": 1447
+    },
+    {
+      "path": "site/painel.js",
+      "sha1": "b11477ba5ae714e39b1cdab36b6126d50d127c0a",
+      "size": 22650
+    },
+    {
+      "path": "site/style.css",
+      "sha1": "a1d4364798a048bd47e92e665662ea8a0268d75c",
+      "size": 37634
+    },
+    {
+      "path": "site/vercel.json",
+      "sha1": "663ba158d977f40448065e8ccbdc9ec9798a03f3",
+      "size": 112
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { cp, rm, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import vm from 'node:vm';
 import { loadAdminConfig, injectAdminHtml } from './admin-config.mjs';
 import { prepareAdminAssets } from './admin-assets.mjs';
 import { loadStorefrontConfig, buildStorefront } from './storefront.mjs';
@@ -14,7 +15,9 @@ await mkdir(path.join(root,'dist'),{recursive:true});
 await cp(path.join(root,'site'),path.join(root,'dist'),{recursive:true,filter:s=>path.basename(s)!=='vercel.json'});
 const config=await loadAdminConfig(root);
 const storefront=await loadStorefrontConfig(root);
-if(storefront) await writeFile(path.join(root,'dist/app.js'),buildStorefront(await readFile(path.join(root,'site/app.js'),'utf8'),storefront));
+const generatedStorefront=buildStorefront(await readFile(path.join(root,'site/app.js'),'utf8'),storefront);
+new vm.Script(generatedStorefront,{filename:'generated-app.js'});
+await writeFile(path.join(root,'dist/app.js'),generatedStorefront);
 if(config.adminMode==='supabase'){
  await prepareAdminAssets(root,path.join(root,'dist'),config);
  const panel=path.join(root,'dist/painel.html');

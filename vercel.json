@@ -3,6 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "rewrites": [{"source":"/p/:id","destination":"/api/share-product?id=:id"}],
   "headers": [
     {
       "source": "/(.*)",

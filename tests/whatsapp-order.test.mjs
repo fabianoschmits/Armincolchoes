@@ -89,7 +89,7 @@ test('checkout shows updated copy, no CEP, no review step and full product detai
  vm.runInContext(deliveryCoverageHelpers+'\n'+renderOrderItem.toString().replace(/^export /,'')+'\n'+generated.slice(cartStart,cartEnd)+'\n'+generated.slice(checkStart,checkEnd),ctx);
  const cartHtml=vm.runInContext('cartpage()',ctx);
  const checkoutHtml=vm.runInContext('checkout()',ctx);
- assert.ok(checkoutHtml.includes('<p>Escolha o vendedor e a forma de pagamento.</p>'));
+ assert.ok(checkoutHtml.includes('Escolha o vendedor e sua preferência de pagamento para solicitar um orçamento.'));
  assert.doesNotMatch(checkoutHtml,/Você revisará a mensagem|Revisar pedido|CEP|cep/);
  for(const detail of ['Castor','Colchões','Casal · 138 × 188 cm','Molas ensacadas','Intermediário','34 cm','130 kg por pessoa','D33','Branco e Bege','12 meses','Conforto avançado','Pillow top duplo','Malha belga']){
   assert.ok(cartHtml.includes(detail),'cart shows '+detail);
@@ -99,12 +99,12 @@ test('checkout shows updated copy, no CEP, no review step and full product detai
 });
 
 test('seller loading failure offers an inline retry that can recover without discarding the form',async()=>{
- let failed=true;const select={value:'',innerHTML:'',disabled:false},button={disabled:true},status={textContent:'',innerHTML:''};
+ let failed=true,applied=0;const select={value:'',innerHTML:'',disabled:false},button={disabled:true},status={textContent:'',innerHTML:''};
  const form={isConnected:true,elements:{seller:select}};
- const ctx=vm.createContext({document:{addEventListener(){}},$:id=>({'#checkout':form,'#prepare-order':button,'#seller-status':status}[id]),fetch:async()=>{if(failed)throw Error('offline');return {ok:true,json:async()=>[{id:'12345678-1234-1234-1234-123456789abc',name:'Ana',phone:'51999991234'}]};},arminConfig:{supabaseUrl:'https://example.test',supabasePublishableKey:'public-test'},AbortSignal,store:()=>({}),esc:x=>x});
+ const ctx=vm.createContext({applyStoreSettings(){applied++;},document:{addEventListener(){}},$:id=>({'#checkout':form,'#prepare-order':button,'#seller-status':status}[id]),fetch:async()=>{if(failed)throw Error('offline');return {ok:true,json:async()=>[{id:'12345678-1234-1234-1234-123456789abc',name:'Ana',phone:'51999991234'}]};},arminConfig:{supabaseUrl:'https://example.test',supabasePublishableKey:'public-test'},AbortSignal,store:()=>({}),esc:x=>x});
  vm.runInContext(whatsappHelpers,ctx);await ctx.loadSellerOptions();
- assert.match(status.innerHTML,/data-retry-sellers/);assert.equal(button.disabled,true);
- failed=false;await ctx.loadSellerOptions();assert.equal(select.value,'12345678-1234-1234-1234-123456789abc');assert.equal(button.disabled,false);
+ assert.match(status.innerHTML,/data-retry-sellers/);assert.equal(button.disabled,true);assert.equal(applied,1,'dynamic fallback honors the current commercial phone');
+ failed=false;await ctx.loadSellerOptions();assert.equal(applied,2);assert.equal(select.value,'12345678-1234-1234-1234-123456789abc');assert.equal(button.disabled,false);
 });
 
 test('a slower seller directory response cannot overwrite the latest retry',async()=>{

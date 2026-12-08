@@ -1,10 +1,12 @@
 export function optionalDeliveryMarkup(){return '';}
-function cartSummary(){return '<div class="summary-row total"><span>Subtotal dos produtos</span><span>'+brl(subtotal())+'</span></div><p>Entrega ou retirada a combinar com o vendedor na próxima etapa.</p>';}
+function cartSummary(){return '<div class="summary-row total"><span>Valor estimado dos produtos</span><span>'+brl(subtotal())+'</span></div><p>Entrega ou retirada a combinar com o vendedor na próxima etapa.</p>';}
 export function updateDeliveryTotal(){
  const result=$('#checkouttotal');if(!result)return;
  const delivery=$('#delivery')?.value==='ship';
  const coverage=$('#delivery-coverage');if(coverage){coverage.hidden=!delivery;if(!delivery)coverage.open=false;}
- result.innerHTML='<div class="summary-row"><span>Entrega</span><span>'+(delivery?'A combinar':'Retirada na loja')+'</span></div><div class="summary-row total"><span>Subtotal dos produtos</span><span>'+brl(subtotal())+'</span></div>';
+ const form=$('#checkout');const city=form?.elements?.namedItem?.('city')?.value||'',area=form?.elements?.namedItem?.('area')?.value||'urban';
+ const estimate=delivery&&typeof deliveryEstimate==='function'?deliveryEstimate(city,area):null;
+ result.innerHTML='<div class="summary-row total"><span>Valor estimado dos produtos</span><span>'+brl(subtotal())+'</span></div><div class="summary-row"><span>Frete estimado</span><span>'+(delivery?(estimate?brl(estimate.price)+(estimate.confirmed?'':' (sugerido)'):'Consulte o vendedor'):'Retirada na loja · sem cobrança')+'</span></div><p>Frete informado separadamente. Valores e condições a confirmar com o vendedor.</p>';
 }
 export function optionalDeliverySource(source){
  return source

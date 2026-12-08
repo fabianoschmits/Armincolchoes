@@ -17,8 +17,15 @@ test('adding at the quantity limit keeps the cart valid and tells the customer w
 });
 test('catalog includes staff-managed categories and technologies in filter options',async()=>{
  const source=await generated(),start=source.indexOf('function catalog(q)'),end=source.indexOf('function detail(',start);
- const ctx=vm.createContext({products:[{name:'Base',brand:'Marca',type:'Híbrido',size:'Casal',cat:'Bases',comfort:'Extra firme',available:true,price:100}],normalize:x=>String(x),sizes:{Casal:'138 × 188'},bread:()=>'',brandList:[],options:arr=>arr.join('|'),esc:x=>x??'',enc:encodeURIComponent,icon:()=>'',grid:()=>''});
+ const ctx=vm.createContext({products:[{name:'Base',brand:'Marca',type:'Híbrido',size:'Casal',cat:'Bases',comfort:'Extra firme',available:true,price:100}],publicBrands:[{name:'Marca'}],publicCategories:['Bases'],publicText:x=>x,normalize:x=>String(x),sizes:{Casal:'138 × 188'},bread:()=>'',options:arr=>arr.join('|'),esc:x=>x??'',enc:encodeURIComponent,icon:()=>'',grid:()=>''});
  vm.runInContext(source.slice(start,end),ctx);const html=ctx.catalog(new URLSearchParams());assert.match(html,/Híbrido/);assert.match(html,/Bases/);assert.match(html,/Extra firme/);
+});
+test('custom technology and comfort filter values decode public display fields before option escaping',async()=>{
+ const source=await generated(),start=source.indexOf('function catalog(q)'),end=source.indexOf('function detail(',start),optionsStart=source.indexOf('function options('),optionsEnd=source.indexOf('\nfunction normalize(',optionsStart);
+ const publicText=value=>String(value).replaceAll('&amp;','&');
+ const ctx=vm.createContext({products:[{name:'Modelo',brand:'Marca',type:'Molas &amp; espuma',size:'Casal',cat:'Colchões',comfort:'Firme &amp; macio',available:true,price:100}],publicBrands:[{name:'Marca'}],publicCategories:['Colchões'],publicText,normalize:x=>String(x),sizes:{Casal:'138 × 188'},bread:()=>'',esc:x=>String(x??'').replaceAll('&','&amp;').replaceAll('"','&quot;'),enc:encodeURIComponent,icon:()=>'',grid:()=>''});
+ vm.runInContext(source.slice(optionsStart,optionsEnd)+'\n'+source.slice(start,end),ctx);const html=ctx.catalog(new URLSearchParams());
+ assert.match(html,/value="Molas &amp; espuma"/);assert.match(html,/value="Firme &amp; macio"/);assert.doesNotMatch(html,/&amp;amp;/);
 });
 test('usability styles size the cart remove button to fit its label and style cart detail grids',async()=>{
  const index=await readFile(new URL('../site/index.html',import.meta.url),'utf8');

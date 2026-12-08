@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "site/app.js",
-      "sha1": "6237fc0c22e08736fa9c833ab7ea8559ed797cca",
-      "size": 80525
+      "sha1": "08825b9dbd93c523d27b6e15feccfd89fc23c555",
+      "size": 82112
     },
     {
       "path": "site/catalogo/detalhe-0.svg",
@@ -186,8 +186,8 @@
     },
     {
       "path": "site/index.html",
-      "sha1": "852b9e50959d5939384c0ab7c4592660fbb3ae53",
-      "size": 6823
+      "sha1": "5b829caffbcb49734ba2b0cf36bfc2357b1d9f2d",
+      "size": 6924
     },
     {
       "path": "site/logo.svg",
@@ -229,5 +229,15 @@
       "sha1": "663ba158d977f40448065e8ccbdc9ec9798a03f3",
       "size": 112
     }
-  ]
+  ],
+  "originalManifest": "manifest-source.original.json",
+  "authorizedSourceChanges": {
+    "referenceCommit": "22b676ee1561d83fded37e2b99946e861764bae6",
+    "purpose": "Evolução comercial solicitada: guia, acessibilidade e seleção para orçamento.",
+    "paths": [
+      "site/app.js",
+      "site/index.html",
+      "site/style.css"
+    ]
+  }
 }

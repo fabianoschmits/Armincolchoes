@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import {normalizePhone} from '../scripts/whatsapp-order.mjs';
-import { toProductModel, toProductPayload } from './product-model.js';
+import { toProductModel, toProductPayload, duplicateProductModel } from './product-model.js';
+import {validateTaxonomy,validateCollection,validateRegion,validateStoreSettings,validUuid} from './commercial-model.js';
 
 const messages = {
   AUTH_REQUIRED: 'Entre na sua conta para acessar o painel.',
@@ -9,6 +10,8 @@ const messages = {
   AMBIGUOUS_NAME: 'Há mais de uma conta com esse nome. Entre usando seu e-mail.',
   AUTH_UPDATED_ACCESS_FAILED: 'Nome ou senha já atualizados, mas não foi possível alterar o acesso da conta. Recarregue a equipe e confira as permissões antes de tentar novamente.',
   BRAND_IN_USE: 'Esta marca está vinculada a anúncios salvos ou publicados. Altere e publique os anúncios antes de excluir a marca.',
+  CATEGORY_IN_USE: 'Esta categoria está vinculada a anúncios salvos ou publicados. Altere e publique os anúncios antes de excluir a categoria.',
+  DUPLICATION_INCOMPLETE: 'O rascunho duplicado foi criado, mas não foi possível copiar todas as fotos. Recarregue os anúncios e revise o novo rascunho antes de duplicar novamente.',
   VALIDATION: 'Confira os dados informados e tente novamente.',
   CONFLICT: 'O anúncio foi alterado. Recarregue os dados antes de salvar novamente.',
   NETWORK: 'Não foi possível concluir a operação. Confira a conexão e tente novamente.',
@@ -112,7 +115,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
   async function loadBrands() {
     if (!brandsLoaded) {
       const generation = authGeneration;
-      const response = await client.from('brands').select('id,name,website,logo_url,active').order('name');
+      const response = await client.from('brands').select('id,name,description,website,logo_url,active').order('name');
       assertCurrent(generation);
       if (response.error) throw response.error;
       brands = response.data ?? [];
@@ -176,11 +179,8 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       return run(async () => {
         if (typeof identifier !== 'string' || !identifier.trim() || typeof password !== 'string' || !password) throw failure('VALIDATION');
         const value = identifier.trim();
-        if (value.includes('@')) {
-          const response = await client.auth.signInWithPassword({ email: value, password });
-          if (response.error) throw response.error;
-        } else {
-          const response = await fetch('/api/staff-login', {
+        {
+          const response = await request('/api/staff-login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: value, password })
@@ -227,7 +227,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       return run(async () => {
         const identity = await requireIdentity();
         const generation = authGeneration;
-        if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || newPassword.length < 1 || newPassword.length > 72) throw failure('VALIDATION');
+        if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 72) throw failure('VALIDATION');
         const auth = await client.auth.signInWithPassword({ email: identity.email, password: currentPassword });
         assertCurrent(generation);
         if (auth.error) throw auth.error;
@@ -251,7 +251,9 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
         if (response.error) throw response.error;
         const products = await Promise.all((response.data ?? []).filter(row => !row.catalog_removed_at&&(includeDeleted||!row.deleted_at)).map(modelFromRow));
         assertCurrent(generation);
-        return { products, brands: brands.map(brand => ({ ...brand })), categories: categories.map(category => ({ ...category })) };
+        const groupResult=await client.from('product_groups').select('id,name,brand_id').order('name');
+        assertCurrent(generation);if(groupResult.error)throw groupResult.error;
+        return { products, brands: brands.map(brand => ({ ...brand })), categories: categories.map(category => ({ ...category })), groups:groupResult.data||[] };
       });
     },
 
@@ -349,77 +351,61 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     updateStaff(data) { return run(()=>teamRequest('PATCH',data)); },
     deleteStaff(userId) { return run(()=>teamRequest('DELETE',{userId})); },
 
-    createBrand({ name, website = '', logoUrl = '' } = {}) {
-      return run(async () => {
-        await requireIdentity();
-        const generation = authGeneration;
-        const cleanName = String(name || '').trim();
-        if (!cleanName) throw failure('VALIDATION');
-        const payload = {
-          name: cleanName,
-          website: String(website || '').trim() || null,
-          logo_url: String(logoUrl || '').trim() || null,
-          active: true
-        };
-        const response = await client.from('brands').insert(payload).select('id,name,website,logo_url,active').single();
-        assertCurrent(generation);
-        if (response.error) throw response.error;
-        brandsLoaded = false;
-        await loadBrands();
-        return { brand: response.data, brands: brands.map(brand => ({ ...brand })) };
-      });
-    },
-
-    deleteBrand(id) {
-      return run(async () => {
-        await requireIdentity();
-        const generation = authGeneration;
-        const brandId = Number(id);
-        if (!Number.isInteger(brandId) || brandId <= 0) throw failure('VALIDATION');
-        const response = await client.from('brands').delete().eq('id', brandId);
-        assertCurrent(generation);
-        if(response.error?.code==='23503')throw failure('BRAND_IN_USE');
-        if (response.error) throw response.error;
-        brandsLoaded = false;
-        await loadBrands();
-        return { brands: brands.map(brand => ({ ...brand })) };
-      });
-    },
-
-    createCategory({ name, description = '' } = {}) {
-      return run(async () => {
-        await requireIdentity();
-        const generation = authGeneration;
-        const cleanName = String(name || '').trim();
-        if (!cleanName) throw failure('VALIDATION');
-        const payload = {
-          name: cleanName,
-          description: String(description || '').trim() || null,
-          active: true
-        };
-        const response = await client.from('categories').insert(payload).select('id,name,description,active').single();
-        assertCurrent(generation);
-        if (response.error) throw response.error;
-        categoriesLoaded = false;
-        await loadCategories();
-        return { category: response.data, categories: categories.map(category => ({ ...category })) };
-      });
-    },
-
-    deleteCategory(id) {
-      return run(async () => {
-        await requireIdentity();
-        const generation = authGeneration;
-        const categoryId = Number(id);
-        if (!Number.isInteger(categoryId) || categoryId <= 0) throw failure('VALIDATION');
-        const response = await client.from('categories').delete().eq('id', categoryId);
-        assertCurrent(generation);
-        if (response.error) throw response.error;
-        categoriesLoaded = false;
-        await loadCategories();
-        return { categories: categories.map(category => ({ ...category })) };
-      });
-    },
+    loadBrands(){return run(async()=>{await requireIdentity();brandsLoaded=false;return loadBrands();});},
+    loadCategories(){return run(async()=>{await requireIdentity();categoriesLoaded=false;return loadCategories();});},
+    createBrand(data){return this.saveBrand(data);},
+    saveBrand(data){return run(async()=>{
+      await requireIdentity();const generation=authGeneration,payload=validateTaxonomy(data,'brand');
+      const response=await client.rpc('staff_save_brand',{p_brand:payload});assertCurrent(generation);if(response.error)throw response.error;
+      brandsLoaded=false;await loadBrands();return {brand:response.data,brands:brands.map(item=>({...item}))};
+    });},
+    deleteBrand(id){return run(async()=>{
+      await requireIdentity();const generation=authGeneration,brandId=Number(id);if(!Number.isSafeInteger(brandId)||brandId<1)throw failure('VALIDATION');
+      const response=await client.rpc('staff_delete_brand',{p_id:brandId});assertCurrent(generation);if(response.error?.code==='23503')throw failure('BRAND_IN_USE');if(response.error)throw response.error;
+      brandsLoaded=false;await loadBrands();return {brands:brands.map(item=>({...item}))};
+    });},
+    createCategory(data){return this.saveCategory(data);},
+    saveCategory(data){return run(async()=>{
+      await requireIdentity();const generation=authGeneration,payload=validateTaxonomy(data,'category');
+      const response=await client.rpc('staff_save_category',{p_category:payload});assertCurrent(generation);if(response.error)throw response.error;
+      categoriesLoaded=false;await loadCategories();return {category:response.data,categories:categories.map(item=>({...item}))};
+    });},
+    deleteCategory(id){return run(async()=>{
+      await requireIdentity();const generation=authGeneration,categoryId=Number(id);if(!Number.isSafeInteger(categoryId)||categoryId<1)throw failure('VALIDATION');
+      const response=await client.rpc('staff_delete_category',{p_id:categoryId});assertCurrent(generation);if(response.error?.code==='23503')throw failure('CATEGORY_IN_USE');if(response.error)throw response.error;
+      categoriesLoaded=false;await loadCategories();return {categories:categories.map(item=>({...item}))};
+    });},
+    loadGroups(){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.from('product_groups').select('id,name,brand_id,created_at,updated_at').order('name');assertCurrent(generation);if(response.error)throw response.error;return response.data||[];});},
+    saveGroup(data){return run(async()=>{await requireIdentity();const generation=authGeneration;const name=String(data.name||'').trim();if(!name||name.length>150||(data.id&&!validUuid(data.id)))throw failure('VALIDATION');const brandId=Number(data.brand_id);if(!Number.isSafeInteger(brandId)||brandId<1)throw failure('VALIDATION');const response=await client.rpc('staff_save_product_group',{p_group:{...(data.id?{id:data.id}:{}),name,brand_id:brandId}});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    duplicateProduct(source,{keepFamily=true,copyPrice=true}={}){return run(async()=>{
+      await requireIdentity();const generation=authGeneration;
+      // Reload before copying; only canonical images belonging to the reviewed source are accepted.
+      const original=await getProduct(source.id);const copy=duplicateProductModel(original,crypto.randomUUID(),{keepFamily,copyPrice});
+      let response=await client.rpc('staff_save_listing',{...toProductPayload(copy,await loadBrands()),p_stock:0,p_publish:false});assertCurrent(generation);if(response.error)throw response.error;
+      const draft=await getProduct(copy.id),images=[];
+      try{
+        for(const reference of original.images){
+          if(reference.startsWith('storage://')){
+            const path=storagePath(reference);if(!path.startsWith(original.id+'/'))throw failure('VALIDATION');
+            const extension=path.split('.').pop(),target=copy.id+'/'+crypto.randomUUID()+'.'+extension;
+            const copied=await client.storage.from('armin-drafts').copy(path,target);assertCurrent(generation);if(copied.error)throw copied.error;
+            images.push('storage://armin-drafts/'+target);
+          }else if(reference==='/fallback.svg'||/^\/catalogo\/[A-Za-z0-9_-]+\.svg$/.test(reference)){images.push(reference);}
+          else{const url=new URL(reference);if(url.protocol!=='https:'||url.username||url.password||/\/storage\/v1\/object\/(sign|authenticated)\//i.test(url.pathname))throw failure('VALIDATION');images.push(url.href);}
+        }
+        draft.images=images;response=await client.rpc('staff_save_listing',{...toProductPayload(draft,await loadBrands()),p_stock:0,p_publish:false});assertCurrent(generation);if(response.error)throw response.error;
+        return getProduct(copy.id);
+      }catch(error){const safe=normalizeBackendError(error);if(['AUTH_REQUIRED','ACCESS_DENIED'].includes(safe.code))throw safe;throw failure('DUPLICATION_INCOMPLETE');}
+    });},
+    deactivateCollection(id){return run(async()=>{await requireIdentity();const generation=authGeneration;if(!validUuid(id))throw failure('VALIDATION');const response=await client.rpc('staff_deactivate_collection',{p_id:id});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    loadCollections(){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.from('catalog_collections').select('id,public_token,title,created_by,created_at,expires_at,active,catalog_collection_items(product_id,position)').order('created_at',{ascending:false});assertCurrent(generation);if(response.error)throw response.error;return response.data||[];});},
+    saveCollection(data,ids){return run(async()=>{await requireIdentity();const generation=authGeneration,payload=validateCollection(data,ids);const response=await client.rpc('staff_save_collection',{p_collection:payload,p_product_ids:ids});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    loadDeliveryRegions(){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.from('delivery_regions').select('*').order('position').order('municipality');assertCurrent(generation);if(response.error)throw response.error;return response.data||[];});},
+    saveDeliveryRegion(data){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;const response=await client.rpc('admin_save_delivery_region',{p_region:validateRegion(data)});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    loadStoreSettings(){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;const response=await client.from('store_settings').select('*').eq('id',true).maybeSingle();assertCurrent(generation);if(response.error)throw response.error;return response.data||{};});},
+    saveStoreSettings(data){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;const response=await client.rpc('admin_save_store_settings',{p_settings:validateStoreSettings(data)});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    loadStatistics(days=30){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;if(![7,30,90].includes(days))throw failure('VALIDATION');const response=await client.rpc('admin_catalog_statistics',{p_days:days});assertCurrent(generation);if(response.error)throw response.error;return response.data||{};});},
+    loadPublicProducts(){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.from('catalog_showcase').select('id,name,brand,size,price,available,img,images,product_group_id').order('name');assertCurrent(generation);if(response.error)throw response.error;return response.data||[];});},
 
     imageUrl(reference) {
       if (typeof reference !== 'string') return '/fallback.svg';

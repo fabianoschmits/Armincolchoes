@@ -19,6 +19,7 @@ function fixture(overrides = {}) {
       async getUser() { state.requests.push({ kind: 'getUser' }); return { data: { user: state.user }, error: state.userError ?? null }; },
       async signInWithPassword(credentials) { state.requests.push({ kind: 'signIn', credentials }); return { data: { user: state.user }, error: state.signInError ?? null }; },
       async updateUser(attributes) { state.requests.push({ kind: 'updateUser', attributes }); return { data: { user: state.user }, error: null }; },
+      async setSession(tokens){state.requests.push({kind:'setSession',tokens});return {data:{session:tokens},error:null};},
       async signOut(options) { state.signsOut++; state.signOutOptions.push(options); return { error: state.signOutError ?? null }; },
       onAuthStateChange(callback) { state.authCallback = callback; return { data: { subscription: { unsubscribe() { state.authCallback = null; } } } }; }
     },
@@ -49,18 +50,25 @@ function fixture(overrides = {}) {
       if (state.rpcError) return { data: null, error: state.rpcError };
       if (name === 'adjust_stock') state.products[0] = { ...state.products[0], stock: state.products[0].stock + args.p_delta };
       if (name === 'admin_save_product') state.products[0] = { ...state.products[0], ...args.p_product };
+      if(name==='staff_save_listing'){
+        const index=state.products.findIndex(row=>row.id===args.p_product.id);
+        const row={...args.p_product,stock:args.p_stock,status:'draft',listing_state:'draft',deleted_at:null,updated_at:'2026-12-09T12:00:00Z',product_images:args.p_images.map((url,position)=>({url,position})),stock_movements:[]};
+        if(index<0)state.products.push(row);else state.products[index]={...state.products[index],...row};
+      }
       return { data: name === 'admin_soft_delete_products' ? args.p_product_ids.map(id => ({ product_id: id, deleted_at: '2026-12-07T15:00:00Z' })) : state.products[0], error: null };
     },
     storage: {
       from(bucket) {
         return {
           async upload(path, file, options) { state.requests.push({ kind: 'upload', bucket, path, size: file.size, options }); return { data: { path }, error: state.storageError ?? null }; },
+          async copy(source,target){state.requests.push({kind:'copyImage',bucket,source,target});return {data:{path:target},error:state.copyError??null};},
           async createSignedUrl(path, expiresIn) { state.requests.push({ kind: 'signImage', bucket, path, expiresIn }); return { data: { signedUrl: `https://example.test/signed/${path}` }, error: state.storageError ?? null }; }
         };
       }
     }
   };
-  return { state, backend: createAdminBackend(config, { client }) };
+  const request=async(url,options)=>{state.requests.push({kind:'request',url,body:JSON.parse(options.body)});return {ok:true,async json(){return {data:{access_token:'access',refresh_token:'refresh'}};}};};
+  return { state, backend: createAdminBackend(config, { client,request }) };
 }
 
 test('identity comes from verified user and active staff, never the role in metadata', async () => {
@@ -71,6 +79,54 @@ test('identity comes from verified user and active staff, never the role in meta
   assert.equal(await backend.getIdentity(), null);
   await assert.rejects(backend.signIn('staff@example.test', 'test-password'), { code: 'ACCESS_DENIED' });
   assert.ok(state.signsOut > 0);
+});
+
+test('both email and name login pass through the persistently limited staff endpoint',async()=>{
+ const {backend,state}=fixture();await backend.signIn('staff@example.test','password');await backend.signIn('Pessoa','password');
+ assert.deepEqual(state.requests.filter(row=>row.kind==='request').map(row=>[row.url,row.body.name]),[['/api/staff-login','staff@example.test'],['/api/staff-login','Pessoa']]);
+ assert.equal(state.requests.filter(row=>row.kind==='signIn').length,0);assert.equal(state.requests.filter(row=>row.kind==='setSession').length,2);
+});
+
+test('duplication copies private images to the new id after creating a stock-zero draft',async()=>{
+ const reference='storage://armin-drafts/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png';
+ const {backend,state}=fixture();state.products[0].product_images=[{position:0,url:reference}];
+ const copy=await backend.duplicateProduct({id:'p1'});
+ assert.notEqual(copy.id,'p1');assert.equal(copy.stock,0);assert.equal(copy.status,'draft');assert.equal(copy.sku,'');
+ const storage=state.requests.find(row=>row.kind==='copyImage');assert.equal(storage.source,reference.replace('storage://armin-drafts/',''));assert.ok(storage.target.startsWith(copy.id+'/'));
+ assert.deepEqual(copy.images,['storage://armin-drafts/'+storage.target]);assert.ok(!copy.images.includes(reference));
+ const writes=state.requests.filter(row=>row.name==='staff_save_listing');assert.equal(writes.length,2);assert.equal(writes[0].args.p_images.length,0);assert.ok(writes.every(row=>row.args.p_stock===0&&row.args.p_publish===false));
+});
+
+test('duplication fails closed on private copy errors and never binds the old id image',async()=>{
+ const {backend,state}=fixture({copyError:{status:500}});state.products[0].product_images=[{position:0,url:'storage://armin-drafts/p1/837dd734-38a5-4c4d-8b41-124b60e9ddff.png'}];
+ await assert.rejects(backend.duplicateProduct({id:'p1'}),/rascunho duplicado foi criado/);
+ assert.equal(state.products.length,2);assert.deepEqual(state.products[1].product_images,[]);assert.equal(state.requests.filter(row=>row.name==='staff_save_listing').length,1);
+});
+
+test('new management writes validate payloads and restrict delivery, settings and statistics to admins',async()=>{
+ const {backend,state}=fixture({staff:{user_id:'u1',role:'seller',active:true}});
+ await assert.rejects(backend.saveBrand({name:'Marca',website:'javascript:alert(1)'}),{code:'VALIDATION'});
+ await assert.rejects(backend.saveCategory({name:''}),{code:'VALIDATION'});
+ await assert.rejects(backend.saveDeliveryRegion({municipality:'Cidade',urban_price:60,rural_price:85}),{code:'ACCESS_DENIED'});
+ await assert.rejects(backend.saveStoreSettings({max_installments:12}),{code:'ACCESS_DENIED'});
+ await assert.rejects(backend.loadStatistics(30),{code:'ACCESS_DENIED'});
+ await assert.rejects(backend.saveCollection({title:'Catálogo'},Array.from({length:31},(_,i)=>'p'+i)),{code:'VALIDATION'});
+ assert.equal(state.requests.filter(row=>row.kind==='rpc').length,0);
+});
+
+test('family writes require a positive brand id before calling the RPC',async()=>{
+ const {backend,state}=fixture();
+ for(const brand_id of [null,'',0,-1,'invalid'])await assert.rejects(backend.saveGroup({name:'Família',brand_id}),{code:'VALIDATION'});
+ assert.equal(state.requests.filter(row=>row.name==='staff_save_product_group').length,0);
+ await backend.saveGroup({name:'Família',brand_id:'7'});assert.equal(state.requests.find(row=>row.name==='staff_save_product_group').args.p_group.brand_id,7);
+});
+
+test('deactivating a catalog uses the ownership-checked RPC without requiring public product ids',async()=>{
+ const {backend,state}=fixture({staff:{user_id:'u1',role:'seller',active:true}}),id='f34c361e-8b5c-46a2-a1cf-5815562aba80';
+ await backend.deactivateCollection(id);
+ assert.deepEqual(state.requests.find(row=>row.name==='staff_deactivate_collection').args,{p_id:id});
+ await assert.rejects(backend.deactivateCollection('invalid'),{code:'VALIDATION'});
+ assert.equal(state.requests.filter(row=>row.name==='staff_save_collection').length,0);
 });
 
 test('lifecycle transitions pass exact reviewed versions and reject duplicates or publication bypass',async()=>{
@@ -239,6 +295,16 @@ test('auth subscribers run outside the SDK callback and can unsubscribe pending 
   unsubscribe();
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(events, ['SIGNED_OUT']);
+});
+
+test('duplication copies private images under the new id and safely reuses local public artwork',async()=>{
+ const original={id:'p1',name:'Modelo',brand_id:7,price:100,stock:2,updated_at:'2026-12-07T12:00:00Z',deleted_at:null,product_images:[{position:0,url:'storage://armin-drafts/p1/12345678-1234-4234-8234-123456789abc.jpg'},{position:1,url:'/fallback.svg'}],stock_movements:[]};
+ const {backend,state}=fixture({products:[original]});
+ const duplicate=await backend.duplicateProduct({id:'p1'});
+ assert.notEqual(duplicate.id,'p1');assert.equal(duplicate.stock,0);assert.equal(duplicate.status,'draft');
+ assert.ok(duplicate.images[0].startsWith('storage://armin-drafts/'+duplicate.id+'/'));assert.equal(duplicate.images[1],'/fallback.svg');
+ const copied=state.requests.find(r=>r.kind==='copyImage');assert.equal(copied.source,'p1/12345678-1234-4234-8234-123456789abc.jpg');assert.ok(copied.target.startsWith(duplicate.id+'/'));
+ assert.equal(original.stock,2);
 });
 
 test('error mapping never exposes backend messages', () => {

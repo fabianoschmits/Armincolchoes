@@ -1,0 +1,37 @@
+import {createHmac} from 'node:crypto';
+
+export async function readJsonBody(req,maximum=4096){
+ let text='';
+ if(req.body&&typeof req.body==='object'&&!Array.isArray(req.body)){
+  if(Buffer.byteLength(JSON.stringify(req.body))>maximum)throw Error('body');
+  return req.body;
+ }
+ if(typeof req.body==='string')text=req.body;
+ else for await(const chunk of req){text+=chunk.toString();if(Buffer.byteLength(text)>maximum)throw Error('body');}
+ if(Buffer.byteLength(text)>maximum)throw Error('body');
+ const body=JSON.parse(text);if(!body||typeof body!=='object'||Array.isArray(body))throw Error('body');return body;
+}
+export function sameOrigin(req){
+ if(!req.headers.origin)return true;
+ try{return new URL(req.headers.origin).host===req.headers.host;}catch{return false;}
+}
+export function jsonReply(res,status,payload){
+ res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');
+ res.end(status===204?undefined:JSON.stringify(payload));
+}
+// Buckets expire in PostgreSQL; only a keyed digest, never the address or login,
+// leaves this process. No process-local counters that disappear between invocations.
+export async function consumeRateLimit(client,req,env,scope,{limit=60,windowSeconds=60,identity}={}){
+ const secret=env.ARMIN_RATE_LIMIT_SECRET||env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)throw Error('rate-config');
+ const address=String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+ const period=Math.floor(Date.now()/(windowSeconds*1000));
+ const hash=value=>createHmac('sha256',secret).update(scope+':'+period+':'+value).digest('hex');
+ const buckets=[scope+':address:'+hash(address),...(identity?[scope+':identity:'+hash(identity)]:[])];
+ for(const bucket of buckets){
+  const result=await client.rpc('consume_catalog_rate_limit',{p_bucket:bucket,p_limit:limit,p_window_seconds:windowSeconds});
+  if(result.error)throw Error('rate-unavailable');
+  if(result.data!==true)return false;
+ }
+ return true;
+}

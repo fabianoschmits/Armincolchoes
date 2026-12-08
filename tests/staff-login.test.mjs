@@ -23,6 +23,7 @@ test('staff-login resolves active staff full_name case-insensitively and rejects
   const handler = createStaffLoginHandler({
     env: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'srv' },
     createClientFn: () => ({
+      rpc:async()=>({data:true,error:null}),
       from: () => ({ select: () => ({ eq: async () => ({ data: [{ user_id: 'u1' }, { user_id: 'u2' }, { user_id: 'u3' }], error: null }) }) }),
       auth: {
         admin: { listUsers: async () => ({ data: { users }, error: null }) },
@@ -41,8 +42,8 @@ test('staff-login resolves active staff full_name case-insensitively and rejects
 
   const ambigRes = mockRes();
   await handler({ method: 'POST', headers: {}, body: { name: 'João', password: 'secret123456' } }, ambigRes);
-  assert.equal(ambigRes.statusCode, 409);
-  assert.equal(ambigRes.body.error.code, 'AMBIGUOUS_NAME');
+  assert.equal(ambigRes.statusCode, 401);
+  assert.equal(ambigRes.body.error.code, 'INVALID_CREDENTIALS');
 
   const badRes = mockRes();
   await handler({ method: 'POST', headers: {}, body: { name: 'Desconhecido', password: 'secret123456' } }, badRes);
@@ -70,6 +71,7 @@ function directoryFixture({ staffError = null } = {}) {
         assert.equal(table, 'staff');
         return { select: () => ({ eq: async (column, value) => ({ data: staff.filter(member => member[column] === value), error: staffError }) }) };
       },
+      rpc:async()=>({data:true,error:null}),
       auth: {
         admin: { listUsers: async () => ({ data: { users }, error: null }) },
         signInWithPassword: async ({ email }) => {
@@ -111,4 +113,13 @@ test('name login fails closed when the active staff directory cannot be read', a
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.error.code, 'NETWORK');
   assert.deepEqual(attemptedEmails, []);
+});
+
+test('email login uses the same verified staff directory and persistent throttle',async()=>{
+ const {signIn,attemptedEmails}=directoryFixture();
+ assert.equal((await signIn('ANA@ARMIN.TEST')).statusCode,200);
+ assert.deepEqual(attemptedEmails,['ana@armin.test']);
+ let read=false;const handler=createStaffLoginHandler({env:{SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'pub',SUPABASE_SERVICE_ROLE_KEY:'srv'},consumeLimit:async()=>false,createClientFn:()=>({from(){read=true;throw Error('Must not read while blocked');}})});
+ const res=mockRes();await handler({method:'POST',headers:{},body:{name:'ana@armin.test',password:'existing-password'}},res);
+ assert.equal(res.statusCode,429);assert.equal(res.body.error.code,'RATE_LIMITED');assert.equal(read,false);
 });

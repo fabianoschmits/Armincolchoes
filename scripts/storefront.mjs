@@ -7,6 +7,7 @@ import {optionalDeliverySource,deliveryHelpers} from './optional-delivery.mjs';
 import {whatsappCheckoutSource,whatsappHelpers} from './whatsapp-checkout.mjs';
 import {storefrontUsabilitySource,usabilityHelpers} from './storefront-usability.mjs';
 import {installStorefrontAccessibility} from '../admin/interactions.js';
+import {commercialHelpers} from './public-commercial.mjs';
 
 function navigationSource(source){
  const setup=`const createNavigationMemory=${createNavigationMemory.toString()};
@@ -58,7 +59,10 @@ export function normalizeCatalog(rows) {
  return rows.map(row=>{
   if(!/^[A-Za-z0-9_-]{1,100}$/.test(row.id??'') || typeof row.name!=='string' || !row.name.trim()) throw new Error('Produto inválido.');
   const available=row.available===true && Number.isFinite(Number(row.price)) && Number(row.price)>0;
-  const p={id:row.id,available,price:available?Number(row.price):0,old:available&&Number(row.old)>Number(row.price)?Number(row.old):0};
+  const now=Date.now(),starts=Date.parse(row.offer_starts_at||row.offer_start),ends=Date.parse(row.offer_ends_at||row.offer_end);
+  const validOffer=(!Number.isFinite(starts)||starts<=now)&&(!Number.isFinite(ends)||ends>=now);
+  const p={id:row.id,available,price:available?Number(row.price):0,old:available&&validOffer&&Number(row.old)>Number(row.price)?Number(row.old):0};
+  p.groupId=/^[0-9a-f-]{36}$/i.test(row.product_group_id||'')?row.product_group_id:null;p.groupName=text(row.group_name);
   for(const key of ['name','brand','cat','type','size','comfort','description','features','materials','density','color','warranty']) p[key]=text(row[key]);
   p.width=Number(row.width_cm)||null;p.length=Number(row.length_cm)||null;p.installments=Number.isInteger(Number(row.installments))&&Number(row.installments)>0&&Number(row.installments)<=24?Number(row.installments):10;p.interestFree=row.interest_free!==false;p.featured=row.featured===true;p.carouselPosition=Number.isInteger(Number(row.carousel_position))&&Number(row.carousel_position)>=1?Number(row.carousel_position):null;p.publishedAt=Number.isFinite(Date.parse(row.published_at))?row.published_at:null;
   p.height=Number(row.height_cm)>0?Number(row.height_cm):'A confirmar';
@@ -71,29 +75,29 @@ export function normalizeCatalog(rows) {
 }
 
 export function buildStorefront(source,config) {
- if(!config)return source;
  if(!source.includes('function galleryMarkup') || !source.includes('let cart=store'))throw new Error('Entrada da vitrine original mudou.');
- const safe=storefrontConfig({ARMIN_STOREFRONT_BACKEND:'supabase-demo',SUPABASE_URL:config.supabaseUrl,SUPABASE_PUBLISHABLE_KEY:config.supabasePublishableKey});
+ const safe=config?storefrontConfig({ARMIN_STOREFRONT_BACKEND:'supabase-demo',SUPABASE_URL:config.supabaseUrl,SUPABASE_PUBLISHABLE_KEY:config.supabasePublishableKey}):null;
  const setup=`
 const arminConfig=${JSON.stringify(safe).replace(/</g,'\\u003c')};
 const normalizeCatalog=${normalizeCatalog.toString()};
 const arminOrder=new Map(products.map((p,i)=>[p.id,i]));
 async function loadCatalog(){
+ if(!arminConfig)return products.slice();
  const response=await fetch(arminConfig.supabaseUrl+'/rest/v1/catalog_showcase?select=*&limit=1000',{headers:{apikey:arminConfig.supabasePublishableKey},cache: 'no-store',signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw new Error('Catálogo indisponível');
  return normalizeCatalog(await response.json()).sort((a,b)=>Number(b.featured)-Number(a.featured)||(arminOrder.get(a.id)??-1)-(arminOrder.get(b.id)??-1)||(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0));
 }
 const previewMode=new URLSearchParams(location.search).get('preview')==='1'&&window.parent!==window;
 if(previewMode){products.splice(0);const style=document.createElement('style');style.textContent='.topline,body>header,body>footer,.bread,#app>.section,.detail [data-action="add"],.detail [data-action="buy"],.detail #ship,.detail #shipresult,.detail .chips a{display:none!important}.wrap{width:calc(100% - 32px)}';document.head.append(style);document.addEventListener('click',event=>{if(event.target.closest('a'))event.preventDefault();},true);document.addEventListener('submit',event=>event.preventDefault(),true);window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='armin-product-preview')return;try{const p=normalizeCatalog([event.data.product])[0];products.splice(0,products.length,p);history.replaceState(null,'','#/produto/'+p.id);render(false);document.querySelectorAll('[data-action="add"],[data-action="buy"],#ship button').forEach(button=>button.disabled=true);}catch{}});}
-try{if(!previewMode)products.splice(0,products.length,...await loadCatalog());}
+try{if(!previewMode){if(arminConfig){publicBrands=[];publicCategories=[];}products.splice(0,products.length,...await loadCatalog());await loadCommercialMetadata();}}
 catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catálogo temporariamente indisponível</h1><p>Tente novamente em instantes.</p><button class="btn" id="catalog-retry">Tentar novamente</button></div></section>';document.querySelector('#catalog-retry').addEventListener('click',()=>location.reload());return;}
 `;
  let body=navigationSource(storefrontUsabilitySource(whatsappCheckoutSource(optionalDeliverySource(source)))).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
   // A preview loads only one product. It must never synchronize or clean the real customer's cart.
   .replace('function store(k,d){try{','function store(k,d){if(previewMode)return d;try{')
   .replace('function save(k,v){try{','function save(k,v){if(previewMode)return;try{')
-  .replaceAll('Adicionar à sacola','Adicionar ao carrinho')
-  .replaceAll('Sua sacola está vazia','Seu carrinho está vazio')
+  .replaceAll('Adicionar à sacola','Adicionar à seleção')
+  .replaceAll('Sua sacola está vazia','Sua seleção está vazia')
   .replace(/<section class="care-sources">[\s\S]*?<\/section>/,section=>section.replace(/<a\b[\s\S]*?<\/a>/g,'').replace('Referências e orientações dos fabricantes','Orientações dos fabricantes'))
   .replace('list.map(card)','list.filter(Boolean).map(card)');
  body=body.replace("section('Novidades',products.slice(0,4))","section('Novidades',products.filter(p=>!arminOrder.has(p.id)).sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0)).concat(products.filter(p=>arminOrder.has(p.id))).slice(0,4))").replaceAll("10x de '+brl(p.price/10)+' sem juros","'+paymentPlan(p)+'")
@@ -102,18 +106,20 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
  .replace('Uma seleção pensada para conforto e sustentação. ',"'+(p.description||'Uma seleção pensada para conforto e sustentação.')+'")
  .replace("['Garantia','Consulte a loja']","['Marca',p.brand],['Categoria',p.cat],['Densidade',p.density||'A confirmar'],['Cor',p.color||'A confirmar'],['Garantia',p.warranty||'Consulte a loja']")
  .replace("+'</div></div>'+section('Você também pode gostar'","+'</div>'+productContent(p)+'</div>'+section('Você também pode gostar'");
- const productHelpers=`function paymentPlan(){return 'Em até 12x no cartão · consulte condições'}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
+ const productHelpers=`function paymentPlan(){return 'Em até '+storeSettings.max_installments+'x no cartão · consulte condições'}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
  return `(async()=>{
 ${productHelpers}
 ${deliveryHelpers}
 ${whatsappHelpers}
 ${usabilityHelpers}
+${commercialHelpers}
 ${installStorefrontAccessibility.toString()}
 const storefrontA11y=installStorefrontAccessibility();
 ${body}
 installStorefrontUsability();
+installCommercialCatalog();
 let catalogRefreshing=false;
-window.addEventListener('focus',async()=>{if(previewMode||catalogRefreshing||document.getElementById('checkout')||document.activeElement?.matches?.('input,select,textarea'))return;catalogRefreshing=true;try{const rows=await loadCatalog();rememberNavigation();products.splice(0,products.length,...rows);cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});
+window.addEventListener('focus',async()=>{if(previewMode||catalogRefreshing||document.getElementById('checkout')||document.activeElement?.matches?.('input,select,textarea'))return;catalogRefreshing=true;try{const rows=await loadCatalog();await loadCommercialMetadata();rememberNavigation();products.splice(0,products.length,...rows);publicCollections.clear();cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});
 })();
 `;
 }

@@ -26,7 +26,7 @@ test('checkout removes CEP fields while keeping optional address and installment
 test('delivery without a quote adds no automatic charge; pickup ignores previous quotes',()=>{
  const total={innerHTML:''},delivery={value:'ship'},ctx=vm.createContext({$:id=>id==='#checkouttotal'?total:delivery,shipping:null,subtotal:()=>100,brl:x=>'R$ '+x});
  vm.runInContext(updateDeliveryTotal.toString()+';updateDeliveryTotal()',ctx);
- assert.match(total.innerHTML,/A combinar/);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/179/);
+ assert.match(total.innerHTML,/Consulte o vendedor/);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/179/);
  ctx.shipping={cost:29};vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/R\$ 129/);
  delivery.value='pickup';vm.runInContext('updateDeliveryTotal()',ctx);assert.match(total.innerHTML,/Retirada na loja/);assert.match(total.innerHTML,/R\$ 100/);
 });
@@ -41,7 +41,7 @@ test('delivery coverage is optional and closes when switching back to pickup',()
  assert.equal(coverage.hidden,true);assert.equal(coverage.open,false);
  delivery.value='ship';vm.runInContext('updateDeliveryTotal()',ctx);
  assert.equal(coverage.hidden,false);assert.equal(coverage.open,false);
- assert.match(total.innerHTML,/A combinar/);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/R\$ 160/);
+ assert.match(total.innerHTML,/Consulte o vendedor/);assert.match(total.innerHTML,/R\$ 100/);assert.doesNotMatch(total.innerHTML,/R\$ 160/);
 });
 
 test('pickup disables delivery fields and delivery opens their collapsible section',async()=>{

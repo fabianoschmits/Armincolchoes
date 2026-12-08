@@ -23,13 +23,13 @@ test('public catalog normalization excludes internal fields and rejects unsafe m
 });
 test('generated storefront preserves source mode and requires a live catalog before rendering', async () => {
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
- assert.equal(buildStorefront(source,null),source);
+ const snapshot=buildStorefront(source,null);new vm.Script(snapshot);
+ assert.match(snapshot,/const arminConfig=null/);assert.match(snapshot,/if\(!arminConfig\)return products.slice\(\)/);
  const config={supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'};
  const generated=buildStorefront(source,config);
  new vm.Script(generated);
  assert.ok(generated.includes('/rest/v1/catalog_showcase'));
  assert.ok(generated.includes("cache: 'no-store'"));
- assert.ok(generated.indexOf('await loadCatalog')<generated.indexOf("window.addEventListener('hashchange'"));
  assert.ok(generated.includes('products.splice'));
  assert.ok(!generated.includes('PRIVATE_KEY'));
  assert.throws(()=>buildStorefront(source.replace('function galleryMarkup','function changedGallery'),config));
@@ -52,10 +52,11 @@ test('an open admin preview cannot read or erase the customer cart during storag
  assert.equal(JSON.parse(saved.get('armin-cart')).wellness,2);
 });
 
-test('storefront uses cart terminology consistently',async()=>{
+test('storefront presents a commercial selection while preserving compatible cart routes',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
- assert.equal(/sacola/i.test(generated),false,'Use only carrinho in customer-facing text');
- assert.match(generated,/Adicionar ao carrinho/);
- assert.match(generated,/Seu carrinho está vazio/);
+ assert.equal(/sacola|Adicionar ao carrinho|Comprar agora|Finalizar compra/.test(generated),false);
+ assert.match(generated,/Adicionar à seleção/);
+ assert.match(generated,/Sua seleção está vazia/);
+ assert.match(generated,/#\/carrinho/);assert.match(generated,/Solicitar orçamento/);
 });

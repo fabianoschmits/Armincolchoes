@@ -42,6 +42,7 @@ export function toProductModel(row, brands = []) {
   const brand = brands.find(item => String(item.id) === String(row.brand_id));
   const model = {
     id: row.id, name: row.name ?? '', brand: brand?.name ?? '', brandId: row.brand_id ?? null,
+    productGroupId: row.product_group_id ?? null,
     cat: row.category ?? 'Colchões', stock: Number(row.stock ?? 0), minimum: Number(row.minimum_stock ?? 1),
     installments: Number(row.installments ?? 10), interestFree: row.interest_free ?? true, featured: row.featured ?? false,
     offerStart: displayDate(row.offer_start), offerEnd: displayDate(row.offer_end),
@@ -73,7 +74,7 @@ export function hasUnpublishedChanges(model,brands=[]){
  try{
   const payload=toProductPayload(model,brands).p_product;
   return Object.entries(payload).some(([key,value])=>{
-   const old=snapshot.product?.[key];
+   const old=key==='product_group_id'?(snapshot.product?.[key]??null):snapshot.product?.[key];
    return ['offer_start','offer_end'].includes(key)&&old&&value?Date.parse(old)!==Date.parse(value):JSON.stringify(old)!==JSON.stringify(value);
   })||JSON.stringify(snapshot.images)!==JSON.stringify(model.images)||snapshot.product?.stock!==model.stock||(model.draftCarouselPosition??null)!==(model.carouselPosition??null);
  }catch{return true;}
@@ -85,12 +86,14 @@ export function toProductPayload(model, brands = []) {
   if (model.brand && !brand) throw invalid('Selecione uma marca cadastrada.');
   const product = {
     id: model.id, name: String(model.name ?? ''), category: String(model.cat || 'Colchões'), brand_id: brand?.id ?? null,
+    product_group_id: model.productGroupId || null,
     minimum_stock: numberValue(model.minimum, { integer: true, fallback: 1 }),
     installments: numberValue(model.installments, { integer: true, minimum: 1, maximum: 24, fallback: 10 }),
     interest_free: model.interestFree ?? true, featured: model.featured ?? false,
     offer_start: offerDate(model.offerStart), offer_end: offerDate(model.offerEnd),
     draft_carousel_position: model.draftCarouselPosition == null || model.draftCarouselPosition === '' ? null : numberValue(model.draftCarouselPosition, { integer: true, minimum: 1 })
   };
+  if(product.product_group_id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(product.product_group_id))throw invalid('Selecione uma família cadastrada.');
   for (const [field, column] of Object.entries(textFields)) product[column] = optionalText(model[field]);
   for (const [field, column] of Object.entries(numberFields)) product[column] = numberValue(['price','old'].includes(field)?parseMoney(model[field]):model[field], { exclusive: true });
   if (product.old_price != null && (product.price == null || product.old_price <= product.price)) throw invalid('O preço anterior deve ser maior que o preço de venda.');
@@ -100,4 +103,9 @@ export function toProductPayload(model, brands = []) {
   const expected = model.updatedAt || null;
   if (expected && (!/(?:Z|[+-]\d{2}:\d{2})$/i.test(expected) || !Number.isFinite(Date.parse(expected)))) throw invalid('Versão do anúncio inválida.');
   return { p_product: product, p_images: [...images], p_expected_updated_at: expected };
+}
+
+export function duplicateProductModel(source,id,{keepFamily=true,copyPrice=true}={}){
+ const copy=structuredClone(source);
+ return {...copy,id,productGroupId:keepFamily?copy.productGroupId??null:null,sku:'',ean:'',price:copyPrice?copy.price:'',old:'',stock:0,images:[],history:[],status:'draft',listingState:'draft',isDemo:false,deletedAt:null,catalogRemovedAt:null,createdAt:null,updatedAt:null,publishedAt:null,publicationSnapshot:null,featured:false,offerStart:'',offerEnd:'',carouselPosition:null,draftCarouselPosition:null};
 }

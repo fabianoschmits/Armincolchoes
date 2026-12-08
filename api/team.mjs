@@ -9,6 +9,12 @@ async function bodyOf(req) {
  if(Buffer.byteLength(text)>16384)throw new Error('body');
  const body=JSON.parse(text);if(!body||typeof body!=='object'||Array.isArray(body))throw new Error('body');return body;
 }
+// Staff rows are self-readable under RLS. Resolve other members through the
+// administrator-only directory rather than widening direct table visibility.
+async function staffMember(client,userId){
+ const {data,error}=await client.rpc('admin_list_staff');
+ return {error,data:Array.isArray(data)?data.find(member=>member.user_id.toLowerCase()===userId.toLowerCase()):null};
+}
 export function createTeamHandler({env=process.env,createClientFn=createClient}={}) {
  return async function handler(req,res){
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -28,21 +34,24 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    let body;try{body=await bodyOf(req);}catch{return send(400,'VALIDATION');}
    if(req.method==='DELETE'){
     if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||body.userId.toLowerCase()===user.data.user.id.toLowerCase())return send(400,'VALIDATION');
-    const key=env.SUPABASE_SERVICE_ROLE_KEY;
-    if(!key)return send(503,'NETWORK');
-    const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
-    const deleted=await privileged.auth.admin.deleteUser(body.userId);
-    if(deleted.error)return send(500,'NETWORK');
-    return send(200,null,{deleted:body.userId});
+    const target=await staffMember(client,body.userId);
+    if(target.error)return send(503,'NETWORK');if(!target.data)return send(404,'VALIDATION');
+    // Preserve Auth identity and historical actors. The serialized RPC protects
+    // the last active administrator and revokes all staff access through RLS.
+    const changed=await client.rpc('admin_manage_staff',{p_user_id:body.userId,p_role:target.data.role,p_active:false});
+    if(changed.error)return send(changed.error.code==='42501'?403:400,changed.error.code==='42501'?'ACCESS_DENIED':'VALIDATION');
+    return send(200,null,{deactivated:body.userId});
    }
    let phone;try{if(body.phone!==undefined&&body.phone!=='')phone=normalizePhone(body.phone);}catch{return send(400,'VALIDATION');}
    if(req.method==='PATCH'){
     if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||!['admin','seller'].includes(body.role)||typeof body.active!=='boolean')return send(400,'VALIDATION');
     const newPassword=body.password===undefined||body.password===''?null:body.password;
-    if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<1||newPassword.length>72))return send(400,'VALIDATION');
+    if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<8||newPassword.length>72))return send(400,'VALIDATION');
     const newName=body.fullName===undefined||body.fullName===''?null:typeof body.fullName==='string'?body.fullName.trim():'';
     if(newName!==null&&(newName.length<2||newName.length>100))return send(400,'VALIDATION');
     if(body.userId.toLowerCase()===user.data.user.id.toLowerCase()&&(body.role!=='admin'||!body.active))return send(400,'VALIDATION');
+    const target=await staffMember(client,body.userId);
+    if(target.error)return send(503,'NETWORK');if(!target.data)return send(404,'VALIDATION');
     let privileged;
     let previousName;
     if(newPassword!==null||newName!==null){
@@ -86,15 +95,14 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    const name=typeof body.name==='string'?body.name.trim():'';
    const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
    const password=body.password;
-   if(name.length<2||name.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<1||password.length>72)return send(400,'VALIDATION');
+   if(name.length<2||name.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<8||password.length>72)return send(400,'VALIDATION');
    const key=env.SUPABASE_SERVICE_ROLE_KEY;
    if(!key)return send(503,'NETWORK');
    const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
    const created=await privileged.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name}});
    if(created.error||!created.data?.user)return send(409,'ACCOUNT_EXISTS');
-   const assigned=await client.rpc('admin_manage_staff',{p_user_id:created.data.user.id,p_role:'seller',p_active:true});
+   const assigned=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:created.data.user.id,p_role:'seller',p_active:true,...(phone?{p_phone:phone}:{})});
    if(assigned.error){await privileged.auth.admin.deleteUser(created.data.user.id);return send(assigned.error.code==='42501'?403:500,assigned.error.code==='42501'?'ACCESS_DENIED':'NETWORK');}
-   if(phone){const contact=await client.rpc('staff_save_contact',{p_user_id:created.data.user.id,p_phone:phone});if(contact.error){await privileged.auth.admin.deleteUser(created.data.user.id);return send(500,'NETWORK');}}
    return send(201,null,assigned.data);
   }catch{return send(500,'NETWORK');}
  };

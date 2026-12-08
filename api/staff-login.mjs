@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import {consumeRateLimit} from '../server/security.mjs';
 
 async function bodyOf(req) {
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) return req.body;
@@ -11,7 +12,7 @@ async function bodyOf(req) {
   return body;
 }
 
-export function createStaffLoginHandler({ env = process.env, createClientFn = createClient } = {}) {
+export function createStaffLoginHandler({ env = process.env, createClientFn = createClient, consumeLimit = consumeRateLimit } = {}) {
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -36,6 +37,9 @@ export function createStaffLoginHandler({ env = process.env, createClientFn = cr
 
     try {
       const privileged = createClientFn(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      if(!await consumeLimit(privileged,req,env,'staff-login',{limit:10,windowSeconds:900,identity:name.toLowerCase()})){
+        res.setHeader('Retry-After','900');return send(429,'RATE_LIMITED');
+      }
       const staff = await privileged.from('staff').select('user_id').eq('active', true);
       if (staff.error) return send(500, 'NETWORK');
       const activeStaffIds = new Set((staff.data || []).map(member => member.user_id));
@@ -45,10 +49,10 @@ export function createStaffLoginHandler({ env = process.env, createClientFn = cr
       const matches = (usersData?.users || []).filter(u =>
         activeStaffIds.has(u.id) &&
         typeof u.email === 'string' &&
-        String(u.user_metadata?.full_name || '').trim().toLowerCase() === normalized
+        (normalized.includes('@') ? u.email.toLowerCase() === normalized : String(u.user_metadata?.full_name || '').trim().toLowerCase() === normalized)
       );
       if (matches.length === 0) return send(401, 'INVALID_CREDENTIALS');
-      if (matches.length > 1) return send(409, 'AMBIGUOUS_NAME');
+      if (matches.length > 1) return send(401, 'INVALID_CREDENTIALS');
 
       const publicClient = createClientFn(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
       const auth = await publicClient.auth.signInWithPassword({ email: matches[0].email, password });

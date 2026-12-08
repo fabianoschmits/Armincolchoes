@@ -1,66 +1,73 @@
 # Armincolchoes · Eletro Armin
 
-Uma experiência digital de descoberta e gestão de colchões, com a identidade da Eletro Armin: tradição, conforto e atendimento próximo.
+Catálogo digital comercial da loja física Eletro Armin, em Venâncio Aires. O cliente conhece os produtos, compara modelos, monta uma seleção e solicita um orçamento pelo WhatsApp de um vendedor.
 
-**[Conheça a loja](https://armincolchoes.vercel.app)** · **[Painel de gestão](https://armincolchoes.vercel.app/painel)** — acesso restrito à equipe autorizada.
+**[Acessar o catálogo](https://armincolchoes.vercel.app)** · **[Painel da equipe](https://armincolchoes.vercel.app/painel)**
 
-## Catálogo e atendimento
+## Como funciona
 
-O projeto conecta a escolha do colchão ao atendimento da Eletro Armin. O cliente consulta o catálogo, reúne os produtos no carrinho e prepara uma mensagem para o WhatsApp de um vendedor. A disponibilidade, o valor final, a entrega e o pagamento são confirmados nessa conversa.
+O catálogo apresenta fotos, características, medidas, preços e disponibilidade. Pesquisa, filtros combinados, guia de colchões, favoritos e comparação ajudam na escolha. Ao voltar de um produto, a sessão do navegador preserva filtros e posição de rolagem.
 
-O catálogo inicial reúne **64 produtos de sete marcas**. A equipe pode editar e retirar anúncios, mantendo o histórico. A quantidade visível acompanha a gestão do catálogo.
+Em **Minha seleção**, o cliente ajusta as quantidades e escolhe **Solicitar orçamento**. Informa o vendedor, a preferência por Pix, dinheiro ou cartão e o número de parcelas, até o máximo divulgado pela loja, limitado a 12. Acima de seis parcelas pode haver acréscimo; as condições finais são confirmadas pelo vendedor.
 
-## A experiência da loja
+A mensagem preparada para o WhatsApp representa uma solicitação de orçamento. Antes de gerá-la, o site consulta novamente o vendedor, os preços, a disponibilidade e as condições de entrega. A seleção permanece no navegador ao abrir a conversa. O cliente confirma o envio no próprio WhatsApp.
 
-- Catálogo com pesquisa, filtros por características, marcas, ofertas e disponibilidade.
-- Carrosséis, galerias de imagens e páginas de detalhes dos produtos.
-- Guia de colchões, comparação de modelos e favoritos.
-- Carrinho e preparação de pedidos para envio ao vendedor pelo WhatsApp.
-- Escolha de Pix, dinheiro ou cartão de 1 a 12 vezes, com aviso de possível acréscimo acima de 6 vezes.
-- Endereço de entrega opcional, com frete e prazo combinados com o vendedor.
-- Cobertura de entrega em 13 cidades, com fretes sugeridos para área urbana e interior. A tabela aparece na ajuda e pode ser expandida no pedido; os valores estão sujeitos a alterações e não são somados automaticamente ao subtotal.
-- Conteúdo sobre conforto, conservação e boas práticas.
-- Layout adaptado ao desktop e ao celular, preservando logotipo, cores, tipografia e animações da marca.
-- Retorno aos produtos e páginas com pesquisa, filtros e posição de rolagem preservados na sessão do navegador.
+O projeto não processa pagamentos, não confirma vendas ou reservas e não altera o estoque por contatos recebidos. Não há cadastro obrigatório de clientes nem coleta de dados de cartão.
 
-O cliente escolhe um vendedor ativo e informa os detalhes do pedido. O botão abre o WhatsApp com a mensagem pronta, incluindo produtos, quantidades, valores e parcelas. É necessário tocar em enviar no WhatsApp para encaminhar a mensagem. O site não processa cartões nem confirma pagamentos ou reservas automaticamente. O carrinho permanece disponível, pois abrir a conversa não comprova o envio do pedido.
+## Produtos e variações
 
-## Como funciona a gestão
+A equipe cadastra e edita anúncios, organiza fotografias, ajusta estoque e revisa a página completa antes de publicar. **Salvar rascunho** mantém a versão pública anterior; **Revisar e publicar** exige confirmação para atualizar a vitrine.
 
-O painel em `/painel` utiliza autenticação do Supabase, com entrada por nome ou e-mail. Quando há nomes repetidos, o acesso usa o e-mail. Administradores e vendedores podem cadastrar e editar produtos, marcas e categorias, organizar fotos, escolher destaques do carrossel, ajustar estoque dentro da edição, publicar anúncios e removê-los individualmente ou por seleção em lote. Os preços aceitam valores como `1599` e `1.599,90`, com apresentação no formato brasileiro.
+Famílias permitem reunir tamanhos ou características de um mesmo modelo. Cada variação conserva ID, SKU, EAN, fotos, preço, estoque e histórico próprios. Os vínculos são definidos pela equipe; não há agrupamento automático por semelhança de nomes. O catálogo agrupa a apresentação, enquanto a página do produto permite trocar a variação e acessar seu link específico.
 
-**Salvar rascunho** preserva as alterações sem substituir a versão já publicada. **Revisar e publicar** abre a página completa do produto em um modal, usando a mesma apresentação da loja. A vitrine só recebe a nova versão após a confirmação em **Publicar agora**. Novos produtos publicados aparecem no catálogo e na seção de novidades da página inicial.
+**Duplicar anúncio** cria um rascunho independente, com estoque zero e sem SKU, EAN, publicação, promoção ou destaque no carrossel. A família e o preço podem ser mantidos como referência. Fotografias privadas são copiadas para o novo anúncio.
 
-O círculo com as iniciais no cabeçalho abre as opções da conta. Cada integrante pode editar o nome e o WhatsApp comercial do próprio perfil e acessar a página **Trocar senha**, informando a senha atual. O WhatsApp recebe máscara com DDD durante a digitação; contas sem número são direcionadas ao perfil no primeiro acesso. Administradores também encontram os atalhos para gerenciar a equipe e criar vendedores.
+Marcas e categorias são gerenciadas no painel, com situação ativa ou inativa. Marcas ativas aparecem nos filtros e no carrossel com seus logotipos cadastrados e imagens locais de apoio. Cadastros utilizados por produtos ou versões publicadas são protegidos contra exclusões; renomeações de categorias preservam as referências.
 
-Na seção **Equipe**, somente administradores podem criar contas de vendedores, editar nomes e números comerciais, redefinir senhas, promover vendedores a administradores, ativar ou desativar acessos e excluir contas. Essas alterações são verificadas no servidor e registradas para auditoria; ninguém pode promover a própria conta ou remover o próprio acesso administrativo. Apenas vendedores ativos com WhatsApp cadastrado ficam disponíveis para pedidos; a lista pública não expõe e-mails, permissões ou credenciais.
+Os grupos **Anunciados**, **Rascunhos**, **Pausados**, **Sem estoque** e **Excluídos** mantêm critérios separados. O botão **Selecionar** habilita ações em lote, com confirmação. Restaurar um anúncio retorna a um rascunho privado.
 
-Ao abrir um anúncio e voltar, ou salvar sua edição, o painel recupera a pesquisa, os filtros, a página e a posição anterior da lista. Esse contexto é separado por conta e guardado na sessão do navegador.
+## Compartilhamento e catálogos personalizados
 
-Os grupos **Anunciados**, **Rascunhos**, **Pausados**, **Sem estoque** e **Excluídos** têm contadores e critérios separados. Anunciados são os produtos da vitrine com estoque; Sem estoque reúne os anúncios da vitrine aguardando reposição. Rascunhos e pausados ficam privados. Uma alteração ainda não publicada aparece como aviso no anúncio, sem duplicá-lo em Rascunhos.
+Produtos publicados possuem links em `/p/{id}`, com nome, marca, tamanho, imagem pública e preço quando disponível. Há opções para compartilhar pelo dispositivo, WhatsApp, copiar link e compartilhar a fotografia quando o aparelho permitir. A apresentação das prévias depende do aplicativo utilizado.
 
-O botão **Selecionar** ativa as caixas de seleção e as ações em lote da página atual. Pausar, mover para rascunho, excluir, restaurar e remover da lixeira exigem confirmação com os produtos envolvidos. Restaurar retorna a um rascunho privado; voltar à vitrine exige revisão e publicação individual. Remover da lixeira encerra a gestão desse registro, preservando sua auditoria e histórico de estoque.
+Vendedores podem criar **Catálogos personalizados** com até 30 produtos publicados, definir título, ordem e validade e compartilhar o link. O prazo padrão é de 30 dias. Cada vendedor gerencia suas próprias coleções; administradores podem gerenciar todas.
 
-A exclusão retira o anúncio da vitrine e o move para Excluídos, preservando os registros para auditoria. Edição comercial, estoque e mudanças de estado em lote usam operações transacionais, com proteção contra sobrescrita concorrente e saldo negativo. A prévia completa exibe somente o produto, incluindo fotos, descrição, preço, materiais e características.
+Os links usam tokens aleatórios e deixam de funcionar quando desativados ou expirados. Preços e disponibilidade acompanham o catálogo atual; anúncios retirados da vitrine desaparecem das coleções públicas. O visitante pode adicionar os produtos à seleção individualmente ou em conjunto.
 
-A vitrine consulta somente as versões públicas revisadas e os anúncios autorizados, sem acesso às tabelas internas ou às quantidades exatas de estoque. As fotos armazenadas de forma privada só são entregues ao visitante quando pertencem à versão pública atual. Novos cadastros permanecem privados até a confirmação da publicação.
+## Entregas e condições da loja
 
-## Auditoria da equipe
+A cobertura inicial reúne 13 cidades, com valores separados para área urbana e interior. Somente Venâncio Aires possui tarifas inicialmente confirmadas; as demais permanecem como sugestões até aprovação administrativa.
 
-A página **Logs e auditoria** é exclusiva dos administradores. A partir da ativação dessa função, registra cadastros, salvamentos, publicações, ajustes de preços e estoque e exclusões, com responsável, horário e comparação dos campos alterados. Há filtros por pessoa, atividade e período, além de paginação.
+A tabela pode ser consultada na ajuda e expandida na solicitação de orçamento. Cidade e região permitem apresentar o **frete estimado separadamente** do valor dos produtos e incluí-lo na mensagem do WhatsApp. Para localidades ou tarifas desconhecidas, a orientação é consultar o vendedor. Retirada na loja não tem cobrança de frete. Valores e prazos são confirmados no atendimento.
 
-A aba **Logins e sessões** mostra o horário de entrada, o último contato com o painel, a saída confirmada e a duração observada da sessão. Fechar o navegador ou perder a conexão não equivale a uma saída confirmada. Esses registros não medem trabalho contínuo nem monitoram as páginas visitadas.
+Em **Entregas e fretes**, administradores cadastram cidades, ajustam tarifas, observações e atendimento; vendedores consultam as informações. Em **Configurações da loja**, administradores mantêm telefone, endereço, horários, condições comerciais, parcelamento e informações de retirada e entrega.
 
-## Tecnologia e cuidado com os dados
+## Equipe, segurança e auditoria
 
-A interface utiliza HTML, CSS e JavaScript, com hospedagem na Vercel. Supabase fornece autenticação, PostgreSQL, políticas RLS e Storage. O projeto mantém testes direcionados ao catálogo, permissões, edição, estoque e exclusão.
+O painel utiliza autenticação do Supabase, com entrada por nome ou e-mail. Senhas novas exigem pelo menos oito caracteres. O acesso possui limitação persistente de tentativas, com expiração do bloqueio. As senhas existentes não são alteradas automaticamente.
 
-O navegador recebe apenas a configuração pública necessária. Senhas, tokens administrativos, credenciais do banco, arquivos de ambiente, caches e registros de teste não fazem parte da publicação.
+Administradores gerenciam vendedores, nomes, WhatsApp comercial e permissões. A desativação preserva a identidade histórica da conta. O sistema protege contra autoexclusão e remoção do último administrador ativo. A equipe pode editar o próprio perfil e trocar a senha informando a atual.
+
+**Logs e auditoria** registram alterações em produtos, estoque, publicação, marcas, categorias, famílias, regiões, configurações e catálogos, com responsável e comparação dos dados. Logins e sessões registram duração observada e saída confirmada, sem representar trabalho contínuo ou monitorar navegação.
+
+RLS, verificações no servidor, referências de fotos privadas e tokens de concorrência protegem os dados administrativos. A vitrine e os links de compartilhamento consultam somente informações públicas autorizadas. Senhas, credenciais, tokens administrativos e arquivos de ambiente não fazem parte do repositório ou da publicação.
+
+## Estatísticas de interesse
+
+As estatísticas opcionais dependem da autorização do visitante nas preferências de privacidade. Prévias administrativas não geram eventos. Não são registrados dados pessoais de clientes, IP bruto, localização precisa ou informações de contato.
+
+Administradores consultam períodos de 7, 30 e 90 dias, com visualizações, favoritos, adições à seleção, compartilhamentos, acessos a catálogos e contatos iniciados por vendedor. Cliques no WhatsApp não são tratados como mensagens enviadas, vendas ou faturamento.
+
+Os eventos possuem validação, deduplicação, limitação persistente de requisições e retenção de 90 dias, com limpeza diária agendada. A leitura dos registros não é pública.
+
+## Projeto e identidade
+
+HTML, CSS e JavaScript mantêm a identidade da Eletro Armin, com hospedagem na Vercel e Supabase para PostgreSQL, autenticação e Storage. O projeto preserva os modos snapshot e Supabase, o histórico de migrations, o carrossel institucional e os fluxos de revisão de publicação.
+
+A verificação de integridade registra as alterações autorizadas e preserva o manifesto da versão de referência em `manifest-source.original.json`. O projeto permanece com indicação `noindex` até autorização de lançamento.
 
 ## Repositório público, código proprietário
 
-**Este repositório é público para apresentação do projeto, mas não é open source.** O código não é distribuído sob licença de código aberto. Sua disponibilidade pública não concede uma licença para copiar, redistribuir, comercializar ou reutilizar o projeto; usos adicionais dependem de autorização dos titulares.
+**Este repositório é público para apresentação do projeto, mas não é open source.** Sua disponibilidade pública não concede licença para copiar, redistribuir, comercializar ou reutilizar o código. Outros usos dependem da autorização dos titulares.
 
-Marcas, fotografias, fontes e outros materiais de terceiros permanecem sujeitos aos direitos e condições de seus respectivos titulares.
-
-Este README apresenta o produto e seu funcionamento; não é um guia de instalação ou distribuição.
+Marcas, fotografias, fontes e materiais de terceiros permanecem sujeitos aos direitos de seus respectivos titulares. Este README apresenta o produto; não é um guia de instalação ou distribuição.

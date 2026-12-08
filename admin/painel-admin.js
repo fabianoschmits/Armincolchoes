@@ -1,4 +1,5 @@
 import { createAdminBackend } from './backend.js';
+import {createCommercialController} from './commercial.js';
 import {formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 import {parseMoney,formatMoneyInput} from './money.js';
 import {toProductPayload,previewProductRow,hasUnpublishedChanges} from './product-model.js';
@@ -27,12 +28,13 @@ document.addEventListener('input',event=>{
 });
 const selection = createPageSelection();
 const editorDrafts=createEditorDraftMemory();
-let backend,audit;
+let backend,audit,commercial;
 let editorBaseline='',pendingPublication=null,sessionSync=false;
 let identity = null;
 let products = [];
 let brands = [];
 let categories = [];
+let groups = [];
 let current = null;
 let route = 'inicio';
 let page = 1;
@@ -78,8 +80,8 @@ const isAdmin = () => identity?.role === 'admin';
 const canManageProducts = () => ['admin','seller'].includes(identity?.role);
 const activeProducts = () => products.filter(p => !p.deletedAt&&!p.catalogRemovedAt);
 const find = id => { const p = activeProducts().find(item => item.id === id); return p ? clone(p) : null; };
-const brandNames = () => brands.map(b => b.name);
-const categoryNames = () => categories.length ? categories.map(c => c.name) : ['Colchões', 'Camas box', 'Bases', 'Acessórios'];
+const brandNames = () => brands.filter(b=>b.active!==false||b.name===current?.brand).map(b => b.name);
+const categoryNames = () => categories.length ? categories.filter(c=>c.active!==false||c.name===current?.cat).map(c => c.name) : ['Colchões', 'Camas box', 'Bases', 'Acessórios'];
 
 function notify(message) {
   const toast = $('#toast');
@@ -114,15 +116,16 @@ function updateShell() {
   $('#side nav').hidden = !identity;
   const nav=$('#side nav');const oldStock=nav.querySelector('a[href="#/estoque"]');if(oldStock){oldStock.href='#/sem-estoque';oldStock.textContent='Sem estoque';}
   const ads=nav.querySelector('a[href="#/anuncios"]');if(ads)ads.textContent='Anunciados';
-  for(const [hash,title] of [['pausados','Pausados'],['excluidos','Excluídos'],['marcas','Marcas'],['categorias','Categorias']]){if(!nav.querySelector('a[href="#/'+hash+'"]')){const a=document.createElement('a');a.href='#/'+hash;a.textContent=title;nav.insertBefore(a,$('#team-link'));}}
+  for(const [hash,title] of [['pausados','Pausados'],['excluidos','Excluídos'],['marcas','Marcas'],['categorias','Categorias'],['familias','Famílias de produtos'],['colecoes','Catálogos personalizados'],['entregas','Entregas e fretes'],['estatisticas','Estatísticas'],['configuracoes','Configurações da loja']]){if(!nav.querySelector('a[href="#/'+hash+'"]')){const a=document.createElement('a');a.href='#/'+hash;a.textContent=title;nav.insertBefore(a,$('#team-link'));}}
 
+  for(const hash of ['estatisticas','configuracoes']){const a=nav.querySelector('a[href="#/'+hash+'"]');if(a)a.hidden=!isAdmin();}
   let teamLink=$('#team-link');
   if(!teamLink){teamLink=document.createElement('a');teamLink.id='team-link';teamLink.href='#/equipe';teamLink.textContent='Equipe';$('#side nav').append(teamLink);}
   teamLink.hidden=!isAdmin();let logsLink=$('#logs-link');if(!logsLink){logsLink=document.createElement('a');logsLink.id='logs-link';logsLink.href='#/logs';logsLink.textContent='Logs e auditoria';$('#side nav').append(logsLink);}logsLink.hidden=!isAdmin();
   const bottom = $('#side .sidebottom p');
   if (bottom) bottom.innerHTML = identity ? 'Gestão de anúncios<br>Acesso autenticado' : 'Gestão da loja<br>Acesso restrito';
   const footer = document.querySelector('.workspace > footer');
-  if (footer) footer.textContent = 'Eletro Armin · Gestão de anúncios · Catálogo e equipe · Pedidos pelo WhatsApp';
+  if (footer) footer.textContent = 'Eletro Armin · Gestão de anúncios · Catálogo e equipe · Orçamentos pelo WhatsApp';
   let account = $('#admin-account');
   if (!account) {
     account = document.createElement('div');
@@ -140,13 +143,13 @@ function updateShell() {
 }
 
 function clearSession(message = '') {
-  audit?.clear();
+  audit?.clear();commercial?.clear();
   editorDrafts.clear();editorBaseline='';approvedEditorHash='';newEditorId='';
   epoch++;
   identity = null;
   products = [];
   teamMembers = [];
-  brands = [];
+  brands = [];categories=[];groups=[];
   current = null;
   dataReady = false;
   loadError = null;
@@ -182,6 +185,7 @@ async function loadData() {
   products = data.products;
   brands = data.brands;
   categories = data.categories || [];
+  groups = data.groups || [];
   dataReady = true;
   loadError = null;
   return true;
@@ -215,7 +219,21 @@ async function authenticateAndLoad() {
 }
 
 function blank() {
-  return { id: crypto.randomUUID(), name: '', brand: '', cat: 'Colchões', type: '', size: '', comfort: '', sku: '', ean: '', description: '', features: '', materials: '', density: '', width: '', length: '', height: '', weight: '', color: '', warranty: '', price: '', old: '', stock: 0, minimum: 1, installments: 10, interestFree: true, featured: false, offerStart: '', offerEnd: '', carouselPosition: null, draftCarouselPosition: null, images: [], history: [], status: 'draft', updatedAt: null };
+  return { id: crypto.randomUUID(), name: '', brand: '', productGroupId: null, cat: 'Colchões', type: '', size: '', comfort: '', sku: '', ean: '', description: '', features: '', materials: '', density: '', width: '', length: '', height: '', weight: '', color: '', warranty: '', price: '', old: '', stock: 0, minimum: 1, installments: 10, interestFree: true, featured: false, offerStart: '', offerEnd: '', carouselPosition: null, draftCarouselPosition: null, images: [], history: [], status: 'draft', updatedAt: null };
+}
+
+function groupOptions(){
+ const brandId=brands.find(b=>b.name===current?.brand)?.id;
+ return '<option value="">Sem família</option>'+groups.filter(g=>!g.brand_id||String(g.brand_id)===String(brandId)||g.id===current?.productGroupId).map(g=>'<option value="'+esc(g.id)+'" '+(g.id===current?.productGroupId?'selected':'')+'>'+esc(g.name)+'</option>').join('');
+}
+function openDuplicate(id){
+ const source=products.find(p=>p.id===id&&!p.deletedAt);if(!source)return;
+ showDialog(dialogHead('Duplicar anúncio',source.name)+'<form id="duplicateform" data-id="'+esc(id)+'" class="form"><p>Será criado um rascunho com estoque zero, sem SKU, EAN, promoção ou publicação. As fotos privadas serão copiadas para o novo anúncio.</p><label class="check"><input type="checkbox" name="keepFamily" checked> Manter a família do produto</label><label class="check"><input type="checkbox" name="copyPrice" checked> Copiar o preço como referência</label><p>A cópia utiliza a última versão salva do anúncio.</p>'+errorBox('duplicateerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Criar rascunho duplicado</button></div></form>');
+}
+async function duplicateCurrent(form){
+ const source=products.find(p=>p.id===form.dataset.id);if(!source)return;
+ rememberEditorDraft();
+ await operation(async active=>{const copy=await backend.duplicateProduct(source,{keepFamily:form.elements.keepFamily.checked,copyPrice:form.elements.copyPrice.checked});if(!active())return;updateCache(copy);dialog.close();current=null;history.replaceState(null,'','#/editar/'+encodeURIComponent(copy.id));render();notify('Rascunho duplicado. Confira os dados antes de publicar.');},'#duplicateerror');
 }
 
 function safeImg(ref) {
@@ -237,7 +255,7 @@ function statCards(){
 function productCard(p){
  const id=esc(p.id),href='#/editar/'+encodeURIComponent(p.id),state=listingSection(p);
  const actions=listingActions(state).map(action=>'<button type="button" class="btn out small" data-transition="'+action+'" data-target-id="'+id+'">'+actionLabels[action]+'</button>').join('');
- const extra=(!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(canManageProducts()?actions:'');
+ const extra=(!p.deletedAt?'<button type="button" class="btn out small" data-duplicate="'+id+'">Duplicar anúncio</button>':'')+(['announced','zero'].includes(state)?'<button type="button" class="btn out small" data-share-product="'+id+'">Compartilhar produto</button>':'')+(!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(canManageProducts()?actions:'');
  const name=esc(p.name||'Sem título');
  return '<article class="admin-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<div class="admin-price">'+(Number(p.price)>0?money(p.price):'—')+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong></span><small>'+listingLabels[state]+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions'+(p.deletedAt?' single':'')+'">'+(!p.deletedAt?'<a class="btn small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(extra?'<details class="card-more-actions"><summary>Mais ações</summary><div class="card-more-list">'+extra+'</div></details>':'')+'</div></article>';
 }
@@ -270,7 +288,7 @@ function updateList() {
   const visible = list.slice((page - 1) * 12, page * 12);
   selection.setContext(JSON.stringify([route, active, page, query, brand, status]), visible.map(p => p.id));
   const allowed=active==='all'?['pause','draft','delete']:listingActions(active);
-  const bulk=canManageProducts()&&visible.length?'<div class="admin-bulk"><button class="btn out small" type="button" data-toggle-selection>'+ (selecting?'Cancelar seleção':'Selecionar')+'</button>'+(selecting?'<label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span>'+allowed.map(action=>'<button class="btn out small" type="button" data-bulk-transition="'+action+'" disabled>'+actionLabels[action]+'</button>').join(''):'')+'</div>':'';
+  const bulk=canManageProducts()&&visible.length?'<div class="admin-bulk"><button class="btn out small" type="button" data-toggle-selection>'+ (selecting?'Cancelar seleção':'Selecionar')+'</button>'+(selecting?'<label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span>'+allowed.map(action=>'<button class="btn out small" type="button" data-bulk-transition="'+action+'" disabled>'+actionLabels[action]+'</button>').join('')+(['announced','zero'].includes(active)?'<button class="btn out small" type="button" data-selection-collection>Criar catálogo</button>':''):'')+'</div>':'';
   el.innerHTML = bulk + (list.length ? '<div class="admin-grid">' + visible.map(productCard).join('') + '</div>' : '<div class="card empty">Nenhum produto encontrado.</div>') + '<div class="pages"><small>Página ' + page + ' de ' + pages + '</small><div><button class="btn out small" data-page="-1" ' + (page === 1 ? 'disabled' : '') + '>Anterior</button> <button class="btn out small" data-page="1" ' + (page === pages ? 'disabled' : '') + '>Próxima</button></div></div>';
   const statsEl = $('#stats');
   if (statsEl) statsEl.innerHTML = statCards();
@@ -306,17 +324,18 @@ function editor() {
     '<label class="field">Quantidade disponível<input name="stock" type="number" value="'+Number(current.stock||0)+'" min="0" max="1000000" step="1" required></label>'+field('minimum','Estoque mínimo','number')+'<div class="field full" id="stocknote"></div><div class="field full"><button type="button" class="btn out" data-move="'+esc(current.id)+'">Registrar venda ou reposição</button></div><div class="field full" id="history"></div>');
   const photos=section('photos','Fotos do produto','A primeira imagem é a capa.',
     '<p>A primeira imagem é a capa. Organize as demais para o carrossel.</p><div id="photos"></div>'+(canManageProducts()?'<label class="upload">Adicionar arquivos de imagem (até 6)<input type="file" id="upload" accept="image/png,image/jpeg,image/webp" multiple></label><div class="urlrow"><input id="photo-url" type="url" placeholder="https://..." aria-label="URL da imagem"><button class="btn out" type="button" id="add-url">Adicionar URL</button></div>':''),false);
+  const variations=section('variations','Variações','Vincule versões do mesmo modelo a uma família.', '<label class="field full">Família do produto<select name="productGroupId" id="product-group-select">'+groupOptions()+'</select></label><p class="field full">Cada tamanho mantém fotos, preço, estoque e histórico próprios. A vinculação só aparece na loja depois de publicar o anúncio.</p><div class="field full"><button class="btn out small" type="button" data-create-group>Criar família</button></div>');
   const carousel=section('carousel','Destaque no carrossel','Posição e prévia no carrossel principal.',
     '<div id="carousel-editor-panel">'+carouselHighlightMarkup()+'</div>',false);
   const actions=canManageProducts()?'<div class="editor-actionbar"><span id="editor-save-state" role="status"></span><div class="editor-actions"><button class="btn out" type="button" data-save>Salvar rascunho</button><button class="btn" type="button" data-publish>Revisar e publicar</button></div></div>':'';
-  return '<div class="head editor-heading"><div><a href="#/anuncios">← Anúncios</a><h1>'+(canManageProducts()?saved?'Editar anúncio':'Novo anúncio':'Consultar anúncio')+'</h1><p>Abra as seções que deseja editar. Salve o rascunho ou revise para publicar.</p></div></div>'+actions+errorBox('editorerror')+'<div class="editor"><form id="editorform" class="form" novalidate><nav class="editor-jump" aria-label="Seções do anúncio">'+['Informações','Características','Preços','Estoque','Fotos','Carrossel'].map((label,i)=>'<button type="button" data-jump="'+i+'">'+label+'</button>').join('')+'</nav>'+info+characteristics+prices+stock+photos+carousel+'</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div><button class="btn out editor-full-preview" type="button" data-editor-preview>Abrir prévia completa</button></div><div class="card"><h3>Publicação</h3><p>Alterações salvas como rascunho não substituem a versão publicada. Use “Revisar e publicar” para conferir a página completa e atualizar a loja.</p></div>'+(canManageProducts()&&saved?'<div class="card"><button type="button" class="btn out admin-delete-button" data-delete-id="'+esc(current.id)+'">Excluir anúncio</button></div>':'')+'</div></div>';
+  return '<div class="head editor-heading"><div><a href="#/anuncios">← Anúncios</a><h1>'+(canManageProducts()?saved?'Editar anúncio':'Novo anúncio':'Consultar anúncio')+'</h1><p>Abra as seções que deseja editar. Salve o rascunho ou revise para publicar.</p></div></div>'+actions+errorBox('editorerror')+'<div class="editor"><form id="editorform" class="form" novalidate><nav class="editor-jump" aria-label="Seções do anúncio">'+['Informações','Características','Preços','Estoque','Fotos','Variações','Carrossel'].map((label,i)=>'<button type="button" data-jump="'+i+'">'+label+'</button>').join('')+'</nav>'+info+characteristics+prices+stock+photos+variations+carousel+'</form><div class="sidepreview"><div class="card"><h2>Prévia do anúncio</h2><div id="livepreview"></div><button class="btn out editor-full-preview" type="button" data-editor-preview>Abrir prévia completa</button></div><div class="card"><h3>Publicação</h3><p>Alterações salvas como rascunho não substituem a versão publicada. Use “Revisar e publicar” para conferir a página completa e atualizar a loja.</p></div>'+(canManageProducts()&&saved?'<div class="card"><button type="button" class="btn out" data-duplicate="'+esc(current.id)+'">Duplicar anúncio</button>'+(['announced','zero'].includes(listingSection(current))?'<button class="btn out" type="button" data-share-product="'+esc(current.id)+'">Compartilhar produto</button>':'')+'<button type="button" class="btn out admin-delete-button" data-delete-id="'+esc(current.id)+'">Excluir anúncio</button></div>':'')+'</div></div>';
 }
 
 function previewMarkup(p, index = 0) {
   const images = p.images || [];
   const available = Number(p.stock) > 0;
   const old=(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())?Number(p.old):0;
-  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + (p.price === '' || p.price == null ? 'Preço a definir' : money(p.price)) + '</div><small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small><button class="btn" disabled>Adicionar ao carrinho</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Compra indisponível</button>') + '</div>';
+  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + (p.price === '' || p.price == null ? 'Preço a definir' : money(p.price)) + '</div><small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small><button class="btn" disabled>Adicionar à seleção</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Produto indisponível</button>') + '</div>';
 }
 
 function syncForm() {
@@ -324,6 +343,7 @@ function syncForm() {
   if (!form || !current || !canManageProducts()) return;
   for (const el of form.elements) {
     if (!el.name || el.name === 'carouselSlot') continue;
+    if(el.name==='productGroupId'){current.productGroupId=el.value||null;continue;}
     if(el.hasAttribute('data-money')){try{current[el.name]=parseMoney(el.value)??'';el.setCustomValidity('');}catch(error){current[el.name]=el.value;el.setCustomValidity(error.message);}continue;}
     current[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? el.value === '' ? '' : Number(el.value) : el.value;
   }
@@ -390,6 +410,13 @@ function refreshCarouselEditor(){
 
 function updatePreview() {
   if (!current) return;
+  const groupSelect=$('#product-group-select');
+  if(groupSelect){
+    const brandId=brands.find(item=>item.name===current.brand)?.id;
+    const family=groups.find(item=>item.id===current.productGroupId);
+    if(current.productGroupId&&(!family||String(family.brand_id)!==String(brandId)))current.productGroupId=null;
+    groupSelect.innerHTML=groupOptions();
+  }
   const preview = $('#livepreview');
   if (preview) preview.innerHTML = previewMarkup(current, Math.min(photoIndex, Math.max(0, current.images.length - 1)));
   const carouselPanel = $('#carousel-editor-panel');
@@ -410,6 +437,7 @@ function updateEditorSummaries(){
     prices:(current.price===''?'Preço a definir':money(current.price))+' · '+(current.installments||10)+'x'+(current.interestFree?' sem juros':''),
     stock:Number(current.stock||0)+' un. disponíveis · Mínimo '+Number(current.minimum||0),
     photos:current.images.length+' de 6 fotos'+(current.images.length?' · Primeira foto como capa':' · Adicione a foto de capa'),
+    variations:groups.find(item=>item.id===current.productGroupId)?.name||'Sem família',
     carousel:current.draftCarouselPosition?'Posição '+(Number(current.draftCarouselPosition)+1)+' (após institucional)':'Não exibido no carrossel'
   };
   document.querySelectorAll('[data-editor-summary]').forEach(el=>el.textContent=summaries[el.dataset.editorSummary]);
@@ -429,7 +457,7 @@ function renderEditor() { editorBaseline=editorDrafts.get(current.id)?.baseline|
 async function renderTeam() {
   const requestEpoch=epoch;
   if(!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem gerenciar a equipe.</p></section>';return;}
-  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999"></label><p>Este número será usado para receber pedidos. Se não informado, o vendedor deverá cadastrá-lo no primeiro acesso.</p><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" maxlength="72" required></label><p>A pessoa poderá trocar a senha pelo menu da conta ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
+  main.innerHTML='<div class="head"><div><h1>Equipe</h1><p>Cadastre vendedores e gerencie o acesso ao painel.</p></div></div><section class="card"><h2>Adicionar vendedor</h2><p>Vendedores podem criar e editar anúncios, gerenciar fotos, excluir produtos e movimentar estoque. Somente admins gerenciam contas.</p><form id="teamcreate" class="form"><label class="field">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999"></label><p>Este número será usado para receber solicitações. Se não informado, o vendedor deverá cadastrá-lo no primeiro acesso.</p><label class="field">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label><p>A pessoa poderá trocar a senha pelo menu da conta ao entrar.</p>'+errorBox('teamerror')+'<button class="btn" type="submit">Criar conta de vendedor</button></form></section><section class="card" style="margin-top:20px"><h2>Contas da equipe</h2><div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>';
   if(location.hash==='#/equipe/novo'){main.querySelector('.head h1').textContent='Criar conta de vendedor';main.querySelectorAll('section.card')[1].hidden=true;}else{main.querySelectorAll('section.card')[0].hidden=true;main.querySelector('.head').insertAdjacentHTML('beforeend','<a class="btn" href="#/equipe/novo">Adicionar vendedor</a>');}
   try{
     const members=await backend.loadTeam();
@@ -456,7 +484,7 @@ async function createTeamAccount(form) {
 function openTeamAccess(id) {
   if(!isAdmin())return;
   const member=teamMembers.find(p=>p.user_id===id);if(!member)return;
-  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Vendedores ativos com WhatsApp cadastrado ficam disponíveis na loja para receber pedidos. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div>'+(id!==identity.id?'<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Excluir conta de vendedor</button></div>':'')+'</form>');
+  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Vendedores ativos com WhatsApp cadastrado ficam disponíveis na loja para receber solicitações. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div>'+(id!==identity.id?'<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Desativar conta</button></div>':'')+'</form>');
 }
 async function saveTeamAccess(form) {
   if(!isAdmin()||!form.reportValidity())return;
@@ -545,6 +573,7 @@ function render() {
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
   if(route==='equipe'){ current=null;$('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
+  if(commercial?.handles(route)){current=null;$('#crumb').textContent=({'marcas':'Marcas','categorias':'Categorias','familias':'Famílias de produtos','colecoes':'Catálogos personalizados','entregas':'Entregas e fretes','estatisticas':'Estatísticas','configuracoes':'Configurações da loja'})[route];document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#/'+route));void commercial.render(route);stopRestore=restoreNavigationPosition(remembered);return;}
   if(route==='marcas'){ current=null;$('#crumb').textContent='Marcas';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#/marcas'));main.innerHTML=brandsPage();stopRestore=restoreNavigationPosition(remembered);return; }
   if(route==='categorias'){ current=null;$('#crumb').textContent='Categorias';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#/categorias'));main.innerHTML=categoriesPage();stopRestore=restoreNavigationPosition(remembered);return; }
   current = route === 'novo' && canManageProducts() ? editorDrafts.get(newEditorId)?.product||blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
@@ -744,11 +773,11 @@ async function confirmDelete() {
   }, '#deleteerror');
 }
 
-function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><p>Mantenha seu WhatsApp comercial com DDD atualizado. Vendedores ativos com número cadastrado ficam disponíveis na loja para receber pedidos dos clientes.</p><form id="profileform" class="form"><label class="field">Nome completo<div class="field-with-action"><input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" readonly required><button type="button" class="btn out small" data-unlock-profile="fullName">Editar</button></div></label><label class="field">WhatsApp comercial com DDD<div class="field-with-action"><input name="phone" type="tel" autocomplete="tel" maxlength="30" value="'+esc(formatPhoneInput(identity.phone))+'" readonly required><button type="button" class="btn out small" data-unlock-profile="phone">Editar</button></div></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
-function passwordPage(){return '<div class="head"><h1>Trocar senha</h1></div><section class="card"><form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" maxlength="72" required></label>'+errorBox('passworderror')+'<button class="btn" type="submit">Salvar nova senha</button></form></section>';}
+function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><p>Mantenha seu WhatsApp comercial com DDD atualizado. Vendedores ativos com número cadastrado ficam disponíveis na loja para receber solicitações dos clientes.</p><form id="profileform" class="form"><label class="field">Nome completo<div class="field-with-action"><input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" readonly required><button type="button" class="btn out small" data-unlock-profile="fullName">Editar</button></div></label><label class="field">WhatsApp comercial com DDD<div class="field-with-action"><input name="phone" type="tel" autocomplete="tel" maxlength="30" value="'+esc(formatPhoneInput(identity.phone))+'" readonly required><button type="button" class="btn out small" data-unlock-profile="phone">Editar</button></div></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
+function passwordPage(){return '<div class="head"><h1>Trocar senha</h1></div><section class="card"><form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="8" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" maxlength="72" required></label>'+errorBox('passworderror')+'<button class="btn" type="submit">Salvar nova senha</button></form></section>';}
 async function saveProfile(form){if(!form.reportValidity())return;clearError('#profileerror');await operation(async isActive=>{const updated=await backend.updateProfile({fullName:form.elements.fullName.value,phone:form.elements.phone.value});if(!isActive())return;identity=updated;updateShell();notify('Perfil atualizado.');},'#profileerror');}
 function openPassword() {
-  showDialog(dialogHead('Trocar senha') + '<form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" required></label>' + errorBox('passworderror') + '<button type="submit" class="btn">Salvar nova senha</button></form>');
+  showDialog(dialogHead('Trocar senha') + '<form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="8" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" maxlength="72" required></label>' + errorBox('passworderror') + '<button type="submit" class="btn">Salvar nova senha</button></form>');
 }
 
 async function changePassword(form) {
@@ -878,9 +907,10 @@ function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; p
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
+  if(form.id==='duplicateform'){void duplicateCurrent(form);return;}
   if(form.id==='transitionform'){void confirmTransition();return;}
   if (form.id === 'publishform') { void publishCurrent(); return; }
   if (form.id === 'profileform') { void saveProfile(form); return; }
@@ -950,11 +980,11 @@ document.addEventListener('click', event => {
   if(deleteStaffBtn&&isAdmin()){
     const staffId=deleteStaffBtn.dataset.deleteStaff;
     const member=teamMembers.find(m=>m.user_id===staffId);
-    if(!window.confirm('Excluir permanentemente a conta de "'+(member?.full_name||member?.email||'vendedor')+'"?'))return;
+    if(!window.confirm('Desativar a conta de "'+(member?.full_name||member?.email||'vendedor')+'"? O histórico será preservado e a conta poderá ser reativada.'))return;
     void operation(async isActive=>{
       await backend.deleteStaff(staffId);
       if(!isActive())return;
-      dialog.close();notify('Conta de vendedor excluída.');await renderTeam();
+      dialog.close();notify('Conta desativada. Histórico preservado.');await renderTeam();
     },'#teamaccesserror');
     return;
   }
@@ -1007,6 +1037,10 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-close')) { dialog.close(); pendingDelete = []; return; }
   if (button.hasAttribute('data-retry-load')) { void authenticateAndLoad(); return; }
   if (!identity) return;
+  if(button.dataset.duplicate){openDuplicate(button.dataset.duplicate);return;}
+  if(button.dataset.shareProduct){void commercial.openShare(button.dataset.shareProduct);return;}
+  if(button.hasAttribute('data-create-group')){syncForm();rememberEditorDraft();commercial.openGroup(null,true);return;}
+  if(button.hasAttribute('data-selection-collection')){const ids=selection.snapshot().ids;if(!ids.length){notify('Selecione ao menos um produto publicado.');return;}if(ids.length>30){notify('Selecione até 30 produtos.');return;}void commercial.createFromSelection(ids);return;}
   if (button.hasAttribute('data-signout')) { void signOut(); return; }
   if (button.hasAttribute('data-password')) { openPassword(); return; }
   if (button.hasAttribute('data-team-retry')) { void renderTeam(); return; }
@@ -1106,6 +1140,7 @@ updateShell();
 try {
   backend = createAdminBackend(window.ARMIN_ADMIN_CONFIG);
   audit=createAuditController({backend,getIdentity:()=>identity,main});
+  commercial=createCommercialController({backend,getIdentity:()=>identity,getBusy:()=>mutationBusy,getProducts:()=>products,getBrands:()=>brands,getCategories:()=>categories,getGroups:()=>groups,getCurrentBrandId:()=>brands.find(item=>item.name===current?.brand)?.id??null,main,dialog,showDialog,dialogHead,operation,notify,reload:loadData,onGroupSaved:id=>{if(current){current.productGroupId=id;editorDrafts.remember(current,editorBaseline);renderEditor();updatePreview();}},onCollectionsRoute:()=>{route='colecoes';current=null;visibleHash='#/colecoes';history.replaceState(null,'',visibleHash);$('#crumb').textContent='Catálogos personalizados';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===visibleHash));}});
   backend.subscribe(event => {
     if (event === 'SIGNED_OUT') clearSession('Sua sessão terminou. Entre novamente.');
     else if (['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) refreshIdentity();
@@ -1120,7 +1155,7 @@ function updatePublishState(){const button=$('[data-publish]');if(!button||!curr
 function publicationDiffSummary(model){
   const snap=model.publicationSnapshot;
   if(!snap?.product)return '<div class="publication-diff"><strong>Primeira publicação</strong><p>Este anúncio ainda não está ativo na loja.</p></div>';
-  const labels={name:'Nome',brand_id:'Marca',category:'Categoria',technology:'Tecnologia',size:'Tamanho',comfort:'Conforto',price:'Preço',old_price:'Preço anterior',stock:'Estoque',installments:'Parcelas',interest_free:'Sem juros',description:'Descrição',features:'Diferenciais',materials:'Materiais',density:'Densidade',width_cm:'Largura',length_cm:'Comprimento',height_cm:'Altura',weight_per_person_kg:'Suporte',color:'Cor',warranty:'Garantia',offer_start:'Início da oferta',offer_end:'Fim da oferta'};
+  const labels={name:'Nome',brand_id:'Marca',product_group_id:'Família',category:'Categoria',technology:'Tecnologia',size:'Tamanho',comfort:'Conforto',price:'Preço',old_price:'Preço anterior',stock:'Estoque',installments:'Parcelas',interest_free:'Sem juros',description:'Descrição',features:'Diferenciais',materials:'Materiais',density:'Densidade',width_cm:'Largura',length_cm:'Comprimento',height_cm:'Altura',weight_per_person_kg:'Suporte',color:'Cor',warranty:'Garantia',offer_start:'Início da oferta',offer_end:'Fim da oferta'};
   const fmt=(k,v)=>v==null||v===''?'—':k==='brand_id'?(brands.find(b=>String(b.id)===String(v))?.name||v):['price','old_price'].includes(k)?money(v):typeof v==='boolean'?(v?'Sim':'Não'):String(v);
   const payload=toProductPayload(model,brands).p_product;
   const rows=[];
