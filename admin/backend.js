@@ -207,7 +207,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       return run(async () => {
         const identity = await requireIdentity();
         const generation = authGeneration;
-        if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || newPassword.length < 12 || newPassword.length > 72) throw failure('VALIDATION');
+        if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' || newPassword.length < 1 || newPassword.length > 72) throw failure('VALIDATION');
         const auth = await client.auth.signInWithPassword({ email: identity.email, password: currentPassword });
         assertCurrent(generation);
         if (auth.error) throw auth.error;
