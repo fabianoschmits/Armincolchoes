@@ -1,4 +1,5 @@
 import {normalizePhone,createWhatsAppOrder} from './whatsapp-order.mjs';
+import {deliveryCoverageHelpers} from './delivery-coverage.mjs';
 export function renderOrderItem(id,n,editable=false){
  const p=products.find(item=>item.id===id);
  if(!p)return editable?'':'<div class="summary-row"><span>'+n+' × Produto indisponível</span></div>';
@@ -75,6 +76,7 @@ function checkout(){
   +'<label class="field">Seu nome<input type="text" required autocomplete="name" maxlength="100" placeholder="Como podemos chamar você?" name="name"></label>'
   +'<label class="field">Vendedor<select name="seller" id="order-seller" required disabled><option value="">Carregando vendedores…</option></select></label><p id="seller-status" role="status"></p>'
   +'<label class="field">Recebimento<select name="delivery" id="delivery"><option value="pickup">Retirar na loja</option><option value="ship">Entrega a combinar</option></select></label>'
+  +'<details id="delivery-coverage" class="checkout-options" hidden><summary>Consultar cidades e fretes sugeridos</summary>'+deliveryCoverageMarkup()+'</details>'
   +'<details id="address" class="checkout-options" hidden><summary>Cidade e endereço (opcional)</summary><p>Preencha agora ou combine os detalhes pelo WhatsApp.</p>'
   +'<label class="field">Cidade<input type="text" name="city" autocomplete="address-level2" maxlength="100"></label><label class="field">Endereço<input type="text" name="address" autocomplete="street-address" maxlength="200"></label></details>'
   +'<label class="field">Forma de pagamento<select name="payment" id="order-payment"><option value="pix">Pix</option><option value="card">Cartão</option><option value="cash">Dinheiro</option></select></label>'
@@ -118,7 +120,7 @@ export async function prepareWhatsAppOrder(form){
  }catch(error){if(form.isConnected&&form.arminOrderRequest===request)result.textContent=error.message;}
  finally{if(form.isConnected&&form.arminOrderRequest===request)button.disabled=false;}
 }
-function help(){return '<div class="wrap info"><h1>Como podemos ajudar?</h1>'+[['Pedidos','Escolha os produtos no carrinho, informe seu nome, escolha o vendedor e a forma de pagamento para enviar o pedido pelo WhatsApp.'],['Entrega','Informe cidade e endereço se desejar, ou combine a entrega, frete e prazo diretamente com o vendedor pelo WhatsApp.'],['Retirada na loja','Combine com o vendedor o pagamento e a retirada na loja.'],['Garantia e trocas','Consulte as condições do produto e confirme a política comercial com a loja.'],['Pagamento','Escolha Pix, dinheiro ou cartão em até 12 vezes. Em mais de 6 vezes pode haver acréscimo. O valor final será confirmado pelo vendedor.'],['Privacidade','Nome e informações de entrega entram na mensagem que você escolhe enviar pelo WhatsApp. Não solicitamos dados de cartão.']].map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+'</div>';}
+function help(){return '<div class="wrap info"><h1>Como podemos ajudar?</h1><section class="delivery-coverage-help" aria-labelledby="delivery-title"><h2 id="delivery-title">Entrega e fretes sugeridos</h2>'+deliveryCoverageMarkup()+'</section>'+[['Pedidos','Escolha os produtos no carrinho, informe seu nome, escolha o vendedor e a forma de pagamento para enviar o pedido pelo WhatsApp.'],['Retirada na loja','Combine com o vendedor o pagamento e a retirada na loja.'],['Garantia e trocas','Consulte as condições do produto e confirme a política comercial com a loja.'],['Pagamento','Escolha Pix, dinheiro ou cartão em até 12 vezes. Em mais de 6 vezes pode haver acréscimo. O valor final será confirmado pelo vendedor.'],['Privacidade','Nome e informações de entrega entram na mensagem que você escolhe enviar pelo WhatsApp. Não solicitamos dados de cartão.']].map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+'</div>';}
 function orderpage(){return '<div class="wrap info"><h1>Pedidos pelo WhatsApp</h1><p>Seus pedidos são combinados diretamente com o vendedor pelo WhatsApp. Consulte a conversa para confirmar o atendimento e os detalhes do pedido.</p><a class="btn" href="#/carrinho">Ver carrinho</a></div>';}
 
 export function whatsappCheckoutSource(source){
@@ -139,7 +141,7 @@ export function whatsappCheckoutSource(source){
  source=source.replaceAll('Finalizar compra','Enviar pedido ao vendedor').replaceAll('Comprar agora','Fazer pedido');
  return source;
 }
-export const whatsappHelpers='let checkoutMemory={};\n'+[normalizePhone,createWhatsAppOrder,renderOrderItem,rememberCheckoutForm,restoreCheckoutForm,syncCheckoutCart,readSellerDirectory,loadSellerOptions,prepareWhatsAppOrder].map(fn=>fn.toString()).join('\n')+`
+export const whatsappHelpers=deliveryCoverageHelpers+'\nlet checkoutMemory={};\n'+[normalizePhone,createWhatsAppOrder,renderOrderItem,rememberCheckoutForm,restoreCheckoutForm,syncCheckoutCart,readSellerDirectory,loadSellerOptions,prepareWhatsAppOrder].map(fn=>fn.toString()).join('\n')+`
 document.addEventListener('click',event=>{if(event.target.closest('[data-retry-sellers]'))void loadSellerOptions();});
 document.addEventListener('invalid',event=>{const section=event.target.closest('#checkout details');if(section)section.open=true;},true);
 if(typeof window!=='undefined')window.addEventListener('storage',event=>{if(event.key==='armin-cart')queueMicrotask(syncCheckoutCart);});

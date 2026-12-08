@@ -18,6 +18,7 @@ O catálogo inicial reúne **64 produtos de sete marcas**. A equipe pode editar 
 - Carrinho e preparação de pedidos para envio ao vendedor pelo WhatsApp.
 - Escolha de Pix, dinheiro ou cartão de 1 a 12 vezes, com aviso de possível acréscimo acima de 6 vezes.
 - Endereço de entrega opcional, com frete e prazo combinados com o vendedor.
+- Cobertura de entrega em 13 cidades, com fretes sugeridos para área urbana e interior. A tabela aparece na ajuda e pode ser expandida no pedido; os valores estão sujeitos a alterações e não são somados automaticamente ao subtotal.
 - Conteúdo sobre conforto, conservação e boas práticas.
 - Layout adaptado ao desktop e ao celular, preservando logotipo, cores, tipografia e animações da marca.
 - Retorno aos produtos e páginas com pesquisa, filtros e posição de rolagem preservados na sessão do navegador.

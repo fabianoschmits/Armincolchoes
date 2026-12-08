@@ -3,6 +3,7 @@ function cartSummary(){return '<div class="summary-row total"><span>Subtotal dos
 export function updateDeliveryTotal(){
  const result=$('#checkouttotal');if(!result)return;
  const delivery=$('#delivery')?.value==='ship';
+ const coverage=$('#delivery-coverage');if(coverage){coverage.hidden=!delivery;if(!delivery)coverage.open=false;}
  result.innerHTML='<div class="summary-row"><span>Entrega</span><span>'+(delivery?'A combinar':'Retirada na loja')+'</span></div><div class="summary-row total"><span>Subtotal dos produtos</span><span>'+brl(subtotal())+'</span></div>';
 }
 export function optionalDeliverySource(source){

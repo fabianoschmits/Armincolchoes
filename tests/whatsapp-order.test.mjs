@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {normalizePhone,createWhatsAppOrder,formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 import vm from 'node:vm';
 import {prepareWhatsAppOrder,renderOrderItem,whatsappHelpers} from '../scripts/whatsapp-checkout.mjs';
+import {deliveryCoverageHelpers} from '../scripts/delivery-coverage.mjs';
 import {buildStorefront} from '../scripts/storefront.mjs';
 
 test('commercial phones accept Brazilian formatting and reject incomplete or unsafe destinations',()=>{
@@ -85,7 +86,7 @@ test('checkout shows updated copy, no CEP, no review step and full product detai
  const ctx=vm.createContext({subtotal:()=>3198,cart:{wellness:2},products:[fullProduct],sizes:{Casal:'138 × 188'},esc:x=>x,brl:v=>'R$ '+v.toFixed(2),icon:()=>'',img:(src,alt)=>'<img src="'+src+'" alt="'+alt+'">',cartSummary:()=>'<div>Resumo</div>'});
  const cartStart=generated.indexOf('function cartpage('),cartEnd=generated.indexOf('\nfunction checkout(',cartStart);
  const checkStart=generated.indexOf('function checkout('),checkEnd=generated.indexOf('\nfunction guideCriteria(',checkStart);
- vm.runInContext(renderOrderItem.toString().replace(/^export /,'')+'\n'+generated.slice(cartStart,cartEnd)+'\n'+generated.slice(checkStart,checkEnd),ctx);
+ vm.runInContext(deliveryCoverageHelpers+'\n'+renderOrderItem.toString().replace(/^export /,'')+'\n'+generated.slice(cartStart,cartEnd)+'\n'+generated.slice(checkStart,checkEnd),ctx);
  const cartHtml=vm.runInContext('cartpage()',ctx);
  const checkoutHtml=vm.runInContext('checkout()',ctx);
  assert.ok(checkoutHtml.includes('<p>Escolha o vendedor e a forma de pagamento.</p>'));
