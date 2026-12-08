@@ -112,7 +112,7 @@ export async function prepareWhatsAppOrder(form){
   if(snapshot()!==initial)throw new Error('Seu pedido mudou. Confira os dados e tente enviar novamente.');
   const seller=rows.find(row=>row.id===data.get('seller'));
   if(!seller)throw new Error('Este vendedor está indisponível. Escolha outro vendedor.');
-  const url=createWhatsAppOrder({phone:seller.phone,name:data.get('name'),items:items.map(([id,quantity])=>({product:latest.find(p=>p.id===id),quantity})),payment:data.get('payment'),installments:Number(data.get('installments')),delivery:data.get('delivery'),city:data.get('city'),address:data.get('address')});
+  const url=createWhatsAppOrder({phone:seller.phone,sellerName:seller.name,name:data.get('name'),items:items.map(([id,quantity])=>({product:latest.find(p=>p.id===id),quantity})),payment:data.get('payment'),installments:Number(data.get('installments')),delivery:data.get('delivery'),city:data.get('city'),address:data.get('address')});
   result.innerHTML='<p tabindex="-1">Abrindo o WhatsApp de <strong>'+esc(seller.name)+'</strong>…</p><a class="btn out small" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>';
   if(typeof location!=='undefined'&&typeof location.assign==='function')location.assign(url);
  }catch(error){if(form.isConnected&&form.arminOrderRequest===request)result.textContent=error.message;}

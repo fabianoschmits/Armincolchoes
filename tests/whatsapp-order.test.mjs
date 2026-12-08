@@ -13,7 +13,7 @@ test('commercial phones accept Brazilian formatting and reject incomplete or uns
  for(const phone of ['', '123', '00000000000','https://evil.test/51999991234','+1 222 333 4444'])assert.throws(()=>normalizePhone(phone));
 });
 const item={id:'wellness',name:'Wellness & Pocket',brand:'Castor',size:'Casal',width:138,length:188,price:1599,available:true};
-const input={phone:'51999991234',name:'Maria',items:[{product:item,quantity:2}],payment:'card',installments:12,delivery:'ship',cep:'95800-000',city:'Venâncio Aires',address:'Rua A, 20'};
+const input={phone:'51999991234',name:'Maria',sellerName:'Fabiano Schmits',items:[{product:item,quantity:2}],payment:'card',installments:12,delivery:'ship',cep:'95800-000',city:'Venâncio Aires',address:'Rua A, 20'};
 test('phone input masks progressive typing and stored international numbers without losing digits',()=>{
  for(const [value,want] of [['',''],['5','(5'],['51','(51)'],['519','(51) 9'],['51999611488','(51) 99961-1488'],['5551999611488','(51) 99961-1488'],['5137411802','(51) 3741-1802']])assert.equal(formatPhoneInput(value),want);
 });
@@ -21,7 +21,7 @@ test('WhatsApp message includes products, quantities, delivery and requested ins
  const url=new URL(createWhatsAppOrder(input));
  assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/5551999991234');
  const text=url.searchParams.get('text');
- for(const value of ['Maria','2 × Wellness & Pocket','Castor','138 × 188','R$ 1.599,00','R$ 3.198,00','12x','acréscimo','95800-000','Rua A, 20'])assert.ok(text.includes(value),value);
+ for(const value of ['Olá! Fabiano Schmits\nSou Maria.','2 × Wellness & Pocket','Castor','138 × 188','R$ 1.599,00','R$ 3.198,00','12x','acréscimo','95800-000','Rua A, 20'])assert.ok(text.includes(value),value);
  assert.doesNotMatch(text,/sem juros|R\$.*266/);
 });
 test('six installments and Pix do not carry an invented surcharge; malformed order inputs cannot open WhatsApp',()=>{

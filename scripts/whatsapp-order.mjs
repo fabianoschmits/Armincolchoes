@@ -10,7 +10,7 @@ export function formatPhoneInput(value){
  const area='('+digits.slice(0,2)+')',local=digits.slice(2),split=local.length>8?5:4;
  return area+(local?' '+local.slice(0,split)+(local.length>split?'-'+local.slice(split):''):'');
 }
-export function createWhatsAppOrder({phone,name,items,payment,installments=1,delivery,cep='',city='',address=''}){
+export function createWhatsAppOrder({phone,name,sellerName='',items,payment,installments=1,delivery,cep='',city='',address=''}){
  const destination=normalizePhone(phone);
  if(!['pix','card','cash'].includes(payment)||!['pickup','ship'].includes(delivery)||!Number.isInteger(Number(installments))||Number(installments)<1||Number(installments)>12||!Array.isArray(items)||!items.length||items.length>100)throw new Error('Revise os dados do pedido.');
  const plain=value=>String(value||'').replace(/&(amp|lt|gt|quot|#39);/g,(_,entity)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[entity])).replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,300);
@@ -21,7 +21,8 @@ export function createWhatsAppOrder({phone,name,items,payment,installments=1,del
   return n+' × '+plain(p.name)+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+money(p.price)+' cada · '+money(p.price*n);
  });
  const count=Number(installments);
- const text=['Olá! '+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de fazer este pedido:',...lines,'Subtotal dos produtos: '+money(total),
+ const greeting=(plain(sellerName)?'Olá! '+plain(sellerName)+'\n':'Olá! ')+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de fazer este pedido:';
+ const text=[greeting,...lines,'Subtotal dos produtos: '+money(total),
   'Pagamento: '+(payment==='card'?'Cartão em '+count+'x':payment==='pix'?'Pix':'Dinheiro'),
   ...(payment==='card'&&count>6?['Acima de 6x pode haver acréscimo. Confirmar valor e parcelas com o vendedor.']:[]),
   delivery==='pickup'?'Recebimento: retirada na loja.':'Recebimento: entrega a combinar.'+(cep?' CEP '+plain(cep)+'.':'')+(city?' '+plain(city)+'.':'')+(address?' '+plain(address):''),
