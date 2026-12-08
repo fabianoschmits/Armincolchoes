@@ -3,6 +3,7 @@ import { parseEnv } from 'node:util';
 import path from 'node:path';
 import { publicAdminConfig } from './admin-config.mjs';
 import { createNavigationMemory, restoreNavigationPosition } from '../admin/navigation.js';
+import {optionalDeliverySource,deliveryHelpers} from './optional-delivery.mjs';
 
 function navigationSource(source){
  const setup=`const createNavigationMemory=${createNavigationMemory.toString()};
@@ -84,7 +85,7 @@ if(previewMode){products.splice(0);const style=document.createElement('style');s
 try{if(!previewMode)products.splice(0,products.length,...await loadCatalog());}
 catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catálogo temporariamente indisponível</h1><p>Tente novamente em instantes.</p><button class="btn" id="catalog-retry">Tentar novamente</button></div></section>';document.querySelector('#catalog-retry').addEventListener('click',()=>location.reload());return;}
 `;
- let body=navigationSource(source).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
+ let body=navigationSource(optionalDeliverySource(source)).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
   // A preview loads only one product. It must never synchronize or clean the real customer's cart.
   .replace('function store(k,d){try{','function store(k,d){if(previewMode)return d;try{')
   .replace('function save(k,v){try{','function save(k,v){if(previewMode)return;try{')
@@ -102,6 +103,7 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
  const productHelpers=`function paymentPlan(p,showInterest=true){return (p.installments||10)+'x de '+brl(p.price/(p.installments||10))+(!showInterest||p.interestFree===false?'':' sem juros')}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
  return `(async()=>{
 ${productHelpers}
+${deliveryHelpers}
 ${body}
 let catalogRefreshing=false;
 window.addEventListener('focus',async()=>{if(previewMode||catalogRefreshing)return;catalogRefreshing=true;try{const rows=await loadCatalog();rememberNavigation();products.splice(0,products.length,...rows);cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});
