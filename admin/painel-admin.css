@@ -125,4 +125,7 @@ dialog:has(#publication-preview){width:min(1120px,96vw);max-width:96vw;max-heigh
 .publication-diff strong{display:block;font-size:13px;color:var(--navy);margin-bottom:6px}
 .publication-diff p{font-size:12px;margin:0}
 .publication-diff .diff-new{font-weight:600;color:var(--navy)}
+.field-with-action{display:flex;align-items:center;gap:8px}
+.field-with-action input{flex:1;min-width:0}
+.field-with-action .btn{flex-shrink:0;min-height:43px}
 @media(max-width:800px){.card-more-actions>summary{min-height:40px;padding:8px 10px}.card-more-list .btn{min-height:40px}}
