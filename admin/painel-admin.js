@@ -32,6 +32,7 @@ let editorBaseline='',pendingPublication=null,sessionSync=false;
 let identity = null;
 let products = [];
 let brands = [];
+let categories = [];
 let current = null;
 let route = 'inicio';
 let page = 1;
@@ -78,6 +79,7 @@ const canManageProducts = () => ['admin','seller'].includes(identity?.role);
 const activeProducts = () => products.filter(p => !p.deletedAt&&!p.catalogRemovedAt);
 const find = id => { const p = activeProducts().find(item => item.id === id); return p ? clone(p) : null; };
 const brandNames = () => brands.map(b => b.name);
+const categoryNames = () => categories.length ? categories.map(c => c.name) : ['Colchões', 'Camas box', 'Bases', 'Acessórios'];
 
 function notify(message) {
   const toast = $('#toast');
@@ -112,7 +114,7 @@ function updateShell() {
   $('#side nav').hidden = !identity;
   const nav=$('#side nav');const oldStock=nav.querySelector('a[href="#/estoque"]');if(oldStock){oldStock.href='#/sem-estoque';oldStock.textContent='Sem estoque';}
   const ads=nav.querySelector('a[href="#/anuncios"]');if(ads)ads.textContent='Anunciados';
-  for(const [hash,title] of [['pausados','Pausados'],['excluidos','Excluídos']]){if(!nav.querySelector('a[href="#/'+hash+'"]')){const a=document.createElement('a');a.href='#/'+hash;a.textContent=title;nav.insertBefore(a,$('#team-link'));}}
+  for(const [hash,title] of [['pausados','Pausados'],['excluidos','Excluídos'],['marcas','Marcas'],['categorias','Categorias']]){if(!nav.querySelector('a[href="#/'+hash+'"]')){const a=document.createElement('a');a.href='#/'+hash;a.textContent=title;nav.insertBefore(a,$('#team-link'));}}
 
   let teamLink=$('#team-link');
   if(!teamLink){teamLink=document.createElement('a');teamLink.id='team-link';teamLink.href='#/equipe';teamLink.textContent='Equipe';$('#side nav').append(teamLink);}
@@ -179,6 +181,7 @@ async function loadData() {
   if (requestEpoch !== epoch || !identity) return false;
   products = data.products;
   brands = data.brands;
+  categories = data.categories || [];
   dataReady = true;
   loadError = null;
   return true;
@@ -291,7 +294,10 @@ function editor() {
   const saved = Boolean(current.updatedAt);
   const disabled = canManageProducts() ? '' : ' disabled';
   const info=section('info','Informações do anúncio','Identificação e categorias.',
-    field('name','Nome do produto','text',[],true)+field('brand','Marca','select',brandNames())+field('cat','Categoria','select',['Colchões','Camas box','Bases','Acessórios'])+field('sku','Código interno / SKU')+field('ean','Código de barras / EAN')+field('description','Descrição comercial','textarea',[],true));
+    field('name','Nome do produto','text',[],true)+
+    '<div class="field">'+field('brand','Marca','select',brandNames()).replace(/^<label class="field ">|<\/label>$/g,'')+(canManageProducts()?'<button type="button" class="btn out small" data-open-brand-modal style="margin-top:6px">+ Cadastrar marca</button>':'')+'</div>'+
+    '<div class="field">'+field('cat','Categoria','select',categoryNames()).replace(/^<label class="field ">|<\/label>$/g,'')+(canManageProducts()?'<button type="button" class="btn out small" data-open-category-modal style="margin-top:6px">+ Cadastrar categoria</button>':'')+'</div>'+
+    field('sku','Código interno / SKU')+field('ean','Código de barras / EAN')+field('description','Descrição comercial','textarea',[],true));
   const characteristics=section('characteristics','Características','Tamanho, tecnologia e materiais.',
     field('size','Tamanho','select',Object.keys(sizes))+field('type','Tecnologia','select',['Espuma','Molas ensacadas','Molas','Híbrido','Látex'])+field('comfort','Conforto','select',['Macio','Intermediário','Firme'])+field('density','Densidade')+field('width','Largura (cm)','number')+field('length','Comprimento (cm)','number')+field('height','Altura (cm)','number')+field('weight','Peso suportado por pessoa (kg)','number')+field('color','Cor / acabamento')+field('warranty','Garantia')+field('materials','Materiais','textarea',[],true)+field('features','Diferenciais','textarea',[],true));
   const prices=section('prices','Preços e ofertas','Preço, parcelamento e período de oferta.',
@@ -460,6 +466,68 @@ async function saveTeamAccess(form) {
   },'#teamaccesserror');
 }
 
+function brandCatalogRows() {
+  if (!brands.length) return '<p>Nenhuma marca cadastrada.</p>';
+  return '<div class="teamlist">' + brands.map(b => '<article class="teamitem"><div><strong>' + esc(b.name) + '</strong><small>' + esc(b.website || 'Sem site informado') + (b.logo_url ? ' · Logo configurada' : '') + '</small></div><div class="teamactions"><button type="button" class="btn out small admin-delete-button" data-delete-brand="' + Number(b.id) + '">Excluir</button></div></article>').join('') + '</div>';
+}
+
+function categoryCatalogRows() {
+  if (!categories.length) return '<p>Nenhuma categoria cadastrada.</p>';
+  return '<div class="teamlist">' + categories.map(c => '<article class="teamitem"><div><strong>' + esc(c.name) + '</strong><small>' + esc(c.description || 'Sem descrição') + '</small></div><div class="teamactions"><button type="button" class="btn out small admin-delete-button" data-delete-category="' + Number(c.id) + '">Excluir</button></div></article>').join('') + '</div>';
+}
+
+function brandsPage() {
+  return '<div class="head"><div><h1>Marcas</h1><p>Cadastre novas marcas de colchões e gerencie as opções disponíveis nos anúncios.</p></div></div>' +
+    '<section class="card"><h2>Cadastrar nova marca</h2><form id="brandcreate" class="form">' +
+    '<label class="field">Nome da marca<input name="name" type="text" minlength="2" maxlength="80" required placeholder="Ex: Ortobom, Castor, Inducol"></label>' +
+    '<label class="field">Site oficial (opcional)<input name="website" type="url" maxlength="200" placeholder="https://..."></label>' +
+    '<label class="field">URL da logo (opcional)<input name="logoUrl" type="url" maxlength="300" placeholder="https://..."></label>' +
+    errorBox('branderror') +
+    '<button class="btn" type="submit">Cadastrar marca</button></form></section>' +
+    '<section class="card" style="margin-top:20px"><h2>Marcas cadastradas</h2><div id="brand-catalog-list">' + brandCatalogRows() + '</div></section>';
+}
+
+function categoriesPage() {
+  return '<div class="head"><div><h1>Categorias</h1><p>Cadastre categorias de produtos como Colchões, Camas box, Bases e Acessórios.</p></div></div>' +
+    '<section class="card"><h2>Cadastrar nova categoria</h2><form id="categorycreate" class="form">' +
+    '<label class="field">Nome da categoria<input name="name" type="text" minlength="2" maxlength="80" required placeholder="Ex: Travesseiros, Protetores"></label>' +
+    '<label class="field">Descrição (opcional)<input name="description" type="text" maxlength="200" placeholder="Breve descrição da categoria"></label>' +
+    errorBox('categoryerror') +
+    '<button class="btn" type="submit">Cadastrar categoria</button></form></section>' +
+    '<section class="card" style="margin-top:20px"><h2>Categorias cadastradas</h2><div id="category-catalog-list">' + categoryCatalogRows() + '</div></section>';
+}
+
+function openBrandCatalogModal() {
+  showDialog(dialogHead('Marcas de colchões', 'Cadastre uma nova marca ou exclua marcas que não precisa mais.') +
+    '<form id="brandcreate" class="form" data-modal-catalog="brand">' +
+    '<label class="field">Nome da marca<input name="name" type="text" minlength="2" maxlength="80" required placeholder="Ex: Ortobom, Castor"></label>' +
+    '<label class="field">Site oficial (opcional)<input name="website" type="url" maxlength="200" placeholder="https://..."></label>' +
+    '<label class="field">URL da logo (opcional)<input name="logoUrl" type="url" maxlength="300" placeholder="https://..."></label>' +
+    errorBox('branderror') +
+    '<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Fechar</button><button class="btn" type="submit">Cadastrar marca</button></div>' +
+    '</form>' +
+    '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><strong style="display:block;margin-bottom:8px">Marcas cadastradas</strong><div id="brand-catalog-list">' + brandCatalogRows() + '</div></div>');
+}
+
+function openCategoryCatalogModal() {
+  showDialog(dialogHead('Categorias de produtos', 'Cadastre uma nova categoria ou exclua categorias que não precisa mais.') +
+    '<form id="categorycreate" class="form" data-modal-catalog="category">' +
+    '<label class="field">Nome da categoria<input name="name" type="text" minlength="2" maxlength="80" required placeholder="Ex: Cama box, Bases, Travesseiros"></label>' +
+    '<label class="field">Descrição (opcional)<input name="description" type="text" maxlength="200" placeholder="Breve descrição"></label>' +
+    errorBox('categoryerror') +
+    '<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Fechar</button><button class="btn" type="submit">Cadastrar categoria</button></div>' +
+    '</form>' +
+    '<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><strong style="display:block;margin-bottom:8px">Categorias cadastradas</strong><div id="category-catalog-list">' + categoryCatalogRows() + '</div></div>');
+}
+
+function syncEditorSelect(name, values, selectedValue) {
+  const select = $('#productform')?.elements.namedItem(name);
+  if (!select) return;
+  const nextVal = selectedValue && values.includes(selectedValue) ? selectedValue : select.value;
+  select.innerHTML = opts(values, nextVal);
+  if (current) current[name] = select.value;
+}
+
 function render() {
   rememberEditorDraft();
   main.removeAttribute('aria-busy');
@@ -475,6 +543,8 @@ function render() {
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
   if(route==='equipe'){ current=null;$('#crumb').textContent='Equipe';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.id==='team-link'));void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
+  if(route==='marcas'){ current=null;$('#crumb').textContent='Marcas';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#/marcas'));main.innerHTML=brandsPage();stopRestore=restoreNavigationPosition(remembered);return; }
+  if(route==='categorias'){ current=null;$('#crumb').textContent='Categorias';document.querySelectorAll('#side nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#/categorias'));main.innerHTML=categoriesPage();stopRestore=restoreNavigationPosition(remembered);return; }
   current = route === 'novo' && canManageProducts() ? editorDrafts.get(newEditorId)?.product||blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
   if(current){if(route==='novo')newEditorId=current.id;current=editorDrafts.get(current.id)?.product||current;}
   photoIndex = 0;
@@ -806,7 +876,7 @@ function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; p
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
   if(form.id==='transitionform'){void confirmTransition();return;}
@@ -819,6 +889,37 @@ document.addEventListener('submit', event => {
   if (form.id === 'passwordform') { void changePassword(form); return; }
   if (form.id === 'reloadform') { void reloadCurrent(); return; }
   if (form.id === 'teamcreate') { void createTeamAccount(form); return; }
+  if (form.id === 'brandcreate') {
+    const fd = new FormData(form);
+    const name = String(fd.get('name') || '').trim();
+    const website = String(fd.get('website') || '').trim();
+    const logoUrl = String(fd.get('logoUrl') || '').trim();
+    void operation(async isActive => {
+      const result = await backend.createBrand({ name, website, logoUrl });
+      if (!isActive()) return;
+      brands = result.brands;
+      form.reset();
+      const list = $('#brand-catalog-list'); if (list) list.innerHTML = brandCatalogRows();
+      syncEditorSelect('brand', brandNames(), result.brand?.name);
+      notify('Marca cadastrada.');
+    }, '#branderror');
+    return;
+  }
+  if (form.id === 'categorycreate') {
+    const fd = new FormData(form);
+    const name = String(fd.get('name') || '').trim();
+    const description = String(fd.get('description') || '').trim();
+    void operation(async isActive => {
+      const result = await backend.createCategory({ name, description });
+      if (!isActive()) return;
+      categories = result.categories;
+      form.reset();
+      const list = $('#category-catalog-list'); if (list) list.innerHTML = categoryCatalogRows();
+      syncEditorSelect('cat', categoryNames(), result.category?.name);
+      notify('Categoria cadastrada.');
+    }, '#categoryerror');
+    return;
+  }
   if (form.id === 'teamaccess') { void saveTeamAccess(form); return; }
   selecting=false;query = $('#query').value.trim(); brand = $('#brandfilter').value; status = $('#statusfilter').value; page = 1;
   selection.setContext('filters-' + Date.now(), []);
@@ -853,6 +954,40 @@ document.addEventListener('click', event => {
       if(!isActive())return;
       dialog.close();notify('Conta de vendedor excluída.');await renderTeam();
     },'#teamaccesserror');
+    return;
+  }
+  const openBrandBtn=event.target.closest('[data-open-brand-modal]');
+  if(openBrandBtn){openBrandCatalogModal();return;}
+  const openCategoryBtn=event.target.closest('[data-open-category-modal]');
+  if(openCategoryBtn){openCategoryCatalogModal();return;}
+  const deleteBrandBtn=event.target.closest('[data-delete-brand]');
+  if(deleteBrandBtn){
+    const brandId=Number(deleteBrandBtn.dataset.deleteBrand);
+    const item=brands.find(b=>Number(b.id)===brandId);
+    if(!window.confirm('Excluir a marca "'+(item?.name||'')+'"?'))return;
+    void operation(async isActive=>{
+      const result=await backend.deleteBrand(brandId);
+      if(!isActive())return;
+      brands=result.brands;
+      const list=$('#brand-catalog-list');if(list)list.innerHTML=brandCatalogRows();
+      syncEditorSelect('brand',brandNames());
+      notify('Marca excluída.');
+    },'#branderror');
+    return;
+  }
+  const deleteCategoryBtn=event.target.closest('[data-delete-category]');
+  if(deleteCategoryBtn){
+    const categoryId=Number(deleteCategoryBtn.dataset.deleteCategory);
+    const item=categories.find(c=>Number(c.id)===categoryId);
+    if(!window.confirm('Excluir a categoria "'+(item?.name||'')+'"?'))return;
+    void operation(async isActive=>{
+      const result=await backend.deleteCategory(categoryId);
+      if(!isActive())return;
+      categories=result.categories;
+      const list=$('#category-catalog-list');if(list)list.innerHTML=categoryCatalogRows();
+      syncEditorSelect('cat',categoryNames());
+      notify('Categoria excluída.');
+    },'#categoryerror');
     return;
   }
   const unlockBtn=event.target.closest('[data-unlock-profile]');

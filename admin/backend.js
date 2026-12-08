@@ -34,6 +34,8 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
   });
   let brands = [];
   let brandsLoaded = false;
+  let categories = [];
+  let categoriesLoaded = false;
   let cacheUserId = null;
   let authGeneration = 0;
   const signedImages = new Map();
@@ -42,6 +44,8 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     authGeneration++;
     brands = [];
     brandsLoaded = false;
+    categories = [];
+    categoriesLoaded = false;
     cacheUserId = null;
     signedImages.clear();
   }
@@ -111,6 +115,18 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       brandsLoaded = true;
     }
     return brands;
+  }
+
+  async function loadCategories() {
+    if (!categoriesLoaded) {
+      const generation = authGeneration;
+      const response = await client.from('categories').select('id,name,description,active').order('name');
+      assertCurrent(generation);
+      if (response.error) throw response.error;
+      categories = response.data ?? [];
+      categoriesLoaded = true;
+    }
+    return categories;
   }
 
   function storagePath(reference) {
@@ -223,6 +239,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
         await requireIdentity();
         const generation = authGeneration;
         await loadBrands();
+        await loadCategories();
         let query=client.from('products').select(productColumns);
         if(!includeDeleted)query=query.is('deleted_at',null);
         const response = await query.order('created_at', { ascending: false });
@@ -230,7 +247,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
         if (response.error) throw response.error;
         const products = await Promise.all((response.data ?? []).filter(row => !row.catalog_removed_at&&(includeDeleted||!row.deleted_at)).map(modelFromRow));
         assertCurrent(generation);
-        return { products, brands: brands.map(brand => ({ ...brand })) };
+        return { products, brands: brands.map(brand => ({ ...brand })), categories: categories.map(category => ({ ...category })) };
       });
     },
 
@@ -327,6 +344,77 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     createStaff(data) { return run(()=>teamRequest('POST',data)); },
     updateStaff(data) { return run(()=>teamRequest('PATCH',data)); },
     deleteStaff(userId) { return run(()=>teamRequest('DELETE',{userId})); },
+
+    createBrand({ name, website = '', logoUrl = '' } = {}) {
+      return run(async () => {
+        await requireIdentity();
+        const generation = authGeneration;
+        const cleanName = String(name || '').trim();
+        if (!cleanName) throw failure('VALIDATION');
+        const payload = {
+          name: cleanName,
+          website: String(website || '').trim() || null,
+          logo_url: String(logoUrl || '').trim() || null,
+          active: true
+        };
+        const response = await client.from('brands').insert(payload).select('id,name,website,logo_url,active').single();
+        assertCurrent(generation);
+        if (response.error) throw response.error;
+        brandsLoaded = false;
+        await loadBrands();
+        return { brand: response.data, brands: brands.map(brand => ({ ...brand })) };
+      });
+    },
+
+    deleteBrand(id) {
+      return run(async () => {
+        await requireIdentity();
+        const generation = authGeneration;
+        const brandId = Number(id);
+        if (!Number.isInteger(brandId) || brandId <= 0) throw failure('VALIDATION');
+        const response = await client.from('brands').delete().eq('id', brandId);
+        assertCurrent(generation);
+        if (response.error) throw response.error;
+        brandsLoaded = false;
+        await loadBrands();
+        return { brands: brands.map(brand => ({ ...brand })) };
+      });
+    },
+
+    createCategory({ name, description = '' } = {}) {
+      return run(async () => {
+        await requireIdentity();
+        const generation = authGeneration;
+        const cleanName = String(name || '').trim();
+        if (!cleanName) throw failure('VALIDATION');
+        const payload = {
+          name: cleanName,
+          description: String(description || '').trim() || null,
+          active: true
+        };
+        const response = await client.from('categories').insert(payload).select('id,name,description,active').single();
+        assertCurrent(generation);
+        if (response.error) throw response.error;
+        categoriesLoaded = false;
+        await loadCategories();
+        return { category: response.data, categories: categories.map(category => ({ ...category })) };
+      });
+    },
+
+    deleteCategory(id) {
+      return run(async () => {
+        await requireIdentity();
+        const generation = authGeneration;
+        const categoryId = Number(id);
+        if (!Number.isInteger(categoryId) || categoryId <= 0) throw failure('VALIDATION');
+        const response = await client.from('categories').delete().eq('id', categoryId);
+        assertCurrent(generation);
+        if (response.error) throw response.error;
+        categoriesLoaded = false;
+        await loadCategories();
+        return { categories: categories.map(category => ({ ...category })) };
+      });
+    },
 
     imageUrl(reference) {
       if (typeof reference !== 'string') return '/fallback.svg';
