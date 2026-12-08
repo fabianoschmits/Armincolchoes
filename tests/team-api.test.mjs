@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTeamHandler } from '../api/team.mjs';
 function fixture(role='admin', options={}) {
- const state={created:[],removed:[],rpc:[]};
- const client={auth:{getUser:async()=>({data:{user:{id:'current'}},error:null})},from(){const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{role,active:options.active!==false},error:null})};return q;},rpc:async(name,args)=>{state.rpc.push({name,args});return {data:[{user_id:'new',role:args?.p_role||'seller',active:true}],error:options.rpcError||null};}};
- const privileged={auth:{admin:{createUser:async payload=>{state.created.push(payload);return {data:{user:{id:'new'}},error:options.createError||null};},deleteUser:async id=>{state.removed.push(id);return {error:null};}}}};
- const handler=createTeamHandler({env:{SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_server_only'},createClientFn:(_url,key)=>key.startsWith('sb_secret_')?privileged:client});
+ const state={created:[],removed:[],rpc:[],authUpdates:[],access:{role:'seller',active:true},authUser:{id:'11111111-1111-4111-8111-111111111111',user_metadata:{full_name:'Nome anterior',other:'preserved'}}};
+ const client={auth:{getUser:async()=>({data:{user:{id:options.actorId||'current'}},error:null})},from(){const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{role,active:options.active!==false},error:null})};return q;},rpc:async(name,args)=>{state.rpc.push({name,args});if(!options.rpcError&&args){state.access={role:args.p_role,active:args.p_active};}return {data:[{user_id:'new',role:args?.p_role||'seller',active:true}],error:options.rpcError||null};}};
+ const privileged={auth:{admin:{createUser:async payload=>{state.created.push(payload);return {data:{user:{id:'new'}},error:options.createError||null};},deleteUser:async id=>{state.removed.push(id);return {error:null};},getUserById:async()=>({data:{user:structuredClone(state.authUser)},error:null}),updateUserById:async(id,attrs)=>{state.authUpdates.push({id,attrs});const error=options.authUpdateError||(options.rollbackError&&state.authUpdates.length>1?options.rollbackError:null);if(!error){if(attrs.user_metadata)Object.assign(state.authUser.user_metadata,attrs.user_metadata);if(attrs.password)state.authUser.password=attrs.password;}return {data:{user:state.authUser},error};}}}};
+ const handler=createTeamHandler({env:{SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',...(options.serviceKeyMissing?{}:{SUPABASE_SERVICE_ROLE_KEY:'sb_secret_server_only'})},createClientFn:(_url,key)=>key.startsWith('sb_secret_')?privileged:client});
  async function call(method,body,headers={}){let status;let result;const response={setHeader(){},status(code){status=code;return response;},json(data){result=data;},end(){}};await handler({method,body,headers:{host:'demo.test',origin:'https://demo.test',authorization:'Bearer test.jwt.token',...headers}},response);return {status,result};}
  return {state,call};
 }
@@ -39,4 +39,67 @@ test('invalid commercial phone stops account creation and admin updates normaliz
  const userId='11111111-1111-4111-8111-111111111111';
  assert.equal((await call('PATCH',{userId,role:'seller',active:true,phone:'(51) 99999-1234'})).status,200);
  assert.deepEqual(state.rpc[0],{name:'admin_manage_staff_contact',args:{p_user_id:userId,p_role:'seller',p_active:true,p_phone:'5551999991234'}});
+});
+
+const staffId='11111111-1111-4111-8111-111111111111';
+
+test('missing Auth service configuration cannot persist access changes from a combined account edit',async()=>{
+ const {call,state}=fixture('admin',{serviceKeyMissing:true});
+ const response=await call('PATCH',{userId:staffId,fullName:'Novo nome',role:'seller',active:false});
+ assert.equal(response.status,503);
+ assert.deepEqual(state.access,{role:'seller',active:true});
+ assert.equal(state.rpc.length,0);
+});
+
+test('an Auth password rejection leaves staff permissions and commercial contact unchanged',async()=>{
+ const {call,state}=fixture('admin',{authUpdateError:{status:422,code:'weak_password'}});
+ const response=await call('PATCH',{userId:staffId,password:'1',role:'admin',active:false,phone:'(51) 99999-1234'});
+ assert.equal(response.status,400);
+ assert.equal(response.result.error.code,'VALIDATION');
+ assert.deepEqual(state.access,{role:'seller',active:true});
+ assert.equal(state.rpc.length,0);
+ assert.equal(state.authUser.password,undefined);
+});
+
+test('a failed permissions update restores a name-only Auth edit',async()=>{
+ const {call,state}=fixture('admin',{rpcError:{code:'22023'}});
+ const response=await call('PATCH',{userId:staffId,fullName:'Novo nome',role:'seller',active:false});
+ assert.equal(response.status,400);
+ assert.equal(response.result.error.code,'VALIDATION');
+ assert.deepEqual(state.authUser.user_metadata,{full_name:'Nome anterior',other:'preserved'});
+ assert.equal(state.authUpdates.length,2);
+});
+
+test('a successful password reset followed by failed permissions reports the partial result explicitly',async()=>{
+ const {call,state}=fixture('admin',{rpcError:{code:'22023'}});
+ const response=await call('PATCH',{userId:staffId,password:'ChangedPassword',role:'seller',active:false});
+ assert.equal(response.status,409);
+ assert.equal(response.result.error.code,'AUTH_UPDATED_ACCESS_FAILED');
+ assert.equal(state.authUser.password,'ChangedPassword');
+ assert.deepEqual(state.access,{role:'seller',active:true});
+ assert.ok(!JSON.stringify(response).includes('ChangedPassword'));
+});
+
+test('a name rollback failure also reports the Auth edit that has already succeeded',async()=>{
+ const {call,state}=fixture('admin',{rpcError:{code:'22023'},rollbackError:{status:500}});
+ const response=await call('PATCH',{userId:staffId,fullName:'Novo nome',role:'seller',active:false});
+ assert.equal(response.status,409);
+ assert.equal(response.result.error.code,'AUTH_UPDATED_ACCESS_FAILED');
+ assert.equal(state.authUser.user_metadata.full_name,'Novo nome');
+});
+
+test('self-demotion is rejected before changing the current administrator password',async()=>{
+ const {call,state}=fixture('admin',{actorId:staffId});
+ const response=await call('PATCH',{userId:staffId,password:'ChangedPassword',role:'seller',active:true});
+ assert.equal(response.status,400);
+ assert.equal(state.authUser.password,undefined);
+ assert.equal(state.authUpdates.length,0);
+});
+
+test('UUID letter casing cannot bypass the protection against deleting your own account',async()=>{
+ const actorId='abcde111-abcd-4abc-8abc-abcdef123456';
+ const {call,state}=fixture('admin',{actorId});
+ const response=await call('DELETE',{userId:actorId.toUpperCase()});
+ assert.equal(response.status,400);
+ assert.deepEqual(state.removed,[]);
 });

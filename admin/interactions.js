@@ -6,7 +6,7 @@ export function installPanelAccessibility({root=document,view=root.defaultView||
  const openers=new WeakMap();
  const set=(node,name,value)=>{if(node&&node.getAttribute(name)!==value)node.setAttribute(name,value);};
  const focus=node=>{if(node?.isConnected)node.focus({preventScroll:true});};
- const defer=callback=>(view.queueMicrotask||queueMicrotask)(callback);
+ const defer=callback=>view.requestAnimationFrame?view.requestAnimationFrame(callback):(view.queueMicrotask||queueMicrotask)(callback);
 
  function labelDialog(dialog) {
   const title=dialog.querySelector('h2');
@@ -67,7 +67,7 @@ export function installStorefrontAccessibility({root=document,view=root.defaultV
  let opener=null;
  const set=(node,name,value)=>{if(node&&node.getAttribute(name)!==value)node.setAttribute(name,value);};
  const focus=node=>{if(node?.isConnected)node.focus({preventScroll:true});};
- const defer=callback=>(view.queueMicrotask||queueMicrotask)(callback);
+ const defer=callback=>view.requestAnimationFrame?view.requestAnimationFrame(callback):(view.queueMicrotask||queueMicrotask)(callback);
  function sync(){
   const panel=root.querySelector('#mobilepanel');if(!panel)return;
   for(const button of root.querySelectorAll('[data-action="menu"],[data-action="search"]')){

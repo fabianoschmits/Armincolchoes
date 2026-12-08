@@ -27,7 +27,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    if(req.method==='GET'){const result=await client.rpc('admin_list_staff');if(result.error)return send(result.error.code==='42501'?403:500,result.error.code==='42501'?'ACCESS_DENIED':'NETWORK');const contacts=await client.from('staff_contacts').select('user_id,phone');if(contacts.error)return send(500,'NETWORK');return send(200,null,result.data.map(member=>({...member,phone:contacts.data.find(c=>c.user_id===member.user_id)?.phone||''})));}
    let body;try{body=await bodyOf(req);}catch{return send(400,'VALIDATION');}
    if(req.method==='DELETE'){
-    if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||body.userId===user.data.user.id)return send(400,'VALIDATION');
+    if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||body.userId.toLowerCase()===user.data.user.id.toLowerCase())return send(400,'VALIDATION');
     const key=env.SUPABASE_SERVICE_ROLE_KEY;
     if(!key)return send(503,'NETWORK');
     const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -42,17 +42,44 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
     if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<1||newPassword.length>72))return send(400,'VALIDATION');
     const newName=body.fullName===undefined||body.fullName===''?null:typeof body.fullName==='string'?body.fullName.trim():'';
     if(newName!==null&&(newName.length<2||newName.length>100))return send(400,'VALIDATION');
-    const result=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active,...(phone?{p_phone:phone}:{})});
-    if(result.error)return send(result.error.code==='42501'?403:400,result.error.code==='42501'?'ACCESS_DENIED':'VALIDATION');
+    if(body.userId.toLowerCase()===user.data.user.id.toLowerCase()&&(body.role!=='admin'||!body.active))return send(400,'VALIDATION');
+    let privileged;
+    let previousName;
     if(newPassword!==null||newName!==null){
      const key=env.SUPABASE_SERVICE_ROLE_KEY;
      if(!key)return send(503,'NETWORK');
-     const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
+     privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
+     if(newName!==null){
+      const previous=await privileged.auth.admin.getUserById(body.userId);
+      if(previous.error||!previous.data?.user)return send(500,'NETWORK');
+      previousName=previous.data.user.user_metadata?.full_name??null;
+     }
      const attrs={};
      if(newPassword!==null)attrs.password=newPassword;
      if(newName!==null)attrs.user_metadata={full_name:newName};
      const updated=await privileged.auth.admin.updateUserById(body.userId,attrs);
-     if(updated.error)return send(500,'NETWORK');
+     if(updated.error){
+      const invalid=[400,404,422].includes(Number(updated.error.status));
+      return send(invalid?400:500,invalid?'VALIDATION':'NETWORK');
+     }
+    }
+    let result;
+    try{
+     result=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active,...(phone?{p_phone:phone}:{})});
+    }catch{result={error:{code:'NETWORK'}};}
+    if(result.error){
+     let nameRestored=true;
+     if(privileged&&newName!==null){
+      try{
+       const restored=await privileged.auth.admin.updateUserById(body.userId,{user_metadata:{full_name:previousName}});
+       nameRestored=!restored.error;
+      }catch{nameRestored=false;}
+     }
+     // A password cannot be recovered after Auth accepts it. Surface that partial
+     // outcome so the administrator knows which credentials already took effect.
+     if(privileged&&(newPassword!==null||!nameRestored))return send(409,'AUTH_UPDATED_ACCESS_FAILED');
+     if(result.error.code==='NETWORK')return send(500,'NETWORK');
+     return send(result.error.code==='42501'?403:400,result.error.code==='42501'?'ACCESS_DENIED':'VALIDATION');
     }
     return send(200,null,result.data);
    }

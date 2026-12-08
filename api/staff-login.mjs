@@ -36,10 +36,14 @@ export function createStaffLoginHandler({ env = process.env, createClientFn = cr
 
     try {
       const privileged = createClientFn(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const staff = await privileged.from('staff').select('user_id').eq('active', true);
+      if (staff.error) return send(500, 'NETWORK');
+      const activeStaffIds = new Set((staff.data || []).map(member => member.user_id));
       const { data: usersData, error: usersError } = await privileged.auth.admin.listUsers({ perPage: 1000 });
       if (usersError) return send(500, 'NETWORK');
       const normalized = name.toLowerCase();
       const matches = (usersData?.users || []).filter(u =>
+        activeStaffIds.has(u.id) &&
         typeof u.email === 'string' &&
         String(u.user_metadata?.full_name || '').trim().toLowerCase() === normalized
       );

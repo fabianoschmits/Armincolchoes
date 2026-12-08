@@ -2,6 +2,13 @@ import test from 'node:test';import assert from 'node:assert/strict';import vm f
 import {buildStorefront} from '../scripts/storefront.mjs';
 import {updateDeliveryTotal} from '../scripts/optional-delivery.mjs';
 import {renderOrderItem} from '../scripts/whatsapp-checkout.mjs';
+test('cart previous price matches the selected quantity',()=>{
+ const ctx=vm.createContext({products:[{id:'p',name:'Colchão',price:100,old:150}],esc:x=>String(x??''),brl:x=>'R$ '+x});
+ vm.runInContext(renderOrderItem.toString(),ctx);
+ const html=ctx.renderOrderItem('p',2,true);
+ assert.match(html,/<span class="old">R\$ 300<\/span>/);
+ assert.match(html,/<strong>R\$ 200<\/strong>/);
+});
 test('checkout removes CEP fields while keeping optional address and installments collapsed',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const s=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});

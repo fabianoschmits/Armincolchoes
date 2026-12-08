@@ -81,6 +81,19 @@ test('quantity redraw returns focus to the same cart item action',async()=>{
  installed.destroy();
 });
 
+test('cart focus restoration waits for the redraw after the capture microtask checkpoint',async()=>{
+ const f=fixture(),frames=[];f.view.requestAnimationFrame=callback=>frames.push(callback);
+ const app={},previous=element(f.doc,{dataset:{action:'plus',id:'mattress'},closest:()=>app});
+ const replacement=element(f.doc,{dataset:{action:'plus',id:'mattress'}});let current=previous;
+ f.doc.querySelectorAll=selector=>selector==='#app [data-action]'?[current]:[];
+ const installed=installStorefrontAccessibility({root:f.doc,view:f.view});f.doc.activeElement=previous;
+ f.listeners.get('click')({target:{closest:()=>previous}});await Promise.resolve();
+ previous.isConnected=false;current=replacement;f.doc.activeElement=f.doc.body;
+ frames.forEach(callback=>callback());
+ assert.equal(f.doc.activeElement,replacement);
+ installed.destroy();
+});
+
 test('reaching the quantity limit focuses minus when the new plus is disabled',async()=>{
  const f=fixture(),app={};let buttons=[];
  const previous=element(f.doc,{dataset:{action:'plus',id:'mattress'},closest:()=>app});

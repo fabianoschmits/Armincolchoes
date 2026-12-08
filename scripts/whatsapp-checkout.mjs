@@ -13,7 +13,7 @@ export function renderOrderItem(id,n,editable=false){
  const hasPrice=Number.isFinite(p.price)&&p.price>0;
  const unitPrice=hasPrice?money(p.price):'';
  const lineTotal=hasPrice?money(p.price*n):'';
- const oldPrice=Number.isFinite(p.old)&&p.old>p.price?'<span class="old">'+money(p.old)+'</span> ':'';
+ const oldPrice=Number.isFinite(p.old)&&p.old>p.price?'<span class="old">'+money(p.old*n)+'</span> ':'';
  const thumb=p.img?(typeof img==='function'?img(p.img,p.name):'<img loading="lazy" src="'+esc(p.img)+'" alt="'+safe(p.name)+'">'):'';
  const specs=[
   ['Marca',p.brand?safe(p.brand):'A confirmar'],
@@ -45,9 +45,9 @@ export function renderOrderItem(id,n,editable=false){
   +(lineTotal?'<div class="cart-item-price">'+oldPrice+'<strong>'+lineTotal+'</strong><small>'+(editable?n+' × '+unitPrice:unitPrice+' cada')+'</small></div>':'')
   +'</div></div>'
   +'<div class="cart-item-details">'
-  +'<dl class="cart-specs">'+specs+'</dl>'
-  +(notes?'<dl class="cart-notes">'+notes+'</dl>':'')
   +(editable?'<div class="qty"><button type="button" data-action="minus" data-id="'+esc(id)+'" aria-label="Diminuir">'+minusIcon+'</button><span class="qty-value">'+n+'</span><button type="button" data-action="plus" data-id="'+esc(id)+'" aria-label="Aumentar">'+plusIcon+'</button><button type="button" class="remove" data-action="remove" data-id="'+esc(id)+'">Remover</button></div>':'')
+  +'<details class="cart-product-details"><summary>Características do produto</summary><dl class="cart-specs">'+specs+'</dl>'
+  +(notes?'<dl class="cart-notes">'+notes+'</dl>':'')+'</details>'
   +'</div></article>';
 }
 function rememberCheckoutForm(form){
@@ -62,7 +62,7 @@ function syncCheckoutCart(){
  const result=$('#whatsapp-order-result');if(result){result.replaceChildren();result.textContent='Seu carrinho foi atualizado em outra aba. Confira os itens antes de enviar.';}
  const items=$('#checkout-items');if(items)items.innerHTML=Object.entries(cart).map(([id,n])=>renderOrderItem(id,n,false)).join('');
  updateDeliveryTotal();
- if(!Object.keys(cart).length)$('#prepare-order').disabled=true;
+ $('#prepare-order').disabled=!Object.keys(cart).length||form.elements?.seller?.disabled===true;
 }
 function cartpage(){
  if(!Object.keys(cart).length)return empty('Seu carrinho está vazio','Encontre o conforto que combina com você.','#/catalogo','Explorar colchões');

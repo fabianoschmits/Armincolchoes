@@ -5,6 +5,10 @@ import { toProductModel, toProductPayload } from './product-model.js';
 const messages = {
   AUTH_REQUIRED: 'Entre na sua conta para acessar o painel.',
   ACCESS_DENIED: 'Sua conta não tem permissão para esta ação.',
+  INVALID_CREDENTIALS: 'Nome ou senha incorretos. Confira os dados e tente novamente.',
+  AMBIGUOUS_NAME: 'Há mais de uma conta com esse nome. Entre usando seu e-mail.',
+  AUTH_UPDATED_ACCESS_FAILED: 'Nome ou senha já atualizados, mas não foi possível alterar o acesso da conta. Recarregue a equipe e confira as permissões antes de tentar novamente.',
+  BRAND_IN_USE: 'Esta marca está vinculada a anúncios salvos ou publicados. Altere e publique os anúncios antes de excluir a marca.',
   VALIDATION: 'Confira os dados informados e tente novamente.',
   CONFLICT: 'O anúncio foi alterado. Recarregue os dados antes de salvar novamente.',
   NETWORK: 'Não foi possível concluir a operação. Confira a conexão e tente novamente.',
@@ -374,6 +378,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
         if (!Number.isInteger(brandId) || brandId <= 0) throw failure('VALIDATION');
         const response = await client.from('brands').delete().eq('id', brandId);
         assertCurrent(generation);
+        if(response.error?.code==='23503')throw failure('BRAND_IN_USE');
         if (response.error) throw response.error;
         brandsLoaded = false;
         await loadBrands();

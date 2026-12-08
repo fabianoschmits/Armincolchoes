@@ -49,3 +49,66 @@ test('staff-login resolves active staff full_name case-insensitively and rejects
   assert.equal(badRes.statusCode, 401);
   assert.equal(badRes.body.error.code, 'INVALID_CREDENTIALS');
 });
+
+function directoryFixture({ staffError = null } = {}) {
+  const users = [
+    { id: 'active', email: 'ana@armin.test', user_metadata: { full_name: 'Ana Silva' } },
+    { id: 'inactive-duplicate', email: 'old-ana@armin.test', user_metadata: { full_name: 'Ana Silva' } },
+    { id: 'inactive', email: 'former@armin.test', user_metadata: { full_name: 'Former Seller' } },
+    { id: 'customer', email: 'customer@example.test', user_metadata: { full_name: 'External Customer' } }
+  ];
+  const staff = [
+    { user_id: 'active', active: true },
+    { user_id: 'inactive-duplicate', active: false },
+    { user_id: 'inactive', active: false }
+  ];
+  const attemptedEmails = [];
+  const handler = createStaffLoginHandler({
+    env: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'srv' },
+    createClientFn: () => ({
+      from(table) {
+        assert.equal(table, 'staff');
+        return { select: () => ({ eq: async (column, value) => ({ data: staff.filter(member => member[column] === value), error: staffError }) }) };
+      },
+      auth: {
+        admin: { listUsers: async () => ({ data: { users }, error: null }) },
+        signInWithPassword: async ({ email }) => {
+          attemptedEmails.push(email);
+          return { data: { session: { access_token: 'token', refresh_token: 'refresh' } }, error: null };
+        }
+      }
+    })
+  });
+  async function signIn(name) {
+    const res = mockRes();
+    await handler({ method: 'POST', headers: {}, body: { name, password: 'valid-password' } }, res);
+    return res;
+  }
+  return { signIn, attemptedEmails };
+}
+
+test('inactive staff with a duplicate name do not block an active colleague from name login', async () => {
+  const { signIn, attemptedEmails } = directoryFixture();
+  const res = await signIn('Ana Silva');
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.data, { access_token: 'token', refresh_token: 'refresh' });
+  assert.deepEqual(attemptedEmails, ['ana@armin.test']);
+});
+
+test('name login does not authenticate inactive staff or customer accounts', async () => {
+  const { signIn, attemptedEmails } = directoryFixture();
+  for (const name of ['Former Seller', 'External Customer']) {
+    const res = await signIn(name);
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.error.code, 'INVALID_CREDENTIALS');
+  }
+  assert.deepEqual(attemptedEmails, []);
+});
+
+test('name login fails closed when the active staff directory cannot be read', async () => {
+  const { signIn, attemptedEmails } = directoryFixture({ staffError: { code: '42501' } });
+  const res = await signIn('Ana Silva');
+  assert.equal(res.statusCode, 500);
+  assert.equal(res.body.error.code, 'NETWORK');
+  assert.deepEqual(attemptedEmails, []);
+});

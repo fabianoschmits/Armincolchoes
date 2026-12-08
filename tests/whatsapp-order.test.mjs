@@ -122,4 +122,6 @@ test('a cart update in another tab invalidates the status and refreshes checkout
  vm.runInContext(whatsappHelpers,ctx);assert.equal(typeof listeners.get('storage'),'function');
  listeners.get('storage')({key:'armin-cart'});cart.wellness=2;for(const task of tasks)task();
  assert.equal(result.innerHTML,'');assert.match(result.textContent,/atualizado|Confira/);assert.match(items.innerHTML,/2 ×.*Wellness/);assert.match(items.innerHTML,/Castor/);assert.match(items.innerHTML,/138 × 188 cm/);assert.equal(totals,1);
+ delete cart.wellness;ctx.syncCheckoutCart();assert.equal(button.disabled,true);
+ cart.wellness=1;ctx.syncCheckoutCart();assert.equal(button.disabled,false,'refilling the cart allows the customer to continue');
 });

@@ -248,6 +248,11 @@ test('error mapping never exposes backend messages', () => {
     assert.equal(mapped.message.includes('private'), false);
   }
 });
+test('name login errors and partial account updates provide actionable messages',()=>{
+ assert.match(normalizeBackendError({code:'INVALID_CREDENTIALS'}).message,/nome|senha/i);
+ assert.match(normalizeBackendError({code:'AMBIGUOUS_NAME'}).message,/e-mail/i);
+ assert.match(normalizeBackendError({code:'AUTH_UPDATED_ACCESS_FAILED'}).message,/atualizad|alterad/i);
+});
 
 test('profile updates only the verified staff name, never role or e-mail', async () => {
  const {backend,state}=fixture();

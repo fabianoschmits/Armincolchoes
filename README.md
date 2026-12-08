@@ -17,22 +17,22 @@ O catálogo inicial reúne **64 produtos de sete marcas**. A equipe pode editar 
 - Guia de colchões, comparação de modelos e favoritos.
 - Carrinho e preparação de pedidos para envio ao vendedor pelo WhatsApp.
 - Escolha de Pix, dinheiro ou cartão de 1 a 12 vezes, com aviso de possível acréscimo acima de 6 vezes.
-- Consulta opcional de entrega por CEP, com frete e prazo combinados com o vendedor.
+- Endereço de entrega opcional, com frete e prazo combinados com o vendedor.
 - Conteúdo sobre conforto, conservação e boas práticas.
 - Layout adaptado ao desktop e ao celular, preservando logotipo, cores, tipografia e animações da marca.
 - Retorno aos produtos e páginas com pesquisa, filtros e posição de rolagem preservados na sessão do navegador.
 
-O cliente escolhe um contato comercial ativo, revisa a mensagem com os produtos, quantidades, valores e parcelas e abre o WhatsApp. É necessário tocar em enviar no WhatsApp para encaminhar a mensagem. O site não processa cartões nem confirma pagamentos ou reservas automaticamente. O carrinho permanece disponível, pois abrir a conversa não comprova o envio do pedido.
+O cliente escolhe um vendedor ativo e informa os detalhes do pedido. O botão abre o WhatsApp com a mensagem pronta, incluindo produtos, quantidades, valores e parcelas. É necessário tocar em enviar no WhatsApp para encaminhar a mensagem. O site não processa cartões nem confirma pagamentos ou reservas automaticamente. O carrinho permanece disponível, pois abrir a conversa não comprova o envio do pedido.
 
 ## Como funciona a gestão
 
-O painel em `/painel` utiliza autenticação do Supabase. Administradores e vendedores podem cadastrar e editar produtos, organizar fotos, ajustar estoque dentro da edição, publicar anúncios e removê-los individualmente ou por seleção em lote. Os preços aceitam valores como `1599` e `1.599,90`, com apresentação no formato brasileiro.
+O painel em `/painel` utiliza autenticação do Supabase, com entrada por nome ou e-mail. Quando há nomes repetidos, o acesso usa o e-mail. Administradores e vendedores podem cadastrar e editar produtos, marcas e categorias, organizar fotos, escolher destaques do carrossel, ajustar estoque dentro da edição, publicar anúncios e removê-los individualmente ou por seleção em lote. Os preços aceitam valores como `1599` e `1.599,90`, com apresentação no formato brasileiro.
 
 **Salvar rascunho** preserva as alterações sem substituir a versão já publicada. **Revisar e publicar** abre a página completa do produto em um modal, usando a mesma apresentação da loja. A vitrine só recebe a nova versão após a confirmação em **Publicar agora**. Novos produtos publicados aparecem no catálogo e na seção de novidades da página inicial.
 
 O círculo com as iniciais no cabeçalho abre as opções da conta. Cada integrante pode editar o nome e o WhatsApp comercial do próprio perfil e acessar a página **Trocar senha**, informando a senha atual. O WhatsApp recebe máscara com DDD durante a digitação; contas sem número são direcionadas ao perfil no primeiro acesso. Administradores também encontram os atalhos para gerenciar a equipe e criar vendedores.
 
-Na seção **Equipe**, somente administradores podem criar contas de vendedores, cadastrar e atualizar os números comerciais da equipe, promover vendedores a administradores e ativar ou desativar acessos. Essas alterações são verificadas no servidor e registradas para auditoria; ninguém pode promover a própria conta ou remover o próprio acesso administrativo. Apenas contatos de contas ativas ficam disponíveis para pedidos; a lista pública não expõe e-mails, permissões ou credenciais.
+Na seção **Equipe**, somente administradores podem criar contas de vendedores, editar nomes e números comerciais, redefinir senhas, promover vendedores a administradores, ativar ou desativar acessos e excluir contas. Essas alterações são verificadas no servidor e registradas para auditoria; ninguém pode promover a própria conta ou remover o próprio acesso administrativo. Apenas vendedores ativos com WhatsApp cadastrado ficam disponíveis para pedidos; a lista pública não expõe e-mails, permissões ou credenciais.
 
 Ao abrir um anúncio e voltar, ou salvar sua edição, o painel recupera a pesquisa, os filtros, a página e a posição anterior da lista. Esse contexto é separado por conta e guardado na sessão do navegador.
 

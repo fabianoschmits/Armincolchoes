@@ -283,7 +283,7 @@ function field(key, label, kind = 'text', values = [], full = false) {
   if(['price','old'].includes(key))return '<label class="field">'+label+'<input name="'+key+'" type="text" inputmode="decimal" data-money autocomplete="off" value="'+esc(formatMoneyInput(value))+'"></label>';
   if (kind === 'date' && value) value = String(value).slice(0, 10);
   const disabled = canManageProducts() ? '' : ' disabled';
-  return '<label class="field ' + (full ? 'full' : '') + '">' + label + (kind === 'select' ? '<select name="' + key + '"' + disabled + '>' + opts(values, value) + '</select>' : kind === 'textarea' ? '<textarea name="' + key + '"' + disabled + '>' + esc(value) + '</textarea>' : '<input name="' + key + '" type="' + kind + '" value="' + esc(value) + '"' + disabled + (kind === 'number' ? ' min="' + (['minimum'].includes(key) ? '0' : ['installments'].includes(key) ? '1' : '0.01') + '" step="' + (['minimum', 'installments'].includes(key) ? '1' : ['price', 'old'].includes(key) ? '0.01' : 'any') + '"' + (key === 'installments' ? ' max="24"' : '') : '') + '>') + '</label>';
+  return '<label class="field ' + (full ? 'full' : '') + '">' + label + (kind === 'select' ? '<select name="' + key + '" aria-label="' + esc(label) + '"' + disabled + '>' + opts(values, value) + '</select>' : kind === 'textarea' ? '<textarea name="' + key + '"' + disabled + '>' + esc(value) + '</textarea>' : '<input name="' + key + '" type="' + kind + '" value="' + esc(value) + '"' + disabled + (kind === 'number' ? ' min="' + (['minimum'].includes(key) ? '0' : ['installments'].includes(key) ? '1' : '0.01') + '" step="' + (['minimum', 'installments'].includes(key) ? '1' : ['price', 'old'].includes(key) ? '0.01' : 'any') + '"' + (key === 'installments' ? ' max="24"' : '') : '') + '>') + '</label>';
 }
 
 function section(key,title,description,content,fields=true){
@@ -323,7 +323,7 @@ function syncForm() {
   const form = $('#editorform');
   if (!form || !current || !canManageProducts()) return;
   for (const el of form.elements) {
-    if (!el.name) continue;
+    if (!el.name || el.name === 'carouselSlot') continue;
     if(el.hasAttribute('data-money')){try{current[el.name]=parseMoney(el.value)??'';el.setCustomValidity('');}catch(error){current[el.name]=el.value;el.setCustomValidity(error.message);}continue;}
     current[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? el.value === '' ? '' : Number(el.value) : el.value;
   }
@@ -384,8 +384,8 @@ function carouselHighlightMarkup(){
 function refreshCarouselEditor(){
   const panel=$('#carousel-editor-panel');
   if(panel)panel.innerHTML=carouselHighlightMarkup();
+  updatePublishState();
   updateEditorSummaries();
-  updateEditorSaveState();
 }
 
 function updatePreview() {
@@ -456,7 +456,7 @@ async function createTeamAccount(form) {
 function openTeamAccess(id) {
   if(!isAdmin())return;
   const member=teamMembers.find(p=>p.user_id===id);if(!member)return;
-  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Este contato ficará disponível na loja para receber pedidos pelo WhatsApp. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div>'+(id!==identity.id?'<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Excluir conta de vendedor</button></div>':'')+'</form>');
+  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><label class="field">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label><p>Vendedores ativos com WhatsApp cadastrado ficam disponíveis na loja para receber pedidos. Deixe vazio para manter o número atual; quem ainda não tem número deverá cadastrá-lo no primeiro acesso.</p><label class="field">Papel da conta<select name="role"><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+'> Conta ativa</label><p>Administradores também podem criar contas e alterar os acessos da equipe. A alteração só acontece ao confirmar.</p><details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div>'+(id!==identity.id?'<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Excluir conta de vendedor</button></div>':'')+'</form>');
 }
 async function saveTeamAccess(form) {
   if(!isAdmin()||!form.reportValidity())return;
@@ -521,11 +521,13 @@ function openCategoryCatalogModal() {
 }
 
 function syncEditorSelect(name, values, selectedValue) {
-  const select = $('#productform')?.elements.namedItem(name);
+  const select = $('#editorform')?.elements.namedItem(name);
   if (!select) return;
   const nextVal = selectedValue && values.includes(selectedValue) ? selectedValue : select.value;
   select.innerHTML = opts(values, nextVal);
   if (current) current[name] = select.value;
+  syncForm();
+  updatePreview();
 }
 
 function render() {
@@ -742,7 +744,7 @@ async function confirmDelete() {
   }, '#deleteerror');
 }
 
-function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><p>Cadastre seu WhatsApp comercial com DDD para receber pedidos dos clientes. O contato ficará disponível na loja e poderá ser atualizado aqui.</p><form id="profileform" class="form"><label class="field">Nome completo<div class="field-with-action"><input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" readonly required><button type="button" class="btn out small" data-unlock-profile="fullName">Editar</button></div></label><label class="field">WhatsApp comercial com DDD<div class="field-with-action"><input name="phone" type="tel" autocomplete="tel" maxlength="30" value="'+esc(formatPhoneInput(identity.phone))+'" readonly required><button type="button" class="btn out small" data-unlock-profile="phone">Editar</button></div></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
+function profilePage(){return '<div class="head"><h1>Editar perfil</h1></div><section class="card"><p>Mantenha seu WhatsApp comercial com DDD atualizado. Vendedores ativos com número cadastrado ficam disponíveis na loja para receber pedidos dos clientes.</p><form id="profileform" class="form"><label class="field">Nome completo<div class="field-with-action"><input name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'" readonly required><button type="button" class="btn out small" data-unlock-profile="fullName">Editar</button></div></label><label class="field">WhatsApp comercial com DDD<div class="field-with-action"><input name="phone" type="tel" autocomplete="tel" maxlength="30" value="'+esc(formatPhoneInput(identity.phone))+'" readonly required><button type="button" class="btn out small" data-unlock-profile="phone">Editar</button></div></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label>'+errorBox('profileerror')+'<button class="btn" type="submit">Salvar perfil</button></form></section>';}
 function passwordPage(){return '<div class="head"><h1>Trocar senha</h1></div><section class="card"><form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" maxlength="72" required></label>'+errorBox('passworderror')+'<button class="btn" type="submit">Salvar nova senha</button></form></section>';}
 async function saveProfile(form){if(!form.reportValidity())return;clearError('#profileerror');await operation(async isActive=>{const updated=await backend.updateProfile({fullName:form.elements.fullName.value,phone:form.elements.phone.value});if(!isActive())return;identity=updated;updateShell();notify('Perfil atualizado.');},'#profileerror');}
 function openPassword() {
