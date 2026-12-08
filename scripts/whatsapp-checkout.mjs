@@ -32,8 +32,8 @@ export function renderOrderItem(id,n,editable=false){
   ['Diferenciais',p.features],
   ['Materiais',p.materials]
  ].filter(([,value])=>String(value||'').trim()).map(([label,value])=>'<div class="item-note"><dt>'+label+'</dt><dd>'+safe(value)+'</dd></div>').join('');
- const minusIcon=typeof icon==='function'?icon('minus'):'<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#minus"/></svg>';
- const plusIcon=typeof icon==='function'?icon('plus'):'<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#plus"/></svg>';
+ const minusIcon='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#minus"/></svg>';
+ const plusIcon='<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#plus"/></svg>';
  return '<article class="cartrow'+(editable?'':' order-item')+'">'
   +'<div class="cart-item-top">'
   +(thumb?'<div class="cart-thumb">'+thumb+'</div>':'')
