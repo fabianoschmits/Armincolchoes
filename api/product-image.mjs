@@ -18,7 +18,7 @@ export function createProductImageHandler({env=process.env,createClientFn=create
    if(typeof reference!=='string'||!reference.startsWith(prefix)||!(/^[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(reference.slice(prefix.length))))return missing();
    const image=await client.storage.from('armin-drafts').download(reference.slice('storage://armin-drafts/'.length));
    if(image.error||!image.data||image.data.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(image.data.type))return missing();
-   res.statusCode=200;res.setHeader('Content-Type',image.data.type);res.setHeader('Cache-Control','public, max-age=60, s-maxage=60');
+   res.statusCode=200;res.setHeader('Content-Type',image.data.type);
    res.end(req.method==='HEAD'?undefined:Buffer.from(await image.data.arrayBuffer()));
   }catch{return missing();}
  };
