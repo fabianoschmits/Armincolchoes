@@ -269,7 +269,8 @@ function updateList() {
   const allowed=active==='all'?['pause','draft','delete']:listingActions(active);
   const bulk=canManageProducts()&&visible.length?'<div class="admin-bulk"><button class="btn out small" type="button" data-toggle-selection>'+ (selecting?'Cancelar seleção':'Selecionar')+'</button>'+(selecting?'<label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span>'+allowed.map(action=>'<button class="btn out small" type="button" data-bulk-transition="'+action+'" disabled>'+actionLabels[action]+'</button>').join(''):'')+'</div>':'';
   el.innerHTML = bulk + (list.length ? '<div class="admin-grid">' + visible.map(productCard).join('') + '</div>' : '<div class="card empty">Nenhum produto encontrado.</div>') + '<div class="pages"><small>Página ' + page + ' de ' + pages + '</small><div><button class="btn out small" data-page="-1" ' + (page === 1 ? 'disabled' : '') + '>Anterior</button> <button class="btn out small" data-page="1" ' + (page === pages ? 'disabled' : '') + '>Próxima</button></div></div>';
-  $('#stats').innerHTML = statCards();
+  const statsEl = $('#stats');
+  if (statsEl) statsEl.innerHTML = statCards();
   updateSelectionUI();
   rememberPage();
 }
