@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createEditorDraftMemory, createEditorSectionMemory, revealEditorControl, validateEditorForm} from '../admin/editor-state.js';
+import * as editorState from '../admin/editor-state.js';
+const {createEditorDraftMemory, createEditorSectionMemory, revealEditorControl, validateEditorForm}=editorState;
 
 test('unsaved product edits survive panel navigation and disappear after a successful save', () => {
   const drafts=createEditorDraftMemory();
@@ -30,16 +31,16 @@ test('section expansion is remembered separately for each announcement and staff
   const sections=createEditorSectionMemory(storage,'staff-a');
   assert.equal(sections.isOpen('p1','info'),true);
   assert.equal(sections.isOpen('p1','prices'),true);
-  assert.equal(sections.isOpen('p1','photos'),false);
+  assert.equal(sections.isOpen('p1','photos'),true);
   assert.equal(sections.isOpen('p1','characteristics'),false);
-  assert.equal(sections.isOpen('p1','stock'),false);
+  assert.equal(sections.isOpen('p1','stock'),true);
   assert.equal(sections.isOpen('p1','seo'),false);
   sections.setOpen('p1','info',false);
   sections.setOpen('p1','photos',true);
   assert.equal(createEditorSectionMemory(storage,'staff-a').isOpen('p1','info'),false);
   assert.equal(createEditorSectionMemory(storage,'staff-a').isOpen('p1','photos'),true);
-  assert.equal(sections.isOpen('p2','photos'),false);
-  assert.equal(createEditorSectionMemory(storage,'staff-b').isOpen('p1','photos'),false);
+  assert.equal(sections.isOpen('p2','photos'),true);
+  assert.equal(createEditorSectionMemory(storage,'staff-b').isOpen('p1','photos'),true);
 });
 
 test('the invalid field is revealed before the browser is asked to focus it', () => {
@@ -57,4 +58,15 @@ test('jumping to an editor control opens its group without changing other groups
   revealEditorControl({closest:()=>group});
   assert.equal(group.open,true);
   assert.equal(other.open,false);
+});
+
+test('editor section jumps address a stable key and focus its disclosure after reordering',()=>{
+ const calls=[];
+ const photos={open:false,scrollIntoView:options=>calls.push(options.block),querySelector:()=>({focus:()=>calls.push('focus')})};
+ const root={querySelector:selector=>selector==='#editor-section-photos'?photos:null};
+ assert.equal(typeof editorState.jumpToEditorSection,'function');
+ assert.equal(editorState.jumpToEditorSection(root,'photos'),photos);
+ assert.equal(photos.open,true);
+ assert.deepEqual(calls,['start','focus']);
+ assert.equal(editorState.jumpToEditorSection(root,'missing'),null);
 });

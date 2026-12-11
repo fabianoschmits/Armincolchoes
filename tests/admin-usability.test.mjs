@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {parseMoney} from '../admin/money.js';
+import {parseMoney,formatMoneyInput} from '../admin/money.js';
 import {hasUnpublishedChanges,toProductModel,toProductPayload} from '../admin/product-model.js';
 import {createEditorDraftMemory} from '../admin/editor-state.js';
 
 const source=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
 function functionSource(name){
-  const start=source.indexOf('function '+name+'(');
+  let start=source.indexOf('function '+name+'(');
   assert.notEqual(start,-1,'production helper '+name+' exists');
+  if(source.slice(start-6,start)==='async ')start-=6;
   const end=source.indexOf('\n}',start);
   const firstLineEnd=source.indexOf('\n',start);
   return source.slice(start,source.slice(start,firstLineEnd).endsWith('}')?firstLineEnd:end+2);
@@ -98,4 +99,164 @@ test('the variations disclosure shows the family name or an explicit no-family s
  const {context,current,summary}=editorContext();summary.dataset.editorSummary='variations';
  context.updateEditorSummaries();assert.equal(summary.textContent,'Sem família');
  context.groups=[{id:'group',name:'Wellness Pocket',brand_id:1}];current.productGroupId='group';context.updateEditorSummaries();assert.equal(summary.textContent,'Wellness Pocket');
+});
+
+test('a family created for another brand is cleared from both the model and the cached selector',()=>{
+ const {context,current,fields,nodes}=editorContext();
+ context.groups=[{id:'other-brand-family',name:'Família de outra marca',brand_id:2}];
+ const group=select('productGroupId','other-brand-family');group.dataset={brandId:'1'};
+ nodes['#product-group-select']=group;fields.push(group);current.productGroupId=group.value;
+ context.updatePreview();
+ assert.equal(current.productGroupId,null);
+ assert.equal(group.value,'','the visible selector must not restore an incompatible family on save');
+ context.syncForm();assert.equal(current.productGroupId,null);
+});
+
+test('publication review exposes changes to identifiers, minimum stock and retained commercial metadata',()=>{
+ const {context,current}=editorContext();
+ context.toProductPayload=toProductPayload;
+ vm.runInContext(functionSource('publicationDiffSummary'),context);
+ const patches=[['sku','NOVO-SKU','SKU'],['ean','7890123456789','EAN'],['minimum',4,'Estoque mínimo'],['featured',true,'Destaque'],['sourceUrl','https://example.test/ficha','Origem']];
+ for(const [key,value,label] of patches){
+  const edited={...current,[key]:value};
+  assert.equal(hasUnpublishedChanges(edited,context.brands),true);
+  const review=context.publicationDiffSummary(edited);
+  assert.match(review,new RegExp(label));
+  assert.doesNotMatch(review,/Nenhuma alteração pendente/);
+ }
+});
+
+test('first access accepts a missing commercial phone without an unlock step',()=>{
+ const context=vm.createContext({identity:{id:'seller',role:'seller',fullName:'Pessoa',email:'p@example.test',phone:''},isAdmin:()=>false,formatPhoneInput:value=>value||'',errorBox:()=>''});
+ vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
+ vm.runInContext(functionSource('profilePage'),context);
+ const first=context.profilePage();
+ const phone=/<input\b[^>]*name="phone"[^>]*>/.exec(first)?.[0];
+ assert.ok(phone);
+ assert.doesNotMatch(phone,/\breadonly\b/);
+ assert.match(phone,/\brequired\b/);
+ assert.match(first,/primeiro acesso|Complete seu perfil/i);
+ context.identity.phone='5551999991234';
+ assert.match(/<input\b[^>]*name="phone"[^>]*>/.exec(context.profilePage())[0],/\breadonly\b/);
+});
+
+test('the current admin can edit contact details while their role and access remain protected',()=>{
+ let markup='';
+ const member={user_id:'self',full_name:'Admin',email:'a@example.test',role:'admin',active:true,phone:''};
+ const context=vm.createContext({identity:{id:'self',role:'admin'},teamMembers:[member,{...member,user_id:'other'}],isAdmin:()=>true,formatPhoneInput:value=>value||'',errorBox:()=>'',dialogHead:()=>'',showDialog:value=>markup=value});
+ vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
+ vm.runInContext(functionSource('openTeamAccess'),context);
+ context.openTeamAccess('self');
+ assert.match(/<select\b[^>]*name="role"[^>]*>/.exec(markup)[0],/\bdisabled\b/);
+ assert.match(/<input\b[^>]*name="active"[^>]*>/.exec(markup)[0],/\bdisabled\b/);
+ assert.match(markup,/própri[ao].*(permiss|acesso)|permiss.*própri[ao]/i);
+ assert.doesNotMatch(markup,/data-delete-staff/);
+ context.openTeamAccess('other');
+ assert.doesNotMatch(/<select\b[^>]*name="role"[^>]*>/.exec(markup)[0],/\bdisabled\b/);
+ assert.match(markup,/data-delete-staff="other"/);
+});
+
+test('saving the current admin never submits a self-demotion from form state',async()=>{
+ let payload;
+ const context=vm.createContext({identity:{id:'self',role:'admin'},isAdmin:()=>true,backend:{updateStaff:async value=>payload=value},operation:async task=>task(()=>true),dialog:{close(){}},notify(){},renderTeam:async()=>{}});
+ vm.runInContext(functionSource('saveTeamAccess'),context);
+ await context.saveTeamAccess({reportValidity:()=>true,dataset:{id:'self'},elements:{fullName:{value:' Admin '},role:{value:'seller'},active:{checked:false},phone:{value:''},password:{value:''}}});
+ assert.equal(payload.role,'admin');
+ assert.equal(payload.active,true);
+ assert.equal(payload.fullName,'Admin');
+});
+
+test('stock management names its task and offers adjustment without opening the actions menu',()=>{
+ const context=vm.createContext({route:'estoque',routeSections:{},listingLabels:{all:'Todos os anúncios'},canManageProducts:()=>true,heading:(title,description)=>'<h1>'+title+'</h1><p>'+description+'</p>',query:'',brand:'',status:'',brandNames:()=>[],opts:()=>'',errorBox:()=>''});
+ vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
+ vm.runInContext(functionSource('listPage'),context);
+ assert.match(context.listPage(),/<h1>Estoque<\/h1>/);
+ const {context:cards,current}=editorContext();
+ Object.assign(cards,{route:'estoque',listingSection:()=> 'announced',listingActions:()=>['pause'],actionLabels:{pause:'Pausar'},listingLabels:{announced:'Anunciados'},safeImg:value=>value,pic:()=>'',pill:()=>'',selecting:false});
+ vm.runInContext(functionSource('productCard'),cards);
+ const markup=cards.productCard(current);
+ const mainActions=/<div class="card-actions[^\"]*">([\s\S]*?)<\/div>/.exec(markup)?.[1]||'';
+ assert.match(mainActions,/data-move="p1"/);
+});
+
+test('quick taxonomy creation accepts backend limits and internal brand logo references',()=>{
+ let markup='';
+ const context=vm.createContext({showDialog:value=>markup=value,dialogHead:()=>'',errorBox:()=>'',brandCatalogRows:()=>'',categoryCatalogRows:()=>''});
+ for(const name of ['taxonomyFields','openBrandCatalogModal','openCategoryCatalogModal']){
+  if(name==='taxonomyFields'&&!source.includes('function taxonomyFields('))continue;
+  vm.runInContext(functionSource(name),context);
+ }
+ context.openBrandCatalogModal();
+ assert.match(/<input\b[^>]*name="name"[^>]*>/.exec(markup)[0],/maxlength="100"/);
+ assert.match(/<input\b[^>]*name="website"[^>]*>/.exec(markup)[0],/maxlength="2048"/);
+ const logo=/<input\b[^>]*name="logoUrl"[^>]*>/.exec(markup)[0];
+ assert.match(logo,/type="text"/);
+ assert.match(logo,/maxlength="2048"/);
+ assert.match(markup,/\/marcas\//);
+ context.openCategoryCatalogModal();
+ assert.match(markup,/name="description"[^>]*maxlength="2000"/);
+});
+
+test('editor keeps every product control once and associates the brand and category text with their selects',()=>{
+ const {context,current}=editorContext();
+ Object.assign(context,{formatMoneyInput,brandNames:()=>['Castor'],categoryNames:()=>['Colchões'],editorSections:()=>({isOpen:()=>true}),sizes:{Casal:{}},errorBox:()=>'',carouselHighlightMarkup:()=>'',listingSection:()=> 'announced',pill:()=>''});
+ for(const name of ['field','section','editor'])vm.runInContext(functionSource(name),context);
+ const markup=context.editor();
+ for(const name of ['name','brand','cat','sku','ean','description','size','type','comfort','density','width','length','height','weight','color','warranty','materials','features','price','old','installments','offerStart','offerEnd','interestFree','stock','minimum','productGroupId']){
+  assert.equal((markup.match(new RegExp('name="'+name+'"','g'))||[]).length,1,name+' remains editable exactly once');
+ }
+ for(const [key,label] of [['brand','Marca'],['cat','Categoria']]){
+  const control=/<select[^>]*name="PLACEHOLDER"[^>]*>/.source.replace('PLACEHOLDER',key);
+  const id=/\bid="([^"]+)"/.exec(new RegExp(control).exec(markup)[0])?.[1];
+  assert.ok(id,key+' has a stable id');
+  assert.match(markup,new RegExp('<label[^>]*for="'+id+'"[^>]*>'+label+'<'));
+ }
+ assert.equal(current.publicationSnapshot.product.stock,2,'rendering does not replace retained metadata');
+});
+
+test('saving the required first-access contact returns to the panel only after a confirmed save',async()=>{
+ let active=true;
+ const location={hash:'#/perfil'};
+ const context=vm.createContext({identity:{id:'seller',phone:''},location,clearError(){},backend:{updateProfile:async()=>({id:'seller',phone:'5551999991234'})},operation:async task=>task(()=>active),updateShell(){},notify(){}});
+ vm.runInContext(functionSource('saveProfile'),context);
+ const form={reportValidity:()=>true,elements:{fullName:{value:'Pessoa'},phone:{value:'(51) 99999-1234'}}};
+ active=false;await context.saveProfile(form);assert.equal(location.hash,'#/perfil');
+ active=true;await context.saveProfile(form);assert.equal(location.hash,'/inicio');
+});
+
+test('editing text preserves the family selector and carousel position controls',()=>{
+ const {context,nodes}=editorContext();let familyReplacements=0,slotReplacements=0,previewUpdates=0;
+ nodes['#product-group-select']={dataset:{brandId:'1'},set innerHTML(_html){familyReplacements++;}};
+ nodes['#carousel-editor-panel']={set innerHTML(_html){slotReplacements++;}};
+ nodes['#carousel-editor-panel .carousel-preview-stage']={set outerHTML(_html){previewUpdates++;}};
+ context.carouselPreviewHtml=()=>'<div>Updated preview</div>';
+ context.carouselHighlightMarkup=()=>'<div>All carousel controls</div>';
+ context.updatePreview();
+ assert.equal(familyReplacements,0,'typing must not replace a focused family selector');
+ assert.equal(slotReplacements,0,'the input event must not detach a radio before its change event');
+ assert.equal(previewUpdates,1);
+});
+
+test('new stock movements remain unavailable until the initial draft is saved',()=>{
+ const {context,current,nodes}=editorContext();
+ const move={disabled:false},note={textContent:''};
+ nodes['[data-editor-stock-move]']=move;nodes['[data-stock-move-note]']=note;
+ current.updatedAt=null;context.updatePublishState();
+ assert.equal(move.disabled,true);
+ assert.match(note.textContent,/salve o rascunho primeiro/i);
+ current.updatedAt='2026-12-11T12:00:00Z';context.updatePublishState();
+ assert.equal(move.disabled,false);
+ assert.doesNotMatch(note.textContent,/salve o rascunho primeiro/i);
+});
+
+test('every listing state keeps the other lifecycle destinations reachable from the listing itself',()=>{
+ const sections={anuncios:'announced',rascunhos:'draft',pausados:'paused','sem-estoque':'zero',excluidos:'deleted'};
+ const labels={announced:'Anunciados',draft:'Rascunhos',paused:'Pausados',zero:'Sem estoque',deleted:'Excluídos'};
+ const context=vm.createContext({route:'anuncios',routeSections:sections,listingLabels:labels,heading:()=>'',query:'',brand:'',status:'',brandNames:()=>[],opts:()=>'',errorBox:()=>'',currentSection:()=>sections[context.route],products:[],statusMatches:()=>true});
+ vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
+ for(const name of ['statCards','listPage'])vm.runInContext(functionSource(name),context);
+ for(const route of Object.keys(sections)){
+  context.route=route;const markup=context.listPage();
+  for(const state of Object.values(sections))assert.match(markup,new RegExp('data-stat="'+state+'"'),route+' can navigate to '+state);
+ }
 });
