@@ -6,6 +6,7 @@ import {validateTaxonomy,validateCollection,validateRegion,validateStoreSettings
 const messages = {
   AUTH_REQUIRED: 'Entre na sua conta para acessar o painel.',
   ACCESS_DENIED: 'Sua conta não tem permissão para esta ação.',
+  ACCOUNT_INACTIVE: 'Sua conta está temporariamente inativa para os anúncios do site. Fale com o administrador da loja para reativar seu acesso.',
   INVALID_CREDENTIALS: 'Nome ou senha incorretos. Confira os dados e tente novamente.',
   AMBIGUOUS_NAME: 'Há mais de uma conta com esse nome. Entre usando seu e-mail.',
   AUTH_UPDATED_ACCESS_FAILED: 'Nome ou senha já atualizados, mas não foi possível alterar o acesso da conta. Recarregue a equipe e confira as permissões antes de tentar novamente.',
@@ -65,7 +66,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     try { return await operation(); }
     catch (error) {
       const safe = normalizeBackendError(error);
-      if (safe.code === 'AUTH_REQUIRED' || safe.code === 'ACCESS_DENIED') clearPrivateData();
+      if (safe.code === 'AUTH_REQUIRED' || safe.code === 'ACCESS_DENIED' || safe.code === 'ACCOUNT_INACTIVE') clearPrivateData();
       throw safe;
     }
   }
@@ -85,7 +86,8 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     assertCurrent(generation);
     if (staffResult.error) throw staffResult.error;
     const staff = staffResult.data;
-    if (!staff || staff.active !== true || !['admin', 'seller'].includes(staff.role)) { clearPrivateData(); return null; }
+    if (staff && staff.active !== true && ['admin', 'seller'].includes(staff.role)) { clearPrivateData(); throw failure('ACCOUNT_INACTIVE'); }
+    if (!staff || !['admin', 'seller'].includes(staff.role)) { clearPrivateData(); return null; }
     cacheUserId = user.id;
     const contact=await client.from('staff_contacts').select('phone').eq('user_id',user.id).maybeSingle();
     assertCurrent(generation);if(contact.error)throw contact.error;
