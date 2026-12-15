@@ -691,3 +691,31 @@ dialog .head>button{width:auto!important;flex:0 0 auto;align-self:flex-start}
 .theme-preview[data-celebration="natal"] .tp-topline:before,.theme-preview[data-celebration="natal"] .tp-card:before{animation:tp-pisca 1.7s ease-in-out infinite}
 .theme-preview[data-celebration="natal"] .tp-card:before{animation-delay:.5s}
 @media(prefers-reduced-motion:reduce){.theme-preview[data-celebration="natal"] .tp-topline:before,.theme-preview[data-celebration="natal"] .tp-card:before{animation:none}}
+
+/* Reorganização: subpáginas de configurações, campos bloqueados e filtros retraídos */
+.settings-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+.settings-subnav a{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:13px;font-weight:500;color:var(--navy);text-decoration:none}
+.settings-subnav a.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.settings-lock-note{font-size:13px;line-height:1.6;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:var(--surface-radius);padding:12px 14px;margin:0}
+.settings-fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:18px}
+.settings-fields:disabled{opacity:.75}
+.settings-fields:disabled input,.settings-fields:disabled select,.settings-fields:disabled textarea{background:var(--bg);color:var(--muted);cursor:not-allowed}
+.settings-actions{justify-content:flex-start}
+.filters-collapsible .filters-toggle{white-space:nowrap;align-self:end}
+.filters-chevron{display:inline-block;transition:transform .25s}
+.filters-toggle[aria-expanded="true"] .filters-chevron{transform:rotate(180deg)}
+.filters-advanced{display:flex;gap:12px;flex-wrap:wrap;align-items:end;flex-basis:100%}
+.filters-advanced[hidden]{display:none}
+.filters-advanced>.field{flex:1;min-width:170px}
+.tools.filters-collapsible{grid-template-columns:minmax(180px,2fr) auto}
+.tools .filters-advanced{display:grid;grid-template-columns:minmax(130px,1fr) minmax(130px,1fr) auto;gap:12px;align-items:end}
+.tools .filters-advanced[hidden]{display:none}
+.tools .filters-advanced label{font-size:12px;font-weight:500;gap:7px}
+@media(max-width:760px){
+ .settings-subnav a{flex:1 1 42%;text-align:center}
+ .tools.filters-collapsible{grid-template-columns:minmax(0,1fr) auto}
+ .tools .filters-advanced{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .tools .filters-advanced .filterbuttons{grid-column:1/-1}
+ .filters-advanced>.field{min-width:100%;flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){.filters-chevron{transition:none}}

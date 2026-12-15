@@ -65,11 +65,15 @@ const navigation=()=>createNavigationMemory(sessionStorage,'staff-'+identity.id)
 const editorSections=()=>createEditorSectionMemory(sessionStorage,identity.id);
 function rememberEditorDraft(){if(current&&$('#editorform')&&canManageProducts()){syncForm();editorDrafts.remember(current,editorBaseline);}}
 function editorHasChanges(){rememberEditorDraft();return Boolean(current&&editorDrafts.get(current.id));}
-function confirmEditorNavigation(){return !editorHasChanges()||window.confirm('Este anúncio tem alterações não salvas. Sair da edição? Você poderá retomá-las neste painel enquanto não recarregar a página nem sair da conta.');}
+function confirmEditorNavigation(targetHash){
+ if(!editorHasChanges())return true;
+ openConfirmAction({title:'Sair da edição?',description:'Este anúncio tem alterações não salvas. Você poderá retomá-las neste painel enquanto não recarregar a página nem sair da conta.',actionLabel:'Sair da edição',run:async()=>{approvedEditorHash=targetHash;dialog.close();location.hash=targetHash;}});
+ return false;
+}
 function rememberPage(){if(!identity||!visibleHash||visibleHash!==(location.hash||'#/inicio'))return;navigation().set(visibleHash,{y:window.scrollY,page,query,brand,status,selectedStat});}
 function closeMenus(){ $('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');panelA11y.sync();}
 function returnToList(){const origin=identity&&navigation().get('editor-origin');const target=origin?.hash||'#/anuncios';history.replaceState(null,'',target);render();}
-document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#/"]');if(!a||mutationBusy||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||a.target==='_blank')return;if(a.hash!==location.hash){if(!confirmEditorNavigation()){event.preventDefault();event.stopImmediatePropagation();return;}approvedEditorHash=a.hash;}rememberPage();if(identity&&listRoutes.has(route)&&/^#\/(editar|novo)(\/|$)/.test(a.getAttribute('href')))navigation().set('editor-origin',{hash:location.hash||'#/inicio'});},true);
+document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#/"]');if(!a||mutationBusy||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||a.target==='_blank')return;if(a.hash!==location.hash){if(a.hash!==approvedEditorHash&&!confirmEditorNavigation(a.hash)){event.preventDefault();event.stopImmediatePropagation();return;}approvedEditorHash=a.hash;}rememberPage();if(identity&&listRoutes.has(route)&&/^#\/(editar|novo)(\/|$)/.test(a.getAttribute('href')))navigation().set('editor-origin',{hash:location.hash||'#/inicio'});},true);
 window.addEventListener('scroll',()=>{if(!mutationBusy)rememberPage();},{passive:true});
 window.addEventListener('pagehide',rememberPage);
 window.addEventListener('beforeunload',event=>{rememberEditorDraft();if(editorDrafts.hasChanges()){event.preventDefault();event.returnValue='';}});
@@ -271,7 +275,7 @@ function productCard(p){
 
 function listPage() {
   const title=route==='estoque'?'Estoque':listingLabels[routeSections[route]]||'Visão geral';
-  return heading(title, route === 'estoque' ? 'Registre vendas e reposições.' : 'Gerencie seus anúncios e prepare novos produtos.') + (route !== 'estoque' ? '<div id="stats">' + statCards() + '</div>' : '') + '<section class="listing"><div class="listheading"><h2 id="list-title">Anúncios</h2><small id="list-count"></small></div><form class="tools" id="listfilters"><label class="filter-search"><span>Pesquisar</span><input id="query" type="search" placeholder="Nome, marca ou SKU" value="' + esc(query) + '"></label><label><span>Marca</span><select id="brandfilter">' + opts(brandNames(), brand, 'Todas as marcas') + '</select></label><label><span>Status</span><select id="statusfilter">' + opts(['Disponível', 'Sem estoque'], status, 'Todos os status') + '</select></label><div class="filterbuttons"><button class="btn" type="submit">Aplicar</button><button class="btn out" type="button" data-reset-filters>Limpar</button></div></form>' + errorBox('listerror') + '<div id="results"></div></section>';
+  return heading(title, route === 'estoque' ? 'Registre vendas e reposições.' : 'Gerencie seus anúncios e prepare novos produtos.') + (route !== 'estoque' ? '<div id="stats">' + statCards() + '</div>' : '') + '<section class="listing"><div class="listheading"><h2 id="list-title">Anúncios</h2><small id="list-count"></small></div><form class="tools filters-collapsible" id="listfilters"><label class="filter-search"><span>Pesquisar</span><input id="query" type="search" placeholder="Nome, marca ou SKU" value="' + esc(query) + '"></label><button type="button" class="btn out filters-toggle" data-filters-toggle aria-expanded="' + Boolean(brand||status) + '" aria-controls="listfilters-advanced">Filtros' + ((brand?1:0)+(status?1:0)?' ('+((brand?1:0)+(status?1:0))+')':'') + ' <span class="filters-chevron" aria-hidden="true">▾</span></button><div id="listfilters-advanced" class="filters-advanced"' + (brand||status?'':' hidden inert') + '><label><span>Marca</span><select id="brandfilter">' + opts(brandNames(), brand, 'Todas as marcas') + '</select></label><label><span>Status</span><select id="statusfilter">' + opts(['Disponível', 'Sem estoque'], status, 'Todos os status') + '</select></label><div class="filterbuttons"><button class="btn" type="submit">Aplicar</button><button class="btn out" type="button" data-reset-filters>Limpar</button></div></div></form>' + errorBox('listerror') + '<div id="results"></div></section>';
 }
 
 function updateSelectionUI() {
@@ -490,28 +494,42 @@ async function createTeamAccount(form) {
   const data=new FormData(form);
   const fullName=String(data.get('name')||'').trim();
   const normalized=fullName.toLowerCase();
-  if(normalized&&teamMembers.some(m=>m.active&&String(m.full_name||'').trim().toLowerCase()===normalized)){
-    if(!window.confirm('Já existe uma conta ativa com o nome "'+fullName+'". Se dois vendedores tiverem o mesmo nome, não será possível entrar apenas pelo nome (será necessário usar o e-mail). Deseja criar mesmo assim?'))return;
-  }
-  await operation(async isActive=>{
+  const create=async()=>{
+   await operation(async isActive=>{
     await backend.createStaff({name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password')),phone:String(data.get('phone'))});
     if(!isActive())return;
     form.elements.password.value='';notify('Conta de vendedor criada.');location.hash='/equipe';
-  },'#teamerror');
+   },'#teamerror');
+  };
+  if(normalized&&teamMembers.some(m=>m.active&&String(m.full_name||'').trim().toLowerCase()===normalized)){
+    openConfirmAction({title:'Nome já existe na equipe',description:'Já existe uma conta ativa com o nome "'+fullName+'". Se dois vendedores tiverem o mesmo nome, não será possível entrar apenas pelo nome (será necessário usar o e-mail). Deseja criar mesmo assim?',actionLabel:'Criar mesmo assim',danger:false,errorTarget:'#confirmerror',run:async()=>{dialog.close();await create();}});
+    return;
+  }
+  await create();
 }
 function openTeamAccess(id) {
   if(!isAdmin())return;
   const member=teamMembers.find(p=>p.user_id===id);if(!member)return;
   const self=String(id).toLowerCase()===String(identity.id).toLowerCase(),protectedAccess=self?' disabled aria-describedby="self-access-note"':'';
-  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><div class="fields"><label class="field full">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field full">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label></div><p>Este contato recebe solicitações dos clientes. Deixe vazio para manter o número atual.</p><div class="fields"><label class="field">Papel da conta<select name="role"'+protectedAccess+'><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+protectedAccess+'> Conta ativa</label></div>'+(self?'<p class="notice" id="self-access-note">Sua própria permissão de administrador e seu acesso ficam protegidos. Você pode atualizar seu nome, WhatsApp e senha.</p>':'<p>Administradores também podem criar contas e gerenciar acessos. As alterações serão aplicadas ao salvar.</p>')+'<details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar conta</button></div>'+(!self?'<div class="team-danger-zone"><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Desativar conta</button></div>':'')+'</form>');
+  showDialog(dialogHead('Gerenciar conta',member.full_name||member.email)+'<form id="teamaccess" data-id="'+esc(id)+'" class="form"><p class="settings-lock-note" data-team-lock-note>Dados protegidos contra alteração acidental. Toque em “Editar” para liberar os campos.</p><fieldset class="settings-fields" data-team-fields disabled><div class="fields"><label class="field full">Nome completo<input name="fullName" type="text" minlength="2" maxlength="100" value="'+esc(member.full_name||'')+'" required></label><label class="field full">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" maxlength="30" value="'+esc(formatPhoneInput(member.phone))+'"></label></div><p>Este contato recebe solicitações dos clientes. Deixe vazio para manter o número atual.</p><div class="fields"><label class="field">Papel da conta<select name="role"'+protectedAccess+'><option value="seller" '+(member.role==='seller'?'selected':'')+'>Vendedor</option><option value="admin" '+(member.role==='admin'?'selected':'')+'>Administrador</option></select></label><label class="check"><input type="checkbox" name="active" '+(member.active?'checked':'')+protectedAccess+'> Conta ativa</label></div>'+(self?'<p class="notice" id="self-access-note">Sua própria permissão de administrador e seu acesso ficam protegidos. Você pode atualizar seu nome, WhatsApp e senha.</p>':'<p>Administradores também podem criar contas e gerenciar acessos. As alterações serão aplicadas ao salvar.</p>')+'<details id="team-password-box" class="checkout-options"><summary>Alterar senha</summary><label class="field">Nova senha<input name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" placeholder="Digite a nova senha"></label></details></fieldset>'+errorBox('teamaccesserror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Fechar</button><button class="btn" type="button" data-team-edit>Editar</button><button class="btn out" type="button" data-team-cancel-edit hidden>Cancelar edição</button><button class="btn" type="submit" data-team-save hidden>Salvar conta</button></div>'+(!self?'<div class="team-danger-zone" data-team-danger hidden><button type="button" class="btn out admin-delete-button" data-delete-staff="'+esc(id)+'">Desativar conta</button></div>':'')+'</form>');
 }
 async function saveTeamAccess(form) {
   if(!isAdmin()||!form.reportValidity())return;
   const self=String(form.dataset.id).toLowerCase()===String(identity.id).toLowerCase();
-  await operation(async isActive=>{
-    await backend.updateStaff({userId:form.dataset.id,fullName:form.elements.fullName?.value?.trim()||'',role:self?'admin':form.elements.role.value,active:self?true:form.elements.active.checked,phone:form.elements.phone.value,password:form.elements.password?.value||''});
+  const member=(typeof teamMembers!=='undefined'?teamMembers:[]).find(p=>p.user_id===form.dataset.id);
+  const payload={userId:form.dataset.id,fullName:form.elements.fullName?.value?.trim()||'',role:self?'admin':form.elements.role.value,active:self?true:form.elements.active.checked,phone:form.elements.phone.value,password:form.elements.password?.value||''};
+  const save=async()=>{await operation(async isActive=>{
+    await backend.updateStaff(payload);
     if(!isActive())return;dialog.close();notify('Acesso atualizado.');await renderTeam();
-  },'#teamaccesserror');
+  },'#teamaccesserror');};
+  const roleChanged=member&&!self&&payload.role!==member.role;
+  const deactivating=member&&member.active&&!payload.active;
+  if(roleChanged||deactivating){
+   const parts=[];if(roleChanged)parts.push('mudar o papel para '+(payload.role==='admin'?'Administrador':'Vendedor'));if(deactivating)parts.push('desativar a conta (a pessoa perde o acesso ao painel)');
+   openConfirmAction({title:'Confirmar alteração de acesso',description:'Você vai '+parts.join(' e ')+' de "'+(member.full_name||member.email)+'". Confirmar?',actionLabel:'Confirmar e salvar',danger:deactivating,run:async()=>{dialog.close();await save();}});
+   return;
+  }
+  await save();
 }
 
 function brandCatalogRows() {
@@ -596,7 +614,7 @@ function render() {
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
   if(route==='equipe'){ current=null;$('#crumb').textContent='Equipe';syncWorkspaceNavigation();void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
-  if(commercial?.handles(route)){current=null;$('#crumb').textContent=({'marcas':'Marcas','categorias':'Categorias','familias':'Famílias de produtos','colecoes':'Catálogos personalizados','entregas':'Entregas e fretes','estatisticas':'Estatísticas','configuracoes':'Configurações da loja'})[route];syncWorkspaceNavigation();void commercial.render(route);stopRestore=restoreNavigationPosition(remembered);return;}
+  if(commercial?.handles(route)){current=null;$('#crumb').textContent=route==='configuracoes'?({loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas'})[parts[1]]||'Configurações da loja':({'marcas':'Marcas','categorias':'Categorias','familias':'Famílias de produtos','colecoes':'Catálogos personalizados','entregas':'Entregas e fretes','estatisticas':'Estatísticas'})[route];syncWorkspaceNavigation();void commercial.render(route);stopRestore=restoreNavigationPosition(remembered);return;}
   if(route==='marcas'){ current=null;$('#crumb').textContent='Marcas';syncWorkspaceNavigation();main.innerHTML=brandsPage();stopRestore=restoreNavigationPosition(remembered);return; }
   if(route==='categorias'){ current=null;$('#crumb').textContent='Categorias';syncWorkspaceNavigation();main.innerHTML=categoriesPage();stopRestore=restoreNavigationPosition(remembered);return; }
   current = route === 'novo' && canManageProducts() ? editorDrafts.get(newEditorId)?.product||blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
@@ -682,7 +700,7 @@ function showDialog(markup) {
 }
 
 function dialogHead(title, description = '') { return '<div class="head"><div><h2>' + title + '</h2>' + (description ? '<p>' + esc(description) + '</p>' : '') + '</div><button type="button" class="btn out small dialog-close" data-close aria-label="Fechar">✕</button></div>'; }
-function openConfirmAction({title,description,actionLabel,run,errorTarget='#confirmerror'}){pendingConfirmAction={run,errorTarget};showDialog(dialogHead(title)+'<form id="confirmform" class="form"><p>'+esc(description)+'</p>'+errorBox('confirmerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn admin-danger" type="submit">'+esc(actionLabel)+'</button></div></form>');}
+function openConfirmAction({title,description,actionLabel,run,errorTarget='#confirmerror',danger=true}){pendingConfirmAction={run,errorTarget};showDialog(dialogHead(title)+'<form id="confirmform" class="form"><p>'+esc(description)+'</p>'+errorBox('confirmerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn'+(danger?' admin-danger':'')+'" type="submit">'+esc(actionLabel)+'</button></div></form>');}
 
 async function openMove(id) {
   if (!identity) return;
@@ -799,7 +817,7 @@ async function confirmDelete() {
 
 function profilePage(){
  const firstAccess=!identity.phone;
- return '<div class="head"><div><h1>'+(firstAccess?'Complete seu perfil':'Meu perfil')+'</h1><p>Seu contato comercial para receber solicitações dos clientes.</p></div></div><section class="card profile-card"><div class="profile-intro">'+(firstAccess?'<p class="notice">No primeiro acesso, cadastre seu WhatsApp com DDD para continuar no painel.</p>':'<p>Confira seu nome e seu WhatsApp. Use “Editar” ao lado do dado que deseja atualizar.</p>')+'</div><form id="profileform" class="form"><div class="fields"><label class="field full" for="profile-name">Nome completo<div class="field-with-action"><input id="profile-name" name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'"'+(!identity.fullName?'':' readonly')+' required>'+(!identity.fullName?'':'<button type="button" class="btn out small" data-unlock-profile="fullName">Editar</button>')+'</div></label><label class="field full" for="profile-phone">WhatsApp comercial com DDD<div class="field-with-action"><input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999" value="'+esc(formatPhoneInput(identity.phone))+'"'+(firstAccess?'':' readonly')+' required>'+(firstAccess?'':'<button type="button" class="btn out small" data-unlock-profile="phone">Editar</button>')+'</div></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label></div>'+errorBox('profileerror')+'<div class="form-actions"><button class="btn" type="submit">'+(firstAccess?'Salvar e acessar o painel':'Salvar perfil')+'</button></div></form></section>';
+ return '<div class="head"><div><h1>'+(firstAccess?'Complete seu perfil':'Meu perfil')+'</h1><p>Seu contato comercial para receber solicitações dos clientes.</p></div></div><section class="card profile-card"><div class="profile-intro">'+(firstAccess?'<p class="notice">No primeiro acesso, cadastre seu WhatsApp com DDD para continuar no painel.</p>':'<p class="settings-lock-note">Dados protegidos contra alteração acidental. Use “Editar” ao lado do dado que deseja atualizar.</p>')+'</div><form id="profileform" class="form"><div class="fields"><label class="field full" for="profile-name">Nome completo<div class="field-with-action"><input id="profile-name" name="fullName" autocomplete="name" minlength="2" maxlength="100" value="'+esc(identity.fullName)+'"'+(!identity.fullName?'':' readonly')+' required>'+(!identity.fullName?'':'<button type="button" class="btn out small" data-unlock-profile="fullName">Editar</button>')+'</div></label><label class="field full" for="profile-phone">WhatsApp comercial com DDD<div class="field-with-action"><input id="profile-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999" value="'+esc(formatPhoneInput(identity.phone))+'"'+(firstAccess?'':' readonly')+' required>'+(firstAccess?'':'<button type="button" class="btn out small" data-unlock-profile="phone">Editar</button>')+'</div></label><label class="field">E-mail<input value="'+esc(identity.email)+'" readonly></label><label class="field">Permissão<input value="'+(isAdmin()?'Administrador':'Vendedor')+'" readonly></label></div>'+errorBox('profileerror')+'<div class="form-actions"><button class="btn" type="submit">'+(firstAccess?'Salvar e acessar o painel':'Salvar perfil')+'</button></div></form></section>';
 }
 function passwordPage(){return '<div class="head"><h1>Trocar senha</h1></div><section class="card"><form id="passwordform" class="form"><label class="field">Senha atual<input type="password" name="currentPassword" autocomplete="current-password" required></label><label class="field">Nova senha<input type="password" name="newPassword" autocomplete="new-password" minlength="8" maxlength="72" required></label><label class="field">Confirme a nova senha<input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" maxlength="72" required></label>'+errorBox('passworderror')+'<button class="btn" type="submit">Salvar nova senha</button></form></section>';}
 async function saveProfile(form){if(!form.reportValidity())return;const firstAccess=!identity.phone;clearError('#profileerror');await operation(async isActive=>{const updated=await backend.updateProfile({fullName:form.elements.fullName.value,phone:form.elements.phone.value});if(!isActive())return;identity=updated;updateShell();notify('Perfil atualizado.');if(firstAccess)location.hash='/inicio';},'#profileerror');}
@@ -904,9 +922,10 @@ async function login(form) {
   } finally { authBusy = false; if (button.isConnected) button.disabled = false; main.removeAttribute('aria-busy'); }
 }
 
-async function signOut() {
+async function signOut(confirmed=false) {
   if (authBusy || mutationBusy) return;
-  rememberEditorDraft();if(editorDrafts.hasChanges()&&!window.confirm('Há anúncios com alterações não salvas. Sair da conta e descartar essas alterações?'))return;
+  rememberEditorDraft();
+  if(!confirmed&&editorDrafts.hasChanges()){openConfirmAction({title:'Sair da conta?',description:'Há anúncios com alterações não salvas. Sair da conta e descartar essas alterações?',actionLabel:'Sair e descartar',run:async()=>{dialog.close();await signOut(true);}});return;}
   authBusy = true;
   let failed = false;
   try { try{await backend.touchSession(true);}catch{} await backend.signOut(); }
@@ -1033,6 +1052,12 @@ document.addEventListener('click', event => {
     openConfirmAction({title:'Excluir categoria',description:'Excluir a categoria "'+(item?.name||'')+'"? Anúncios vinculados impedem a exclusão.',actionLabel:'Excluir categoria',run:async isActive=>{const result=await backend.deleteCategory(categoryId);if(!isActive())return;categories=result.categories;dialog.close();syncEditorSelect('cat',categoryNames());notify('Categoria excluída.');}});
     return;
   }
+  const filtersToggle=event.target.closest('[data-filters-toggle]');
+  if(filtersToggle){const panel=document.getElementById('listfilters-advanced');if(panel){const open=filtersToggle.getAttribute('aria-expanded')!=='true';filtersToggle.setAttribute('aria-expanded',String(open));panel.hidden=!open;panel.inert=!open;}return;}
+  const teamEditBtn=event.target.closest('[data-team-edit]');
+  if(teamEditBtn){const form=teamEditBtn.closest('#teamaccess');if(form){form.querySelector('[data-team-fields]').disabled=false;form.querySelector('[data-team-lock-note]').textContent='Editando esta conta. Salve para aplicar ou cancele a edição para descartar.';teamEditBtn.hidden=true;form.querySelector('[data-team-cancel-edit]').hidden=false;form.querySelector('[data-team-save]').hidden=false;const danger=form.querySelector('[data-team-danger]');if(danger)danger.hidden=false;form.elements.fullName?.focus();}return;}
+  const teamCancelBtn=event.target.closest('[data-team-cancel-edit]');
+  if(teamCancelBtn){openTeamAccess(teamCancelBtn.closest('#teamaccess')?.dataset.id);return;}
   const unlockBtn=event.target.closest('[data-unlock-profile]');
   if(unlockBtn){
     const input=$('#profileform')?.elements.namedItem(unlockBtn.dataset.unlockProfile);
@@ -1117,10 +1142,9 @@ document.addEventListener('change',event=>{
     const occupantId=event.target.dataset.occupantId;
     const occupantName=event.target.dataset.occupantName;
     if(occupantId&&occupantId!==current.id){
-      if(!window.confirm('A posição '+(pos+1)+' já é ocupada por "'+occupantName+'". Deseja substituir este destaque ao publicar?')){
-        refreshCarouselEditor();
-        return;
-      }
+      refreshCarouselEditor();
+      openConfirmAction({title:'Substituir destaque?',description:'A posição '+(pos+1)+' já é ocupada por "'+occupantName+'". Deseja substituir este destaque ao publicar?',actionLabel:'Substituir destaque',danger:false,run:async()=>{current.draftCarouselPosition=pos;dialog.close();refreshCarouselEditor();}});
+      return;
     }
     current.draftCarouselPosition=pos;
     refreshCarouselEditor();
@@ -1128,7 +1152,7 @@ document.addEventListener('change',event=>{
 });
 document.addEventListener('toggle',event=>{const group=event.target;if(!identity||!current||!group.matches?.('#editorform > details.editor-section'))return;editorSections().setOpen(current.id,group.dataset.editorSection,group.open);},true);
 document.addEventListener('invalid',event=>{if(event.target.closest('#editorform'))revealEditorControl(event.target);},true);
-window.addEventListener('hashchange', () => {if(mutationBusy||(location.hash!==approvedEditorHash&&!confirmEditorNavigation())){history.replaceState(null,'',visibleHash||'#/inicio');approvedEditorHash='';return;}approvedEditorHash='';if(dialog.open)dialog.close();selection.setContext('route-'+location.hash,[]);render();});
+window.addEventListener('hashchange', () => {const target=location.hash;if(mutationBusy||(target!==approvedEditorHash&&!confirmEditorNavigation(target))){history.replaceState(null,'',visibleHash||'#/inicio');return;}approvedEditorHash='';if(dialog.open)dialog.close();selection.setContext('route-'+location.hash,[]);render();});
 function refreshIdentity() {
   if (!identity || authBusy || mutationBusy || identityRefresh) return;
   identityRefresh = true;
