@@ -1,0 +1,420 @@
+{
+ "fonte": "Armin_Catalogo_Interno_Estoque_com_Fotos.pdf (15/12/2026)",
+ "estrutura": "produtos-reais/<marca>/<modelo>/<cor>.svg (foto embutida); fotos extras futuras entram na mesma pasta e no manifesto",
+ "familias": {
+  "Anjos Base Box Extra Firme": {
+   "fotos": [],
+   "skus": [
+    "19099"
+   ],
+   "foto_pendente": true
+  },
+  "Anjos Base Box Royal": {
+   "fotos": [],
+   "skus": [
+    "18091"
+   ],
+   "foto_pendente": true
+  },
+  "Anjos Capa para Formação de Conjunto Hotel Anjos": {
+   "fotos": [],
+   "skus": [
+    "19335"
+   ],
+   "foto_pendente": true
+  },
+  "Anjos Colchão Orthosono D33": {
+   "fotos": [
+    "/produtos-reais/anjos/colchao-orthosono-d33/principal.svg"
+   ],
+   "skus": [
+    "17561",
+    "20887"
+   ],
+   "foto_pendente": false
+  },
+  "Anjos Colchão Orthosono One D33": {
+   "fotos": [
+    "/produtos-reais/anjos/colchao-orthosono-one-d33/principal.svg"
+   ],
+   "skus": [
+    "20297"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Base Box Suede Liso": {
+   "fotos": [
+    "/produtos-reais/gazin/base-box-suede-liso/marrom.svg"
+   ],
+   "skus": [
+    "21932",
+    "21930",
+    "21933",
+    "21931"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Base Box Suede New": {
+   "fotos": [],
+   "skus": [
+    "22033",
+    "22032"
+   ],
+   "foto_pendente": true
+  },
+  "Gazin Base Box Tradicional": {
+   "fotos": [],
+   "skus": [
+    "21058",
+    "21506",
+    "21211",
+    "21598",
+    "20958",
+    "21060"
+   ],
+   "foto_pendente": true
+  },
+  "Gazin Cama Box Conjugada Supreme Euro": {
+   "fotos": [
+    "/produtos-reais/gazin/cama-box-conjugada-supreme-euro/cinza-preto.svg"
+   ],
+   "skus": [
+    "21937"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Dream D20": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-dream-d20/cinza.svg"
+   ],
+   "skus": [
+    "20950",
+    "20951"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Dream D33": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-dream-d33/preto.svg"
+   ],
+   "skus": [
+    "20952",
+    "20957",
+    "20954",
+    "20955",
+    "20956"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Flora": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-flora/marrom-floral.svg"
+   ],
+   "skus": [
+    "22131",
+    "22132"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Infantil Supreme D18": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-infantil-supreme-d18/principal.svg"
+   ],
+   "skus": [
+    "21673",
+    "21674",
+    "21693"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão New Vip com Pillow": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege.svg"
+   ],
+   "skus": [
+    "21927",
+    "21929"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Opala com Pillow": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral.svg",
+    "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral.svg"
+   ],
+   "skus": [
+    "21061",
+    "21846",
+    "21059",
+    "21341",
+    "21057",
+    "21207",
+    "21538",
+    "21539"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Stone Misto": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-stone-misto/cinza-branco.svg"
+   ],
+   "skus": [
+    "22128",
+    "22129",
+    "22130"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Supreme Composto Euro": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-supreme-composto-euro/preto.svg"
+   ],
+   "skus": [
+    "21934",
+    "21694",
+    "21935",
+    "21695",
+    "21696"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Supreme D33": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-supreme-d33/preto.svg"
+   ],
+   "skus": [
+    "22123",
+    "22124",
+    "22125",
+    "22126",
+    "22127"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Colchão Twins": {
+   "fotos": [
+    "/produtos-reais/gazin/colchao-twins/castor.svg"
+   ],
+   "skus": [
+    "22133",
+    "22134"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Conjunto Box Dual Comfort Bicama": {
+   "fotos": [],
+   "skus": [
+    "22030"
+   ],
+   "foto_pendente": true
+  },
+  "Gazin Conjunto Box Elegance Bicama": {
+   "fotos": [],
+   "skus": [
+    "21049"
+   ],
+   "foto_pendente": true
+  },
+  "Gazin Conjunto Box Ibiza Bicama": {
+   "fotos": [],
+   "skus": [
+    "21135"
+   ],
+   "foto_pendente": true
+  },
+  "Gazin Conjunto Lazzari com Pillow": {
+   "fotos": [
+    "/produtos-reais/gazin/conjunto-lazzari-com-pillow/principal.svg"
+   ],
+   "skus": [
+    "21282"
+   ],
+   "foto_pendente": false
+  },
+  "Gazin Conjunto Perfect Sleep II Massageador": {
+   "fotos": [],
+   "skus": [
+    "21995"
+   ],
+   "foto_pendente": true
+  },
+  "Inducol Base Box Somier Alpha": {
+   "fotos": [
+    "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro.svg"
+   ],
+   "skus": [
+    "20101"
+   ],
+   "foto_pendente": false
+  },
+  "Inducol Base Box Somier Colony": {
+   "fotos": [],
+   "skus": [
+    "21867"
+   ],
+   "foto_pendente": true
+  },
+  "Inducol Base Box Somier Columbus": {
+   "fotos": [
+    "/produtos-reais/inducol/base-box-somier-columbus/principal.svg"
+   ],
+   "skus": [
+    "19251"
+   ],
+   "foto_pendente": false
+  },
+  "Inducol Base Box Somier Columbus Lancaster": {
+   "fotos": [
+    "/produtos-reais/inducol/base-box-somier-columbus-lancaster/cinza.svg"
+   ],
+   "skus": [
+    "20562"
+   ],
+   "foto_pendente": false
+  },
+  "Inducol Base Box Somier Dundee": {
+   "fotos": [
+    "/produtos-reais/inducol/base-box-somier-dundee/cinza.svg"
+   ],
+   "skus": [
+    "20822",
+    "20820",
+    "21619",
+    "20821"
+   ],
+   "foto_pendente": false
+  },
+  "Inducol Colchão Dream Hisupport MFP": {
+   "fotos": [
+    "/produtos-reais/inducol/colchao-dream-hisupport-mfp/principal.svg"
+   ],
+   "skus": [
+    "21612",
+    "21613",
+    "21614"
+   ],
+   "foto_pendente": false
+  },
+  "Inducol Colchão Smile Soft Gel": {
+   "fotos": [
+    "/produtos-reais/inducol/colchao-smile-soft-gel/principal.svg"
+   ],
+   "skus": [
+    "21864",
+    "21865"
+   ],
+   "foto_pendente": false
+  },
+  "King Koil Base Box Somier We Amethist": {
+   "fotos": [],
+   "skus": [
+    "21618"
+   ],
+   "foto_pendente": true
+  },
+  "King Koil Base Box Somier XL Black": {
+   "fotos": [
+    "/produtos-reais/king-koil/base-box-somier-xl-black/principal.svg"
+   ],
+   "skus": [
+    "20718"
+   ],
+   "foto_pendente": false
+  },
+  "King Koil Base Box Somier XL Extend Life": {
+   "fotos": [],
+   "skus": [
+    "17248"
+   ],
+   "foto_pendente": true
+  },
+  "King Koil Base Box Victória A-19": {
+   "fotos": [
+    "/produtos-reais/king-koil/base-box-victoria-a-19/principal.svg"
+   ],
+   "skus": [
+    "20631"
+   ],
+   "foto_pendente": false
+  },
+  "King Koil Cama Ajustável": {
+   "fotos": [],
+   "skus": [
+    "21367"
+   ],
+   "foto_pendente": true
+  },
+  "King Koil Colchão Ergopedic Natural Latex": {
+   "fotos": [
+    "/produtos-reais/king-koil/colchao-ergopedic-natural-latex/principal.svg"
+   ],
+   "skus": [
+    "21368"
+   ],
+   "foto_pendente": false
+  },
+  "King Koil Colchão Victória Linen Vitalise": {
+   "fotos": [
+    "/produtos-reais/king-koil/colchao-victoria-linen-vitalise/principal.svg"
+   ],
+   "skus": [
+    "20632"
+   ],
+   "foto_pendente": false
+  },
+  "King Koil Conjunto Box XL Black Maxforce Pro": {
+   "fotos": [
+    "/produtos-reais/king-koil/conjunto-box-xl-black-maxforce-pro/preto.svg"
+   ],
+   "skus": [
+    "21103",
+    "21552"
+   ],
+   "foto_pendente": false
+  },
+  "Pikolin Conjunto Box Balance Cross System": {
+   "fotos": [
+    "/produtos-reais/pikolin/conjunto-box-balance-cross-system/cinza.svg"
+   ],
+   "skus": [
+    "21756"
+   ],
+   "foto_pendente": false
+  },
+  "Pikolin Conjunto Box Bold Cross System": {
+   "fotos": [
+    "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo.svg"
+   ],
+   "skus": [
+    "21701",
+    "21698",
+    "21697"
+   ],
+   "foto_pendente": false
+  },
+  "Probom Base Box Baú Kupon": {
+   "fotos": [],
+   "skus": [
+    "21324"
+   ],
+   "foto_pendente": true
+  },
+  "Probom Base Box Baú Velour": {
+   "fotos": [],
+   "skus": [
+    "21323"
+   ],
+   "foto_pendente": true
+  },
+  "Probom Conjunto Box Master com Pillow": {
+   "fotos": [
+    "/produtos-reais/probom/conjunto-box-master-com-pillow/principal.svg"
+   ],
+   "skus": [
+    "21150",
+    "21151"
+   ],
+   "foto_pendente": false
+  }
+ }
+}

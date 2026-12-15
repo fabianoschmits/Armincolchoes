@@ -10,7 +10,7 @@ test('cart previous price matches the selected quantity',()=>{
  assert.match(html,/<span class="old">R\$ 300<\/span>/);
  assert.match(html,/<strong>R\$ 200<\/strong>/);
 });
-test('checkout removes CEP fields while keeping optional address and installments collapsed',async()=>{
+test('checkout removes CEP fields while keeping optional address collapsed and no installment selector',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const s=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
  const checkout=s.slice(s.indexOf('function checkout()'),s.indexOf('function guideCriteria('));
@@ -19,7 +19,7 @@ test('checkout removes CEP fields while keeping optional address and installment
  vm.runInContext(renderOrderItem.toString().replace(/^export /,'')+checkout,ctx);const html=vm.runInContext('checkout()',ctx);
  assert.doesNotMatch(html,/delivery-estimate|estimate-cep|id="ship"/,'checkout has no CEP estimator');
  assert.match(html,/<details id="address"[^>]*hidden><summary>/,'optional address fields can be collapsed');
- assert.match(html,/<details id="order-installments"[^>]*hidden><summary>/,'card installments can be collapsed');
+ assert.doesNotMatch(html,/order-installments|name="installments"/,'no installment selector: conditions agreed with seller');
  assert.equal((html.match(/name="cep"/g)||[]).length,0,'checkout has no CEP field');
  for(const name of ['detail','cartpage']){const start=s.indexOf('function '+name+'('),end=s.indexOf('\nfunction ',start+1);assert.equal(s.slice(start,end).includes('id="ship"'),false,name+' has no delivery calculator');}
 });

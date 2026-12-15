@@ -55,7 +55,7 @@ export function normalizeCatalog(rows) {
  const image=value=>{
   if(typeof value!=='string') return null;
   if(/^\/api\/product-image\?product=[A-Za-z0-9_-]{1,100}&v=[0-9a-f-]{36}&image=[0-5]$/i.test(value))return text(value);
-  if(/^\/(?:catalogo\/[A-Za-z0-9_-]+\.svg|fallback\.svg)$/.test(value)) return value;
+  if(/^\/(?:catalogo\/[A-Za-z0-9_-]+\.svg|produtos-reais\/[a-z0-9/_-]+\.svg|fallback\.svg)$/.test(value)) return value;
   try {const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password?text(url.href):null;}catch{return null;}
  };
  return rows.map(row=>{
@@ -64,7 +64,7 @@ export function normalizeCatalog(rows) {
   const now=Date.now(),starts=Date.parse(row.offer_starts_at||row.offer_start),ends=Date.parse(row.offer_ends_at||row.offer_end);
   const validOffer=(!Number.isFinite(starts)||starts<=now)&&(!Number.isFinite(ends)||ends>=now);
   const p={id:row.id,available,price:available?Number(row.price):0,old:available&&validOffer&&Number(row.old)>Number(row.price)?Number(row.old):0};
-  p.groupId=/^[0-9a-f-]{36}$/i.test(row.product_group_id||'')?row.product_group_id:null;p.groupName=text(row.group_name);
+  p.paymentTerms=text(row.payment_terms);p.groupId=/^[0-9a-f-]{36}$/i.test(row.product_group_id||'')?row.product_group_id:null;p.groupName=text(row.group_name);
   for(const key of ['name','brand','cat','type','size','comfort','description','features','materials','density','color','warranty']) p[key]=text(row[key]);
   p.width=Number(row.width_cm)||null;p.length=Number(row.length_cm)||null;p.installments=Number.isInteger(Number(row.installments))&&Number(row.installments)>0&&Number(row.installments)<=24?Number(row.installments):10;p.interestFree=row.interest_free!==false;p.featured=row.featured===true;p.carouselPosition=Number.isInteger(Number(row.carousel_position))&&Number(row.carousel_position)>=1?Number(row.carousel_position):null;p.publishedAt=Number.isFinite(Date.parse(row.published_at))?row.published_at:null;
   p.height=Number(row.height_cm)>0?Number(row.height_cm):'A confirmar';
@@ -110,7 +110,7 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
  .replace('Uma seleção pensada para conforto e sustentação. ',"'+(p.description||'Uma seleção pensada para conforto e sustentação.')+'")
  .replace("['Garantia','Consulte a loja']","['Marca',p.brand],['Categoria',p.cat],['Densidade',p.density||'A confirmar'],['Cor',p.color||'A confirmar'],['Garantia',p.warranty||'Consulte a loja']")
  .replace("+'</div></div>'+section('Você também pode gostar'","+'</div>'+productContent(p)+'</div>'+section('Você também pode gostar'");
- const productHelpers=`function paymentPlan(){return 'Em até '+storeSettings.max_installments+'x no cartão · consulte condições'}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
+ const productHelpers=`function paymentPlan(p){return (p&&p.paymentTerms)||'Condições de pagamento a combinar com o vendedor'}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
  return `(async()=>{
 ${productHelpers}
 ${deliveryHelpers}

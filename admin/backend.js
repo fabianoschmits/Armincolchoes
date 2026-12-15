@@ -394,7 +394,7 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
             const extension=path.split('.').pop(),target=copy.id+'/'+crypto.randomUUID()+'.'+extension;
             const copied=await client.storage.from('armin-drafts').copy(path,target);assertCurrent(generation);if(copied.error)throw copied.error;
             images.push('storage://armin-drafts/'+target);
-          }else if(reference==='/fallback.svg'||/^\/catalogo\/[A-Za-z0-9_-]+\.svg$/.test(reference)){images.push(reference);}
+          }else if(reference==='/fallback.svg'||/^\/(?:catalogo\/[A-Za-z0-9_-]+|produtos-reais\/[a-z0-9/_-]+)\.svg$/.test(reference)){images.push(reference);}
           else{const url=new URL(reference);if(url.protocol!=='https:'||url.username||url.password||/\/storage\/v1\/object\/(sign|authenticated)\//i.test(url.pathname))throw failure('VALIDATION');images.push(url.href);}
         }
         draft.images=images;response=await client.rpc('staff_save_listing',{...toProductPayload(draft,await loadBrands()),p_stock:0,p_publish:false});assertCurrent(generation);if(response.error)throw response.error;

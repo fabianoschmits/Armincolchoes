@@ -24,8 +24,7 @@ export function createWhatsAppOrder({phone,name,sellerName='',items,payment,inst
  const greeting=(plain(sellerName)?'Olá! '+plain(sellerName)+'\n':'Olá! ')+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de solicitar um orçamento deste carrinho:';
  const freightText=delivery==='pickup'?'Frete: retirada na loja, sem cobrança.':freight&&Number.isFinite(freight.price)&&freight.price>=0?'Frete estimado ('+(area==='rural'?'interior':'área urbana')+'): '+money(freight.price)+(freight.confirmed?' — tarifa confirmada, sujeita à confirmação final.':' — valor sugerido, sujeito a alterações.'):'Frete: consulte o vendedor.';
  const text=[greeting,...lines,'Valor estimado dos produtos: '+money(total),
-  'Preferência de pagamento: '+(payment==='card'?'Cartão em '+count+'x':payment==='pix'?'Pix':'Dinheiro'),
-  ...(payment==='card'&&count>6?[plain(surchargeNotice)||'Acima de 6x pode haver acréscimo. Confirmar valor e parcelas com o vendedor.']:[]),
+  'Preferência de pagamento: '+(payment==='card'?'Cartão/crediário — condições a combinar com o vendedor':payment==='pix'?'Pix':'Dinheiro'),
   delivery==='pickup'?'Recebimento: retirada na loja.':'Recebimento: entrega a combinar.'+(cep?' CEP '+plain(cep)+'.':'')+(city?' '+plain(city)+' ('+(area==='rural'?'interior':'área urbana')+').':'')+(address?' '+plain(address):''),freightText,
   'Podemos confirmar disponibilidade, valores e condições? Esta solicitação não confirma compra nem reserva.'].join('\n\n');
  return 'https://wa.me/'+destination+'?text='+encodeURIComponent(text);
