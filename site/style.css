@@ -378,3 +378,22 @@ html[data-christmas="on"] .consent-banner{border-top:4px solid #14532d}
  .herocarousel .hero-photo{height:230px}
  .brandtrack .brandtile{height:91px}
 }
+
+/* Rodape compacto e bem distribuido: fontes menores nas opcoes
+   secundarias, espacamentos enxutos, colunas equilibradas. */
+footer{margin-top:28px;padding-bottom:14px}
+.footer{grid-template-columns:1.5fr 1fr 1.25fr;gap:20px 32px;padding:30px 0 22px}
+footer h2{font-size:25px}
+footer h3{font-size:13px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px}
+footer p{font-size:13px;margin:6px 0;line-height:1.45}
+footer a{font-size:13px;margin:5px 0;line-height:1.4}
+.legal{padding:12px 0 2px;font-size:10.5px;line-height:1.5}
+html[data-christmas="on"] footer{margin-top:48px}
+html[data-christmas="on"] footer .footer{padding-top:88px}
+@media(max-width:650px){
+ .footer{grid-template-columns:.85fr 1.15fr;gap:16px 18px;padding:22px 0 16px}
+ footer h2{font-size:21px}
+ footer h3{font-size:12px;margin-bottom:6px}
+ footer p,footer a{font-size:12px;margin:4px 0}
+ html[data-christmas="on"] footer .footer{padding-top:78px}
+}
