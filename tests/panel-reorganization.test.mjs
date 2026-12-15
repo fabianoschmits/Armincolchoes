@@ -80,7 +80,26 @@ test('menu has no new-ad action and overview owns the stat cards',async()=>{
 
 test('mobile panel drawer starts at the top without empty space',async()=>{
  const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
- const mobile=css.slice(css.lastIndexOf('@media(max-width:800px)'));
+ const mobile=css.slice(css.indexOf('#side{padding-top:calc(16px'));
  assert.match(mobile,/#side\{padding-top:calc\(16px \+ env\(safe-area-inset-top\)\)\}/);
  assert.match(mobile,/#side \.brand\{margin:0 12px 12px/);
+});
+
+test('estoque: card so de estoque, selo fora da foto e sem acoes de anuncio',async()=>{
+ const painel=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
+ const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
+ const stockCard=painel.slice(painel.indexOf('if(stockView){'),painel.indexOf("return '<article class=\"admin-product management-product\">'"));
+ assert.match(stockCard,/Ajustar estoque/);
+ assert.doesNotMatch(stockCard,/Editar|Prévia|Mais ações|cardstatus|#\/editar\//);
+ assert.match(painel,/const bulk=route!=='estoque'/);
+ assert.match(painel,/Produtos em estoque/);
+ assert.match(css,/\.stock-product\{display:grid;grid-template-columns:168px/);
+ assert.match(css,/\.stock-product \.stock-photo img\{[^}]*object-fit:contain/);
+});
+
+test('painel sem zoom ao digitar no celular, pinca manual preservada',async()=>{
+ const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
+ assert.match(css,/html\{touch-action:manipulation\}/);
+ assert.match(css,/@media\(max-width:800px\)\{\s*input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),select,textarea\{font-size:16px\}/);
+ assert.doesNotMatch(css,/user-scalable|maximum-scale/);
 });
