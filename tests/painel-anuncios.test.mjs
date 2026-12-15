@@ -24,3 +24,20 @@ test('panel list is findable: alphabetical, SKU on card, family in search, 24 pe
  assert.match(source,/list\.length \/ 24/);
  assert.match(source,/SKU: '\+esc\(p\.sku/);
 });
+
+import {matchesProductSearch} from '../admin/listing-state.js';
+test('panel search finds real products by name, accent/case-insensitive, any term order',()=>{
+ const lazzari={name:'Colchão Lazzari com Pillow',brand:'Gazin',size:'King',color:'Cinza',sku:'21691'};
+ const newVip={name:'Colchão New Vip com Pillow',brand:'Gazin',size:'Casal',color:'Bege',sku:'21928'};
+ const frankfurt={name:'Colchão Frankfurt SoftGel com Pillow',brand:'Inducol',size:'Casal',color:'',sku:'19250'};
+ const opala={name:'Colchão Opala',brand:'Gazin',size:'Casal',color:'',sku:'12345'};
+ for(const [product,q] of [[lazzari,'Lazzari'],[lazzari,'lazz'],[lazzari,'Gazin Lazzari'],[lazzari,'colchao cinza'],[lazzari,'21691'],[newVip,'new vip'],[newVip,'VIP bege'],[frankfurt,'frankfurt softgel'],[frankfurt,'Inducol Frankfurt'],[opala,'OPALA'],[opala,'opala casal']])
+  assert.equal(matchesProductSearch(product,q,'Família teste'),true,q);
+ assert.equal(matchesProductSearch(lazzari,'frankfurt'),false);
+ assert.equal(matchesProductSearch(lazzari,''),true);
+});
+test('panel search is live while typing, not only on submit',async()=>{
+ const source=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
+ assert.match(source,/event\.target\.id==='query'/);
+ assert.match(source,/matchesProductSearch\(p, query, groupName\(p\)\)/);
+});

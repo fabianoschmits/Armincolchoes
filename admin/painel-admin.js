@@ -6,7 +6,7 @@ import {parseMoney,formatMoneyInput} from './money.js';
 import {toProductPayload,previewProductRow,hasUnpublishedChanges} from './product-model.js';
 import {createAuditController} from './audit.js';
 import { createPageSelection } from './selection.js';
-import {listingSection,matchesListingSection,listingLabels,listingActions,actionLabels} from './listing-state.js';
+import {listingSection,matchesListingSection,listingLabels,listingActions,actionLabels,matchesProductSearch} from './listing-state.js';
 import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
 import {createEditorDraftMemory,createEditorSectionMemory,revealEditorControl,validateEditorForm,jumpToEditorSection} from './editor-state.js';
 import {installPanelAccessibility} from './interactions.js';
@@ -310,7 +310,7 @@ function updateList() {
   if (!el) return;
   const active=currentSection();
   const groupName=p=>groups.find(g=>String(g.id)===String(p.productGroupId))?.name||'';
-  const list = products.filter(p => statusMatches(p, active) && norm([p.name, p.brand, p.size, p.color, p.sku, p.id, groupName(p)].join(' ')).includes(norm(query)) && (!brand || p.brand === brand) && (!status || (status === 'Disponível' ? p.stock > 0 : !p.stock)));
+  const list = products.filter(p => statusMatches(p, active) && matchesProductSearch(p, query, groupName(p)) && (!brand || p.brand === brand) && (!status || (status === 'Disponível' ? p.stock > 0 : !p.stock)));
   const titles=listingLabels;
   $('#list-title').textContent = route==='estoque'?'Produtos em estoque':titles[active];
   if(route!=='estoque')list.sort((a,b)=>String(a.brand||'').localeCompare(String(b.brand||''),'pt-BR')||String(a.name||'').localeCompare(String(b.name||''),'pt-BR')||String(a.size||'').localeCompare(String(b.size||''),'pt-BR')||String(a.sku||'').localeCompare(String(b.sku||''),'pt-BR'));
@@ -1028,7 +1028,9 @@ document.addEventListener('submit', event => {
   updateList();
 });
 
+let searchTimer;
 document.addEventListener('input', event => {
+  if(event.target.id==='query'){clearTimeout(searchTimer);const value=event.target.value;searchTimer=setTimeout(()=>{selecting=false;query=value.trim();page=1;selection.setContext('search-'+Date.now(),[]);updateList();},150);return;}
   if(event.target.matches('input[data-money]')){try{parseMoney(event.target.value);event.target.setCustomValidity('');}catch(error){event.target.setCustomValidity(error.message);}}
   if (event.target.closest('#editorform') && event.target.name) { syncForm(); updatePreview(); }
   if (event.target.closest('#moveform') && !mutationBusy) updateMove();
@@ -1041,6 +1043,7 @@ document.addEventListener('change', event => {
   if (target.id === 'select-page' && canManageProducts()) { selection.togglePage(target.checked); updateSelectionUI(); return; }
   if (target.closest('#editorform') && target.name) { syncForm(); updatePreview(); }
   if (target.closest('#moveform')) updateMove();
+  if(target.id==='brandfilter'||target.id==='statusfilter'){selecting=false;query=$('#query')?.value.trim()||'';brand=$('#brandfilter').value;status=$('#statusfilter').value;page=1;updateList();return;}
   if (target.id === 'stocksort') { stockSort=target.value;page=1;updateList();return; }
   if (target.id === 'upload') void uploadFiles(target);
 });
