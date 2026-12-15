@@ -85,11 +85,11 @@ test('christmas v2: garland/lights overlay library, wreath assets and MIT attrib
   readFile(new URL('../site/natal/christmas-lights.js',import.meta.url),'utf8'),
   readFile(new URL('../site/natal/LICENSE-christmas-lights.txt',import.meta.url),'utf8')]);
  // Real string lights + wreath + garland assets, not dots. No sprig anywhere.
- for(const asset of ['/natal/pisca.svg','/natal/guirlanda.svg','/natal/festao.svg'])
+ for(const asset of ['/natal/pisca.svg','data:image/webp;base64,'])
   assert.ok(css.includes(asset),asset);
  // Overlay library loaded only when the admin turns Christmas on.
  assert.match(helpers,/syncChristmasOverlay/);
- assert.match(helpers,/christmas-lights\.js\?v=1/);
+ assert.match(helpers,/christmas-lights\.js\?v=2/);
  assert.match(helpers,/cl-garland/);
  assert.match(helpers,/cl-swags/);
  assert.match(helpers,/ChristmasLights\?\.destroy/);
@@ -120,21 +120,29 @@ test('topline lives inside the header and the whole block sticks at top:0',async
  assert.match(css,/html\[data-christmas="on"\] #mobilepanel\{top:130px/);
 });
 
-test('christmas string lights actually twinkle, respecting reduced motion',async()=>{
- const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
- assert.match(css,/@keyframes pisca-pisca\{[\s\S]*?brightness\(1\.38\)/);
- assert.match(css,/html\[data-christmas="on"\] \.topline:after\{animation:pisca-pisca/);
- assert.match(css,/html\[data-christmas="on"\] \.product figure:before\{animation:pisca-pisca/);
- assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{animation:pisca-pisca/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{html\[data-christmas="on"\] \.topline:after[^{]*\{animation:none\}/);
+test('individual bulbs twinkle inside pisca.svg, never the whole cord as a block',async()=>{
+ const [css,pisca]=await Promise.all([
+  readFile(new URL('../site/style.css',import.meta.url),'utf8'),
+  readFile(new URL('../site/natal/pisca.svg',import.meta.url),'utf8')]);
+ // Per-bulb SMIL with varied durations/delays = real string lights.
+ const anims=[...pisca.matchAll(/<animate attributeName="opacity"[^>]*dur="([\d.]+)s" begin="([\d.]+)s"/g)];
+ assert.ok(anims.length>=20,'bulbs '+anims.length);
+ assert.ok(new Set(anims.map(a=>a[1]+'/'+a[2])).size>=8,'varied rhythms');
+ // No whole-cord/bar filter animation anywhere.
+ assert.doesNotMatch(css,/animation:pisca/);
+ assert.doesNotMatch(css,/@keyframes pisca/);
+ // Snow is transform-only (composited) and pauses when the tab is hidden.
+ assert.match(css,/@keyframes armin-snow\{to\{transform:translate3d/);
+ assert.doesNotMatch(css,/armin-snow[^}]*background-position/);
+ assert.match(css,/html\.anim-paused\[data-christmas="on"\] body:after\{animation-play-state:paused\}/);
 });
 
 test('section garland runs edge to edge and the sprig is gone from titles and cards',async()=>{
  const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
  // Garland spans the whole section container under the title, tiled evenly.
  assert.match(css,/html\[data-christmas="on"\] \.section-head\{position:relative;padding-bottom:38px\}/);
- assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{content:'';position:absolute;left:0;right:0;bottom:0;height:32px;pointer-events:none;background:url\(\/natal\/festao\.svg\) repeat-x center top\/auto 32px\}/);
- assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{height:26px;background-size:auto 26px\}/);
+ assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{content:'';position:absolute;left:0;right:0;bottom:0;height:32px;pointer-events:none;background:url\(\/natal\/pisca\.svg\) repeat-x center 0\/auto 20px,var\(--festao\) repeat-x center top\/auto 32px\}/);
+ assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{height:26px;background-size:auto 16px,auto 26px\}/);
  // Sprig removed: no ramo asset, no title indent, no card corner ornament.
  assert.doesNotMatch(css,/ramo\.svg/);
  assert.doesNotMatch(css,/\.section-head h2\{position:relative;padding-left/);

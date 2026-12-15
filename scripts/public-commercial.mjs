@@ -35,12 +35,13 @@ export function syncChristmasOverlay(){
   return;
  }
  apply();
+ if(!window.__arminAnimPause){window.__arminAnimPause=true;document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('anim-paused',document.hidden);});}
  if(!christmasObserver&&typeof MutationObserver!=='undefined'){
-  christmasObserver=new MutationObserver(()=>{apply();});
+  let queued=false;christmasObserver=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;apply();});});
   const app=document.querySelector('#app');if(app)christmasObserver.observe(app,{childList:true,subtree:true});
  }
  if(window.ChristmasLights){try{window.ChristmasLights.refresh();}catch{}}
- else if(!christmasScriptLoading){christmasScriptLoading=true;const script=document.createElement('script');script.src='/natal/christmas-lights.js?v=1';script.defer=true;document.head.appendChild(script);}
+ else if(!christmasScriptLoading){christmasScriptLoading=true;const load=()=>{const script=document.createElement('script');script.src='/natal/christmas-lights.js?v=2';script.defer=true;document.head.appendChild(script);};if(window.requestIdleCallback)requestIdleCallback(load,{timeout:1500});else setTimeout(load,600);}
 }
 
 export function applyStoreSettings(){try{applyStoreTheme();}catch{/* Tema nunca quebra a loja. */}for(const node of document.querySelectorAll('[data-store-field]')){const value=storeSettings[node.dataset.storeField];if(typeof value==='string')node.textContent=value;}const digits=String(storeSettings.phone||'').replace(/\D/g,''),international=(digits.length<=11?'55':'')+digits,valid=/^55[1-9][1-9](?:[2-5]\d{7}|9\d{8})$/.test(international);for(const link of document.querySelectorAll('a[href^="tel:"]')){link.hidden=!valid;if(valid){link.href='tel:+'+international;if(link.dataset.storePhone!==undefined)link.textContent=formatPhoneInput(storeSettings.phone);}}}

@@ -555,7 +555,7 @@
       maxLength = Math.max(0, H + cfg.offset - lead - r * 6);
     }
 
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 650 ? 1.5 : 2);
     var s = canvas.style;
     s.left = (x - el.clientLeft) + 'px';
     s.top = (y - el.clientTop) + 'px';
@@ -859,11 +859,11 @@
     ctx.drawImage(light.bulb.sprite[layer], light.x - side / 2, light.y - side / 2, side, side);
   }
 
-  // a single requestAnimationFrame for every instance (~30 fps)
+  // a single requestAnimationFrame for every instance (~15 fps, Armin perf patch)
   function loop(now) {
     rafId = 0;
     var active = false;
-    var due = now - lastFrame >= 31;
+    var due = now - lastFrame >= 66;
     instances.forEach(function (inst) {
       if (!inst.visible || isStill(inst)) return;
       active = true;

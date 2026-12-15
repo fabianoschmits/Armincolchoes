@@ -3,7 +3,12 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
-  "rewrites": [{"source":"/p/:id","destination":"/api/share-product?id=:id"}],
+  "rewrites": [
+    {
+      "source": "/p/:id",
+      "destination": "/api/share-product?id=:id"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -11,6 +16,15 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/natal/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
     }
