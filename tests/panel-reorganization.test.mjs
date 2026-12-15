@@ -66,3 +66,14 @@ test('panel source: no native confirm, locked team dialog, retracted list filter
  assert.match(painel,/id="listfilters-advanced"/);
  assert.match(commercial,/Aplicar tema em todo o site\?/);
 });
+
+import {navigationMarkup} from '../admin/workspace-ui.js';
+test('menu has no new-ad action and overview owns the stat cards',async()=>{
+ for(const role of ['admin','seller'])assert.doesNotMatch(navigationMarkup(role),/Novo anúncio|#\/novo/);
+ const painel=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
+ assert.match(painel,/route === 'inicio'\) \{ main\.innerHTML = overviewPage\(\)/);
+ assert.match(painel,/route==='anuncios'\) \+/);
+ const listPage=painel.slice(painel.indexOf('function listPage()'),painel.indexOf('function updateSelectionUI()'));
+ assert.doesNotMatch(listPage,/statCards/);
+ assert.match(listPage,/route==='anuncios'\)/);
+});

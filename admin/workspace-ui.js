@@ -109,8 +109,7 @@ function linkMarkup(item){
 export function navigationMarkup(role){
  const groups=navigationGroups(role);
  if(!groups.length)return '';
- const create='<div class="workspace-nav-action"><a class="btn workspace-new-ad" href="#/novo" data-nav-route="novo">'+iconMarkup('plus')+'<span>Novo anúncio</span></a></div>';
- return create+groups.map(group=>{
+ return groups.map(group=>{
   const items='<div class="workspace-nav-list">'+group.items.map(linkMarkup).join('')+'</div>';
   if(!group.label)return '<div class="workspace-nav-group workspace-nav-home">'+items+'</div>';
   const headingId='workspace-nav-'+group.id;

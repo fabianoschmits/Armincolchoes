@@ -1,4 +1,4 @@
-import {navigationMarkup,activeNavigationRoute} from './workspace-ui.js';
+import {navigationMarkup,activeNavigationRoute,navigationGroups} from './workspace-ui.js';
 import { createAdminBackend } from './backend.js';
 import {createCommercialController} from './commercial.js';
 import {formatPhoneInput} from '../scripts/whatsapp-order.mjs';
@@ -255,14 +255,26 @@ function safeImg(ref) {
 function pic(ref, alt) { return '<img src="' + esc(safeImg(ref)) + '" alt="' + esc(alt || 'Produto') + '" onerror="this.onerror=null;this.src=\'/fallback.svg\'">'; }
 function opts(values, value, placeholder = 'Selecione') { return '<option value="">' + esc(placeholder) + '</option>' + [...new Set([...values, ...(value ? [value] : [])])].map(v => '<option value="' + esc(v) + '" ' + (v === value ? 'selected' : '') + '>' + esc(v) + '</option>').join(''); }
 function pill(p) {const state=listingSection(p);return '<span class="pill '+(state==='zero'?'zero':'')+'">'+esc(state==='announced'?'Anunciado':listingLabels[state]||'Indisponível')+'</span>';}
-function heading(title, description) { return '<div class="head"><div><h1>' + title + '</h1><p>' + description + '</p></div>' + (canManageProducts() ? '<a href="#/novo" class="btn">+ Novo anúncio</a>' : '') + '</div>'; }
+function heading(title, description, showCreate=false) { return '<div class="head"><div><h1>' + title + '</h1><p>' + description + '</p></div>' + (showCreate&&canManageProducts() ? '<a href="#/novo" class="btn">+ Novo anúncio</a>' : '') + '</div>'; }
 function statusMatches(p,value){return value==='all'?!p.deletedAt&&!p.catalogRemovedAt:listingSection(p)===value;}
 
+const statRoutes={announced:'anuncios',draft:'rascunhos',paused:'pausados',zero:'sem-estoque',deleted:'excluidos'};
 function statCards(){
- const active=currentSection();
- return '<div class="stats lifecycle-stats" role="group" aria-label="Filtrar anúncios">'+['announced','draft','paused','zero','deleted'].map(key=>'<button type="button" class="stat statbutton '+(active===key?'active':'')+'" data-stat="'+key+'" aria-pressed="'+(active===key)+'"><small>'+listingLabels[key]+'</small><strong>'+products.filter(p=>statusMatches(p,key)).length+'</strong></button>').join('')+'</div>';
+ return '<div class="stats lifecycle-stats overview-stats" role="group" aria-label="Panorama dos anúncios">'+['announced','draft','paused','zero','deleted'].map(key=>'<a class="stat statbutton" href="#/'+statRoutes[key]+'" aria-label="'+listingLabels[key]+': ver seção"><small>'+listingLabels[key]+'</small><strong>'+products.filter(p=>statusMatches(p,key)).length+'</strong></a>').join('')+'</div>';
 }
-
+const overviewDescriptions={anuncios:'Criar, editar e publicar anúncios',estoque:'Vendas, reposições e quantidades',marcas:'Marcas dos produtos',categorias:'Categorias da loja',familias:'Modelos, tamanhos e versões',colecoes:'Links de catálogos para clientes',entregas:'Cidades e tarifas de entrega',estatisticas:'Interesse dos visitantes',configuracoes:'Loja, condições e temas',equipe:'Contas e permissões',logs:'Histórico de ações',perfil:'Seu nome e WhatsApp',senha:'Senha da sua conta'};
+function overviewCount(route){
+ if(route==='anuncios')return activeProducts().length+' anúncio(s)';
+ if(route==='estoque'){const low=activeProducts().filter(p=>Number(p.stock||0)<=Number(p.minimum||0)).length;return low?low+' para repor':'Estoque em dia';}
+ if(route==='marcas')return brands.length+' marca(s)';
+ if(route==='categorias')return categories.length+' categoria(s)';
+ if(route==='familias')return groups.length+' família(s)';
+ return '';
+}
+function overviewPage(){
+ const groupsHtml=navigationGroups(identity.role).filter(group=>group.id!=='inicio').map(group=>'<section class="overview-group"><h2>'+esc(group.label)+'</h2><div class="overview-grid">'+group.items.map(item=>{const count=overviewCount(item.route);return '<a class="overview-card" href="#/'+item.route+'"><strong>'+esc(item.label)+'</strong><span>'+esc(overviewDescriptions[item.route]||'')+'</span>'+(count?'<small>'+esc(count)+'</small>':'')+'</a>';}).join('')+'</div></section>').join('');
+ return heading('Visão geral','Panorama da loja. Cada seção cuida das suas próprias opções.')+'<div id="stats">'+statCards()+'</div>'+groupsHtml;
+}
 function productCard(p){
   const id=esc(p.id),href='#/editar/'+encodeURIComponent(p.id),state=listingSection(p);
   const stockView=route==='estoque';
@@ -275,7 +287,7 @@ function productCard(p){
 
 function listPage() {
   const title=route==='estoque'?'Estoque':listingLabels[routeSections[route]]||'Visão geral';
-  return heading(title, route === 'estoque' ? 'Registre vendas e reposições.' : 'Gerencie seus anúncios e prepare novos produtos.') + (route !== 'estoque' ? '<div id="stats">' + statCards() + '</div>' : '') + '<section class="listing"><div class="listheading"><h2 id="list-title">Anúncios</h2><small id="list-count"></small></div><form class="tools filters-collapsible" id="listfilters"><label class="filter-search"><span>Pesquisar</span><input id="query" type="search" placeholder="Nome, marca ou SKU" value="' + esc(query) + '"></label><button type="button" class="btn out filters-toggle" data-filters-toggle aria-expanded="' + Boolean(brand||status) + '" aria-controls="listfilters-advanced">Filtros' + ((brand?1:0)+(status?1:0)?' ('+((brand?1:0)+(status?1:0))+')':'') + ' <span class="filters-chevron" aria-hidden="true">▾</span></button><div id="listfilters-advanced" class="filters-advanced"' + (brand||status?'':' hidden inert') + '><label><span>Marca</span><select id="brandfilter">' + opts(brandNames(), brand, 'Todas as marcas') + '</select></label><label><span>Status</span><select id="statusfilter">' + opts(['Disponível', 'Sem estoque'], status, 'Todos os status') + '</select></label><div class="filterbuttons"><button class="btn" type="submit">Aplicar</button><button class="btn out" type="button" data-reset-filters>Limpar</button></div></div></form>' + errorBox('listerror') + '<div id="results"></div></section>';
+  return heading(route==='anuncios'?'Anúncios da loja':title, route === 'estoque' ? 'Registre vendas e reposições.' : 'Gerencie seus anúncios e prepare novos produtos.', route==='anuncios') + '<section class="listing"><div class="listheading"><h2 id="list-title">Anúncios</h2><small id="list-count"></small></div><form class="tools filters-collapsible" id="listfilters"><label class="filter-search"><span>Pesquisar</span><input id="query" type="search" placeholder="Nome, marca ou SKU" value="' + esc(query) + '"></label><button type="button" class="btn out filters-toggle" data-filters-toggle aria-expanded="' + Boolean(brand||status) + '" aria-controls="listfilters-advanced">Filtros' + ((brand?1:0)+(status?1:0)?' ('+((brand?1:0)+(status?1:0))+')':'') + ' <span class="filters-chevron" aria-hidden="true">▾</span></button><div id="listfilters-advanced" class="filters-advanced"' + (brand||status?'':' hidden inert') + '><label><span>Marca</span><select id="brandfilter">' + opts(brandNames(), brand, 'Todas as marcas') + '</select></label><label><span>Status</span><select id="statusfilter">' + opts(['Disponível', 'Sem estoque'], status, 'Todos os status') + '</select></label><div class="filterbuttons"><button class="btn" type="submit">Aplicar</button><button class="btn out" type="button" data-reset-filters>Limpar</button></div></div></form>' + errorBox('listerror') + '<div id="results"></div></section>';
 }
 
 function updateSelectionUI() {
@@ -624,6 +636,7 @@ function render() {
   syncWorkspaceNavigation();
   if (current) renderEditor();
   else if (route === 'editar' || route === 'novo') main.innerHTML = '<section class="card empty"><h1>' + (route === 'novo' ? 'Acesso restrito' : 'Anúncio não encontrado') + '</h1><p>' + (route === 'novo' ? 'Somente administradores podem criar anúncios.' : 'O anúncio pode ter sido excluído ou não estar disponível para sua conta.') + '</p><a class="btn" href="#/anuncios">Voltar aos anúncios</a></section>';
+  else if (route === 'inicio') { main.innerHTML = overviewPage(); }
   else { main.innerHTML = listPage(); updateList(); }
   $('#side').classList.remove('open');
   stopRestore=restoreNavigationPosition(remembered);

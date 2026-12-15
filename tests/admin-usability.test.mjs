@@ -249,14 +249,17 @@ test('new stock movements remain unavailable until the initial draft is saved',(
  assert.doesNotMatch(note.textContent,/salve o rascunho primeiro/i);
 });
 
-test('every listing state keeps the other lifecycle destinations reachable from the listing itself',()=>{
+test('lifecycle cards live only on the overview and link to their sections',()=>{
  const sections={anuncios:'announced',rascunhos:'draft',pausados:'paused','sem-estoque':'zero',excluidos:'deleted'};
  const labels={announced:'Anunciados',draft:'Rascunhos',paused:'Pausados',zero:'Sem estoque',deleted:'Excluídos'};
  const context=vm.createContext({route:'anuncios',routeSections:sections,listingLabels:labels,heading:()=>'',query:'',brand:'',status:'',brandNames:()=>[],opts:()=>'',errorBox:()=>'',currentSection:()=>sections[context.route],products:[],statusMatches:()=>true});
  vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
+ vm.runInContext(source.split('\n').find(line=>line.startsWith('const statRoutes=')),context);
  for(const name of ['statCards','listPage'])vm.runInContext(functionSource(name),context);
+ const cards=context.statCards();
+ for(const route of Object.keys(sections))assert.match(cards,new RegExp('href="#/'+route+'"'),'overview links to '+route);
  for(const route of Object.keys(sections)){
   context.route=route;const markup=context.listPage();
-  for(const state of Object.values(sections))assert.match(markup,new RegExp('data-stat="'+state+'"'),route+' can navigate to '+state);
+  assert.doesNotMatch(markup,/lifecycle-stats|overview-stats/,route+' does not repeat the overview cards');
  }
 });

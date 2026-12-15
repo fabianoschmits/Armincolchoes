@@ -719,3 +719,35 @@ dialog .head>button{width:auto!important;flex:0 0 auto;align-self:flex-start}
  .filters-advanced>.field{min-width:100%;flex-basis:100%}
 }
 @media(prefers-reduced-motion:reduce){.filters-chevron{transition:none}}
+
+/* Início = panorama: cards compactos lado a lado, seções com opções próprias */
+.overview-stats{margin-bottom:18px}
+.overview-stats .statbutton{text-decoration:none;color:inherit}
+.overview-group{margin:0 0 20px}
+.overview-group>h2{font-size:15px;font-family:'DM Sans',Arial,sans-serif;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.overview-card{display:grid;gap:3px;padding:14px;border:1px solid var(--line);border-radius:var(--surface-radius);background:var(--paper);text-decoration:none;color:inherit;min-height:76px;align-content:start}
+.overview-card strong{color:var(--navy);font-size:15px;line-height:1.3}
+.overview-card span{font-size:12px;line-height:1.45;color:var(--muted)}
+.overview-card small{font-size:12px;font-weight:600;color:var(--navy)}
+.overview-card:active{transform:scale(.98)}
+@media(max-width:760px){
+ .overview-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0;background:transparent;overflow:visible;mask-image:none;-webkit-mask-image:none}
+ .overview-stats .statbutton{min-width:0;min-height:62px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--surface-radius);background:var(--paper);flex:none;gap:2px}
+ .overview-stats .statbutton:last-child{grid-column:1/-1;border-right:1px solid var(--line)}
+ .overview-stats .statbutton small{font-size:12px}
+ .overview-stats .statbutton strong{font-size:22px}
+ .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .overview-card{min-height:70px;padding:12px}
+ .overview-card strong{font-size:14px}
+ .head{flex-wrap:wrap}
+ .head>.btn{min-height:44px}
+ .management-row-actions .btn,.admin-dialog-actions .btn{min-height:44px}
+ .settings-subnav a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.overview-card:active{transform:none}}
+@media(max-width:800px){
+ #side .brand{margin:0 12px 16px;gap:6px}
+ #side .brand img{width:118px}
+ #side .brand small{font-size:10px}
+}

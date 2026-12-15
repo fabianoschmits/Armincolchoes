@@ -13,7 +13,7 @@ function links(markup){
 test('seller navigation keeps catalog, delivery and account tasks without administrator destinations',()=>{
  const hrefs=links(navigationMarkup('seller')).map(link=>link.href);
  assert.deepEqual(hrefs,[
-  '#/novo','#/inicio','#/anuncios','#/estoque','#/marcas','#/categorias','#/familias',
+  '#/inicio','#/anuncios','#/estoque','#/marcas','#/categorias','#/familias',
   '#/colecoes','#/entregas','#/perfil','#/senha'
  ]);
  assert.deepEqual(navigationGroups('seller').flatMap(group=>group.items.map(item=>item.route)),[
@@ -26,7 +26,7 @@ test('administrator navigation exposes administrative destinations with the exis
  for(const href of ['#/estatisticas','#/configuracoes','#/equipe','#/logs'])assert.ok(result.some(link=>link.href===href));
  assert.equal(result.find(link=>link.href==='#/equipe')?.id,'team-link');
  assert.equal(result.find(link=>link.href==='#/logs')?.id,'logs-link');
- assert.equal(result.filter(link=>link.href==='#/novo').length,1);
+ assert.equal(result.filter(link=>link.href==='#/novo').length,0,'criar anúncio só na página Anúncios, não no menu');
  assert.equal(new Set(result.map(link=>link.href)).size,result.length,'each destination has one navigation entry');
 });
 
