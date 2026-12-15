@@ -687,3 +687,7 @@ dialog .head>button{width:auto!important;flex:0 0 auto;align-self:flex-start}
 .theme-preview[data-celebration="natal"] .tp-footer:before{content:"";position:absolute;left:0;right:0;top:0;height:18px;background:url(/natal/festao.svg) repeat-x top center/auto 18px;pointer-events:none}
 @media(max-width:560px){.theme-preview .tp-nav{display:none}.theme-preview .tp-card{max-width:none}}
 @media(prefers-reduced-motion:reduce){.theme-preview *{animation:none!important;transition:none!important}}
+@keyframes tp-pisca{0%,100%{filter:brightness(.85) saturate(.9)}50%{filter:brightness(1.4) saturate(1.35) drop-shadow(0 2px 7px rgba(255,214,10,.6))}}
+.theme-preview[data-celebration="natal"] .tp-topline:before,.theme-preview[data-celebration="natal"] .tp-card:before{animation:tp-pisca 1.7s ease-in-out infinite}
+.theme-preview[data-celebration="natal"] .tp-card:before{animation-delay:.5s}
+@media(prefers-reduced-motion:reduce){.theme-preview[data-celebration="natal"] .tp-topline:before,.theme-preview[data-celebration="natal"] .tp-card:before{animation:none}}
