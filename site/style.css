@@ -105,6 +105,8 @@ html[data-theme="azul-posts"][data-bg="rabisco"] body:before{background-image:ur
 
 /* Correcao 2026-12-14: sem overflow horizontal no mobile (titulo longo no tema azul) */
 html,body{overflow-x:clip;max-width:100%}
-h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
+h1,h2,h3{overflow-wrap:break-word}
 img,svg,video{max-width:100%}
-@media(max-width:650px){html[data-theme="azul-posts"] h1{font-size:clamp(27px,8.2vw,36px);line-height:1.08}html[data-theme="azul-posts"] h2{font-size:clamp(21px,6.4vw,28px)}html[data-theme="azul-posts"] .panel h1{font-size:clamp(24px,7.4vw,32px)}.footer h2{overflow-wrap:break-word}}
+@media(max-width:650px){html[data-theme="azul-posts"] h1{font-size:clamp(27px,8.2vw,36px);line-height:1.08}html[data-theme="azul-posts"] h2{font-size:clamp(21px,6.4vw,28px)}html[data-theme="azul-posts"] .panel h1{font-size:clamp(22px,6.8vw,30px);overflow-wrap:anywhere}html[data-theme="azul-posts"] .hero h1{font-size:clamp(22px,6.6vw,30px)}.footer h2{overflow-wrap:break-word}}
+html[data-theme="azul-posts"] .hero h1{letter-spacing:-.02em}
+@media(min-width:651px){html[data-theme="azul-posts"] .hero h1{font-size:clamp(40px,4.2vw,60px)}}
