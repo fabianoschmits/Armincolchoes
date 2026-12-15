@@ -9,8 +9,8 @@ test('background option only shows when blue theme is selected',async()=>{
  // Initial render: field hidden unless saved theme is the blue one.
  assert.ok(admin.includes("data-theme-background-field'+((settings.theme||'atual')==='azul-posts'?'':' hidden')+'>Fundo do tema azul"));
  // Toggling the theme select shows/hides the field dynamically.
- assert.ok(admin.includes("event.target.name==='theme'&&event.target.form?.id==='commercial-settings'"));
- assert.ok(admin.includes("field.hidden=event.target.value!=='azul-posts'"));
+ assert.ok(admin.includes("['theme','theme_background','theme_celebration'].includes(event.target.name)"));
+ assert.ok(admin.includes("field.hidden=form.elements.theme.value!=='azul-posts'"));
  // The select stays enabled while hidden, so its saved value is still
  // submitted and preserved when switching themes back and forth.
  assert.doesNotMatch(admin,/name="theme_background"[^>]*disabled/);
