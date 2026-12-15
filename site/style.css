@@ -55,43 +55,48 @@
 /* Tema azul dos posts do Instagram (escolhido pelo admin em Configuracoes da loja).
    Fundo azul-gelo com textura sutil, tipografia forte caixa alta azul-marinho,
    destaques e precos em vermelho vivo, rotulos italicos azuis, cards brancos. */
-html[data-theme="azul-posts"]{--bg:#e3f0fb;--paper:#ffffff;--ink:#1b2f6b;--navy:#1b2f6b;--red:#e30613;--muted:#3d5a8a;--line:#bcdcf5;--sand:#cfe6f8;--serif:'Archivo','DM Sans',Arial,sans-serif;--sans:'Archivo','DM Sans',Arial,sans-serif}
-html[data-theme="azul-posts"] body{background:linear-gradient(180deg,#e3f0fb 0,#cfe6f8 55%,#bcdcf5 100%);color:var(--ink)}
-html[data-theme="azul-posts"] body:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(rgba(27,47,107,.10) 1.6px,transparent 1.7px);background-size:26px 26px;opacity:.5}
+html[data-theme="azul-posts"]{--bg:#e9f3fc;--paper:#ffffff;--ink:#21355f;--navy:#1b2f6b;--red:#d90412;--muted:#54719c;--line:#c4def5;--sand:#d9ebfa;--serif:'Archivo','DM Sans',Arial,sans-serif;--sans:'DM Sans','Archivo',Arial,sans-serif}
+html[data-theme="azul-posts"] body{background:linear-gradient(180deg,#eaf4fc 0,#dceefb 55%,#cfe6f8 100%);color:var(--ink)}
+html[data-theme="azul-posts"] body:before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(rgba(27,47,107,.08) 1.6px,transparent 1.7px);background-size:26px 26px;opacity:.45}
 html[data-theme="azul-posts"] header,html[data-theme="azul-posts"] main,html[data-theme="azul-posts"] footer{position:relative;z-index:1}
-html[data-theme="azul-posts"] .topline{background:var(--red);color:#fff;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-html[data-theme="azul-posts"] header{background:rgba(227,240,251,.94);border-bottom:2px solid var(--line);backdrop-filter:blur(6px)}
-html[data-theme="azul-posts"] .nav a{font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--navy)}
-html[data-theme="azul-posts"] .search{border-bottom:2px solid #8fc1ec}
-html[data-theme="azul-posts"] h1,html[data-theme="azul-posts"] h2{font-family:var(--sans);font-weight:900;text-transform:uppercase;letter-spacing:-.01em;color:var(--navy);line-height:1.05}
-html[data-theme="azul-posts"] h3{color:var(--navy);font-weight:800}
-html[data-theme="azul-posts"] .eyebrow,html[data-theme="azul-posts"] .care-kicker,html[data-theme="azul-posts"] .catalogintro .eyebrow{color:var(--red);font-weight:900;letter-spacing:.18em;text-transform:uppercase}
-html[data-theme="azul-posts"] .hero,html[data-theme="azul-posts"] .offerhero,html[data-theme="azul-posts"] .care-hero{background:linear-gradient(135deg,#e3f0fb,#bcdcf5)}
+html[data-theme="azul-posts"] .topline{background:var(--navy);color:#eaf4fc;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+html[data-theme="azul-posts"] header{background:rgba(234,244,252,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+html[data-theme="azul-posts"] .nav a{font-weight:600;color:var(--navy)}
+html[data-theme="azul-posts"] .search{border-bottom:1px solid #9cc4ea}
+html[data-theme="azul-posts"] h1,html[data-theme="azul-posts"] h2{font-family:'Archivo','DM Sans',Arial,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:0;color:var(--navy);line-height:1.08}
+html[data-theme="azul-posts"] h3{color:var(--ink);font-weight:700;text-transform:none}
+html[data-theme="azul-posts"] .detail h1,html[data-theme="azul-posts"] .panel h1,html[data-theme="azul-posts"] .info h1,html[data-theme="azul-posts"] .care-intro h1{text-transform:none;font-weight:800}
+html[data-theme="azul-posts"] .eyebrow,html[data-theme="azul-posts"] .care-kicker,html[data-theme="azul-posts"] .catalogintro .eyebrow{color:var(--red);font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+html[data-theme="azul-posts"] .hero,html[data-theme="azul-posts"] .offerhero,html[data-theme="azul-posts"] .care-hero{background:linear-gradient(135deg,#eaf4fc,#cfe6f8)}
 html[data-theme="azul-posts"] .hero p,html[data-theme="azul-posts"] .offerhero .copy p{color:#0b4da2;font-style:italic;font-weight:600}
 html[data-theme="azul-posts"] .redline{background:var(--red)}
-html[data-theme="azul-posts"] .btn{background:var(--red);border-color:var(--red);color:#fff;border-radius:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;box-shadow:0 8px 20px rgba(227,6,19,.22)}
-html[data-theme="azul-posts"] .btn:hover{background:#c20510;border-color:#c20510}
-html[data-theme="azul-posts"] .btn.out{background:#fff;color:var(--navy);border-color:var(--navy);box-shadow:none}
-html[data-theme="azul-posts"] .btn.out:hover{background:var(--navy);color:#fff}
-html[data-theme="azul-posts"] .product,html[data-theme="azul-posts"] .panel,html[data-theme="azul-posts"] .brandtile,html[data-theme="azul-posts"] .care-card,html[data-theme="azul-posts"] .sizebox,html[data-theme="azul-posts"] .empty{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(27,47,107,.13)}
-html[data-theme="azul-posts"] .product figure{background:linear-gradient(180deg,#f4faff,#e3f0fb);border-radius:16px 16px 0 0}
-html[data-theme="azul-posts"] .product h3{text-transform:uppercase;letter-spacing:.01em}
-html[data-theme="azul-posts"] .product .meta{color:#0b4da2;font-style:italic;font-weight:600}
-html[data-theme="azul-posts"] .price,html[data-theme="azul-posts"] .detail .price,html[data-theme="azul-posts"] .offerhero .offerprice{color:var(--red);font-weight:900}
+html[data-theme="azul-posts"] .btn{background:var(--navy);border-color:var(--navy);color:#fff;border-radius:8px;font-weight:700;box-shadow:0 6px 16px rgba(27,47,107,.18)}
+html[data-theme="azul-posts"] .btn:hover{background:#243c7d;border-color:#243c7d}
+html[data-theme="azul-posts"] .btn.out{background:rgba(255,255,255,.65);color:var(--navy);border-color:#9cc4ea;box-shadow:none}
+html[data-theme="azul-posts"] .btn.out:hover{background:#fff;border-color:var(--navy)}
+html[data-theme="azul-posts"] .panel,html[data-theme="azul-posts"] .brandtile,html[data-theme="azul-posts"] .care-card,html[data-theme="azul-posts"] .sizebox,html[data-theme="azul-posts"] .empty,html[data-theme="azul-posts"] .searchzone{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 26px rgba(27,47,107,.08)}
+html[data-theme="azul-posts"] .product{background:transparent;border:0;box-shadow:none}
+html[data-theme="azul-posts"] .product figure{background:linear-gradient(180deg,#f7fbff,#e2f0fc);border:1px solid var(--line);border-radius:14px}
+html[data-theme="azul-posts"] .product .body{padding:13px 2px}
+html[data-theme="azul-posts"] .product h3{text-transform:none;letter-spacing:0;font-weight:700;color:var(--ink)}
+html[data-theme="azul-posts"] .product .meta{color:var(--muted);font-style:normal;font-weight:600;letter-spacing:.07em}
+html[data-theme="azul-posts"] .price,html[data-theme="azul-posts"] .detail .price,html[data-theme="azul-posts"] .offerhero .offerprice{color:var(--red);font-weight:800}
 html[data-theme="azul-posts"] .old{color:var(--muted)}
-html[data-theme="azul-posts"] .install{color:#0b4da2;font-style:italic;font-weight:700}
-html[data-theme="azul-posts"] .product figure .tag{background:var(--red);color:#fff;font-weight:900;text-transform:uppercase;letter-spacing:.06em;border-radius:999px}
-html[data-theme="azul-posts"] .chip{background:#fff;border:1px solid #8fc1ec;color:var(--navy);border-radius:999px;font-weight:700}
+html[data-theme="azul-posts"] .install{color:var(--muted);font-style:normal;font-weight:500}
+html[data-theme="azul-posts"] .product figure .tag{background:var(--red);color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:6px}
+html[data-theme="azul-posts"] .chip{background:#fff;border:1px solid #9cc4ea;color:var(--navy);border-radius:999px;font-weight:600}
 html[data-theme="azul-posts"] .chip.selected{background:var(--navy);border-color:var(--navy);color:#fff}
-html[data-theme="azul-posts"] .section-head a,html[data-theme="azul-posts"] .textlink{color:#0b4da2;font-weight:800}
-html[data-theme="azul-posts"] .benefit,html[data-theme="azul-posts"] .heritage{background:rgba(255,255,255,.72)}
-html[data-theme="azul-posts"] .heritage .num{color:var(--red);font-weight:900}
-html[data-theme="azul-posts"] .field input,html[data-theme="azul-posts"] .field select,html[data-theme="azul-posts"] .sort select,html[data-theme="azul-posts"] .catalogsearch input{background:#fff;border-color:#8fc1ec;color:var(--navy);border-radius:10px}
-html[data-theme="azul-posts"] footer{background:var(--navy);color:#e3f0fb}
+html[data-theme="azul-posts"] .section-head a,html[data-theme="azul-posts"] .textlink{color:#0b4da2;font-weight:700}
+html[data-theme="azul-posts"] .benefit,html[data-theme="azul-posts"] .heritage{background:rgba(255,255,255,.55)}
+html[data-theme="azul-posts"] .heritage .num{color:var(--red);font-weight:800}
+html[data-theme="azul-posts"] .field input,html[data-theme="azul-posts"] .field select,html[data-theme="azul-posts"] .sort select,html[data-theme="azul-posts"] .catalogsearch input{background:#fff;border-color:#9cc4ea;color:var(--navy);border-radius:8px}
+html[data-theme="azul-posts"] footer{background:var(--navy);color:#eaf4fc}
 html[data-theme="azul-posts"] footer p,html[data-theme="azul-posts"] footer a{color:#cfe6f8}
-html[data-theme="azul-posts"] footer h2,html[data-theme="azul-posts"] footer h3{color:#fff}
-html[data-theme="azul-posts"] .care-number{background:var(--red);color:#fff;font-weight:900}
-html[data-theme="azul-posts"] .care-tip strong{color:#0b4da2;font-style:italic}
+html[data-theme="azul-posts"] footer h2{color:#fff;text-transform:none;font-weight:800}
+html[data-theme="azul-posts"] footer h3{color:#fff}
+html[data-theme="azul-posts"] .care-number{background:var(--red);color:#fff;font-weight:700;border-radius:6px;padding:2px 7px}
+html[data-theme="azul-posts"] .care-copy h3{text-transform:none;color:var(--navy)}
+html[data-theme="azul-posts"] .care-tip strong{color:#0b4da2;font-style:normal}
 html[data-theme="azul-posts"] button:focus-visible,html[data-theme="azul-posts"] a:focus-visible,html[data-theme="azul-posts"] input:focus-visible,html[data-theme="azul-posts"] select:focus-visible{outline-color:var(--red)}
 /* Variacoes de fundo azul clarinho dos posts: troca sutil com fade. */
 html[data-theme="azul-posts"] body:before{transition:opacity 1.4s ease}
@@ -107,6 +112,6 @@ html[data-theme="azul-posts"][data-bg="rabisco"] body:before{background-image:ur
 html,body{overflow-x:clip;max-width:100%}
 h1,h2,h3{overflow-wrap:break-word}
 img,svg,video{max-width:100%}
-@media(max-width:650px){html[data-theme="azul-posts"] h1{font-size:clamp(27px,8.2vw,36px);line-height:1.08}html[data-theme="azul-posts"] h2{font-size:clamp(21px,6.4vw,28px)}html[data-theme="azul-posts"] .panel h1{font-size:clamp(22px,6.8vw,30px);overflow-wrap:anywhere}html[data-theme="azul-posts"] .hero h1{font-size:clamp(22px,6.6vw,30px)}.footer h2{overflow-wrap:break-word}}
+@media(max-width:650px){html[data-theme="azul-posts"] h1{font-size:clamp(27px,8.2vw,36px);line-height:1.08}html[data-theme="azul-posts"] h2{font-size:clamp(21px,6.4vw,28px)}html[data-theme="azul-posts"] .panel h1{font-size:clamp(22px,6.8vw,30px);overflow-wrap:anywhere}html[data-theme="azul-posts"] .hero h1{font-size:clamp(20px,5.9vw,26px)}html[data-theme="azul-posts"] .feature h2{font-size:18px}.footer h2{overflow-wrap:break-word}}
 html[data-theme="azul-posts"] .hero h1{letter-spacing:-.02em}
 @media(min-width:651px){html[data-theme="azul-posts"] .hero h1{font-size:clamp(40px,4.2vw,60px)}}
