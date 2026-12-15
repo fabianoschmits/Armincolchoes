@@ -71,3 +71,13 @@ A verificação de integridade registra as alterações autorizadas e preserva o
 **Este repositório é público para apresentação do projeto, mas não é open source.** Sua disponibilidade pública não concede licença para copiar, redistribuir, comercializar ou reutilizar o código. Outros usos dependem da autorização dos titulares.
 
 Marcas, fotografias, fontes e materiais de terceiros permanecem sujeitos aos direitos de seus respectivos titulares. Este README apresenta o produto; não é um guia de instalação ou distribuição.
+
+## Tema de Natal (overlay)
+
+Camada decorativa de Natal por cima do tema principal (atual ou azul dos
+posts), ligada/desligada pelo admin em Configurações da loja e desligada por
+padrão. Festões verdes com pisca-pisca usam a biblioteca
+[christmas-lights](https://github.com/ZachrissonDev/christmas-lights)
+(MIT, © czachrisson), vendorizada em `site/natal/christmas-lights.js` com a
+licença em `site/natal/LICENSE-christmas-lights.txt`; guirlanda, ramo,
+festão e cordão de lâmpadas são vetores próprios em `site/natal/*.svg`.

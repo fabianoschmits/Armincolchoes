@@ -56,9 +56,34 @@ test('christmas decorations, admin selector, anti-flash and migration are presen
 
 test('christmas decorations reach cards, titles, banners and footer without blocking',async()=>{
  const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
- for(const sel of ['.product figure{box-shadow','.product figure:before','.product figure:after','.product .tag{','.section-head h2:before','.section-head h2:after','.hero:before','.feature:before','.heritage:before','.sizebox','.detail-image{box-shadow','footer h2:after'])
+ for(const sel of ['.product figure{box-shadow','.product figure:before','.product figure:after','.product .tag{','.section-head h2:before','.section-head h2:after','.sizebox','.detail-image{box-shadow','footer h2:after'])
   assert.ok(css.includes('html[data-christmas="on"] '+sel),sel);
  // Decorations never intercept touches and twinkle stops with reduced motion.
  assert.match(css,/\.product figure:before\{[^}]*pointer-events:none/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\][^}]*\.product figure:before[^}]*animation:none/);
+ assert.match(css,/\.product figure:before\{[^}]*pisca\.svg/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\] body:after\{animation:none\}/);
+});
+
+test('christmas v2: garland/lights overlay library, wreath assets and MIT attribution',async()=>{
+ const [css,index,helpers,vendor,license]=await Promise.all([
+  readFile(new URL('../site/style.css',import.meta.url),'utf8'),
+  readFile(new URL('../site/index.html',import.meta.url),'utf8'),
+  readFile(new URL('../scripts/public-commercial.mjs',import.meta.url),'utf8'),
+  readFile(new URL('../site/natal/christmas-lights.js',import.meta.url),'utf8'),
+  readFile(new URL('../site/natal/LICENSE-christmas-lights.txt',import.meta.url),'utf8')]);
+ // Real string lights + wreath + sprig assets, not dots.
+ for(const asset of ['/natal/pisca.svg','/natal/guirlanda.svg','/natal/ramo.svg','/natal/festao.svg'])
+  assert.ok(css.includes(asset),asset);
+ // Overlay library loaded only when the admin turns Christmas on.
+ assert.match(helpers,/syncChristmasOverlay/);
+ assert.match(helpers,/christmas-lights\.js\?v=1/);
+ assert.match(helpers,/cl-garland/);
+ assert.match(helpers,/cl-swags/);
+ assert.match(helpers,/ChristmasLights\?\.destroy/);
+ assert.doesNotMatch(index,/christmas-lights\.js/);
+ // MIT attribution preserved in vendor file and license copy.
+ assert.match(vendor,/MIT License/);
+ assert.match(vendor,/ZachrissonDev\/christmas-lights/);
+ assert.match(license,/Copyright \(c\) 2026 czachrisson/);
+ assert.match(license,/MIT License/);
 });
