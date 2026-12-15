@@ -125,6 +125,7 @@ test('christmas string lights actually twinkle, respecting reduced motion',async
  assert.match(css,/@keyframes pisca-pisca\{[\s\S]*?brightness\(1\.38\)/);
  assert.match(css,/html\[data-christmas="on"\] \.topline:after\{animation:pisca-pisca/);
  assert.match(css,/html\[data-christmas="on"\] \.product figure:before\{animation:pisca-pisca/);
+ assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{animation:pisca-pisca/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{html\[data-christmas="on"\] \.topline:after[^{]*\{animation:none\}/);
 });
 
