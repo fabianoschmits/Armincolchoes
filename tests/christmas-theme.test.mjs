@@ -108,3 +108,11 @@ test('topline stays visible sticky above the header in both themes and christmas
  assert.match(css,/html\[data-christmas="on"\]\{--topline-h:51px\}/);
  assert.match(css,/#mobilepanel\{top:calc\(var\(--topline-h\) \+ 102px\)\}/);
 });
+
+test('christmas string lights actually twinkle, respecting reduced motion',async()=>{
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ assert.match(css,/@keyframes pisca-pisca\{[\s\S]*?brightness\(1\.38\)/);
+ assert.match(css,/html\[data-christmas="on"\] \.topline:after\{animation:pisca-pisca/);
+ assert.match(css,/html\[data-christmas="on"\] \.product figure:before\{animation:pisca-pisca/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{html\[data-christmas="on"\] \.topline:after[^{]*\{animation:none\}/);
+});
