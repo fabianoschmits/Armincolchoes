@@ -1,5 +1,5 @@
 {
- "fonte": "Armin_Catalogo_Interno_Estoque_com_Fotos.pdf (15/12/2026)",
+ "fonte": "PDF interno 15/12/2026 + ZIPs fotos produtos/fotos produtos2 (principal+detalhes por cor; _referencias fora)",
  "estrutura": "produtos-reais/<marca>/<modelo>/<cor>.svg (foto embutida); fotos extras futuras entram na mesma pasta e no manifesto",
  "familias": {
   "Anjos Base Box Extra Firme": {
@@ -416,5 +416,322 @@
    ],
    "foto_pendente": false
   }
+ },
+ "galeria_por_sku": {
+  "19099": [],
+  "18091": [],
+  "19335": [],
+  "17561": [
+   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/02-detalhe.svg"
+  ],
+  "20887": [
+   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/02-detalhe.svg"
+  ],
+  "20297": [
+   "/produtos-reais/anjos/colchao-orthosono-one-d33/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/anjos/colchao-orthosono-one-d33/sem-cor-informada/02-detalhe.svg",
+   "/produtos-reais/anjos/colchao-orthosono-one-d33/sem-cor-informada/03-detalhe.svg",
+   "/produtos-reais/anjos/colchao-orthosono-one-d33/sem-cor-informada/04-detalhe.svg"
+  ],
+  "21932": [
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/01-principal.svg",
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/02-detalhe.svg"
+  ],
+  "21930": [
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/01-principal.svg",
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/02-detalhe.svg"
+  ],
+  "21933": [
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/01-principal.svg",
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/02-detalhe.svg"
+  ],
+  "21931": [
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/01-principal.svg",
+   "/produtos-reais/gazin/base-box-suede-liso/marrom/02-detalhe.svg"
+  ],
+  "22033": [],
+  "22032": [],
+  "21058": [],
+  "21506": [],
+  "21211": [],
+  "21598": [],
+  "20958": [],
+  "21060": [],
+  "21937": [
+   "/produtos-reais/gazin/cama-box-conjugada-supreme-euro/cinza-preto/01-principal.svg",
+   "/produtos-reais/gazin/cama-box-conjugada-supreme-euro/cinza-preto/02-detalhe.svg",
+   "/produtos-reais/gazin/cama-box-conjugada-supreme-euro/cinza-preto/03-detalhe.svg"
+  ],
+  "20950": [
+   "/produtos-reais/gazin/colchao-dream-d20/cinza/01-principal.svg"
+  ],
+  "20951": [
+   "/produtos-reais/gazin/colchao-dream-d20/cinza/01-principal.svg"
+  ],
+  "20952": [
+   "/produtos-reais/gazin/colchao-dream-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/03-detalhe.svg"
+  ],
+  "20957": [
+   "/produtos-reais/gazin/colchao-dream-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/03-detalhe.svg"
+  ],
+  "20954": [
+   "/produtos-reais/gazin/colchao-dream-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/03-detalhe.svg"
+  ],
+  "20955": [
+   "/produtos-reais/gazin/colchao-dream-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/03-detalhe.svg"
+  ],
+  "20956": [
+   "/produtos-reais/gazin/colchao-dream-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-dream-d33/preto/03-detalhe.svg"
+  ],
+  "22131": [
+   "/produtos-reais/gazin/colchao-flora/marrom-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-flora/marrom-floral/02-detalhe.svg"
+  ],
+  "22132": [
+   "/produtos-reais/gazin/colchao-flora/marrom-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-flora/marrom-floral/02-detalhe.svg"
+  ],
+  "21673": [
+   "/produtos-reais/gazin/colchao-infantil-supreme-d18/sem-cor-informada/01-principal.svg"
+  ],
+  "21674": [
+   "/produtos-reais/gazin/colchao-infantil-supreme-d18/sem-cor-informada/01-principal.svg"
+  ],
+  "21693": [
+   "/produtos-reais/gazin/colchao-infantil-supreme-d18/sem-cor-informada/01-principal.svg"
+  ],
+  "21927": [
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/01-principal.svg",
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/03-detalhe.svg"
+  ],
+  "21929": [
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/01-principal.svg",
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/03-detalhe.svg"
+  ],
+  "21061": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/02-detalhe.svg"
+  ],
+  "21846": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/02-detalhe.svg"
+  ],
+  "21059": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/02-detalhe.svg"
+  ],
+  "21341": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/02-detalhe.svg"
+  ],
+  "21057": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/02-detalhe.svg"
+  ],
+  "21207": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/02-detalhe.svg"
+  ],
+  "21538": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/marrom-bege-floral/02-detalhe.svg"
+  ],
+  "21539": [
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/01-principal.svg",
+   "/produtos-reais/gazin/colchao-opala-com-pillow/preto-floral/02-detalhe.svg"
+  ],
+  "22128": [
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/01-principal.svg",
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/03-detalhe.svg"
+  ],
+  "22129": [
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/01-principal.svg",
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/03-detalhe.svg"
+  ],
+  "22130": [
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/01-principal.svg",
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-stone-misto/cinza-branco/03-detalhe.svg"
+  ],
+  "21934": [
+   "/produtos-reais/gazin/colchao-supreme-composto-euro/preto/01-principal.svg"
+  ],
+  "21694": [
+   "/produtos-reais/gazin/colchao-supreme-composto-euro/preto/01-principal.svg"
+  ],
+  "21935": [
+   "/produtos-reais/gazin/colchao-supreme-composto-euro/preto/01-principal.svg"
+  ],
+  "21695": [
+   "/produtos-reais/gazin/colchao-supreme-composto-euro/preto/01-principal.svg"
+  ],
+  "21696": [
+   "/produtos-reais/gazin/colchao-supreme-composto-euro/preto/01-principal.svg"
+  ],
+  "22123": [
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/03-detalhe.svg"
+  ],
+  "22124": [
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/03-detalhe.svg"
+  ],
+  "22125": [
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/03-detalhe.svg"
+  ],
+  "22126": [
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/03-detalhe.svg"
+  ],
+  "22127": [
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/01-principal.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-supreme-d33/preto/03-detalhe.svg"
+  ],
+  "22133": [
+   "/produtos-reais/gazin/colchao-twins/castor/01-principal.svg",
+   "/produtos-reais/gazin/colchao-twins/castor/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-twins/castor/03-detalhe.svg",
+   "/produtos-reais/gazin/colchao-twins/castor/04-detalhe.svg"
+  ],
+  "22134": [
+   "/produtos-reais/gazin/colchao-twins/castor/01-principal.svg",
+   "/produtos-reais/gazin/colchao-twins/castor/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-twins/castor/03-detalhe.svg",
+   "/produtos-reais/gazin/colchao-twins/castor/04-detalhe.svg"
+  ],
+  "22030": [],
+  "21049": [],
+  "21135": [],
+  "21282": [
+   "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21995": [],
+  "20101": [
+   "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/02-detalhe.svg",
+   "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/03-detalhe.svg"
+  ],
+  "21867": [],
+  "19251": [
+   "/produtos-reais/inducol/base-box-somier-columbus/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-columbus/sem-cor-informada/02-detalhe.svg"
+  ],
+  "20562": [
+   "/produtos-reais/inducol/base-box-somier-columbus-lancaster/cinza/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-columbus-lancaster/cinza/02-detalhe.svg"
+  ],
+  "20822": [
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/02-detalhe.svg"
+  ],
+  "20820": [
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/02-detalhe.svg"
+  ],
+  "21619": [
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/02-detalhe.svg"
+  ],
+  "20821": [
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/01-principal.svg",
+   "/produtos-reais/inducol/base-box-somier-dundee/cinza/02-detalhe.svg"
+  ],
+  "21612": [
+   "/produtos-reais/inducol/colchao-dream-hisupport-mfp/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/inducol/colchao-dream-hisupport-mfp/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21613": [
+   "/produtos-reais/inducol/colchao-dream-hisupport-mfp/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/inducol/colchao-dream-hisupport-mfp/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21614": [
+   "/produtos-reais/inducol/colchao-dream-hisupport-mfp/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/inducol/colchao-dream-hisupport-mfp/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21864": [
+   "/produtos-reais/inducol/colchao-smile-soft-gel/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/inducol/colchao-smile-soft-gel/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21865": [
+   "/produtos-reais/inducol/colchao-smile-soft-gel/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/inducol/colchao-smile-soft-gel/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21618": [],
+  "20718": [
+   "/produtos-reais/king-koil/base-box-somier-xl-black/sem-cor-informada/01-principal.svg"
+  ],
+  "17248": [],
+  "20631": [
+   "/produtos-reais/king-koil/base-box-victoria-a-19/sem-cor-informada/01-principal.svg"
+  ],
+  "21367": [],
+  "21368": [
+   "/produtos-reais/king-koil/colchao-ergopedic-natural-latex/sem-cor-informada/01-principal.svg"
+  ],
+  "20632": [
+   "/produtos-reais/king-koil/colchao-victoria-linen-vitalise/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/king-koil/colchao-victoria-linen-vitalise/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21103": [
+   "/produtos-reais/king-koil/conjunto-box-xl-black-maxforce-pro/preto/01-principal.svg",
+   "/produtos-reais/king-koil/conjunto-box-xl-black-maxforce-pro/preto/02-detalhe.svg"
+  ],
+  "21552": [
+   "/produtos-reais/king-koil/conjunto-box-xl-black-maxforce-pro/preto/01-principal.svg",
+   "/produtos-reais/king-koil/conjunto-box-xl-black-maxforce-pro/preto/02-detalhe.svg"
+  ],
+  "21756": [
+   "/produtos-reais/pikolin/conjunto-box-balance-cross-system/cinza/01-principal.svg",
+   "/produtos-reais/pikolin/conjunto-box-balance-cross-system/cinza/02-detalhe.svg"
+  ],
+  "21701": [
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/01-principal.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/02-detalhe.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/03-detalhe.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/04-detalhe.svg"
+  ],
+  "21698": [
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/01-principal.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/02-detalhe.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/03-detalhe.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/04-detalhe.svg"
+  ],
+  "21697": [
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/01-principal.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/02-detalhe.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/03-detalhe.svg",
+   "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/04-detalhe.svg"
+  ],
+  "21324": [],
+  "21323": [],
+  "21150": [
+   "/produtos-reais/probom/conjunto-box-master-com-pillow/sem-cor-informada/01-principal.svg"
+  ],
+  "21151": [
+   "/produtos-reais/probom/conjunto-box-master-com-pillow/sem-cor-informada/01-principal.svg"
+  ]
  }
 }
