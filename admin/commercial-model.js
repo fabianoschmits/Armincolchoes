@@ -70,5 +70,6 @@ export function validateStoreSettings(data={}){
  const result={};for(const [key,max] of Object.entries({address:1000,hours:1000,commercial_terms:4000,surcharge_notice:1000,pickup_info:2000,delivery_info:2000}))result[key]=text(data[key],max)||null;
  result.phone=data.phone?normalizePhone(data.phone):null;
  result.max_installments=number(data.max_installments??12,1,12,true);
- result.theme=['atual','azul-posts'].includes(data.theme)?data.theme:'atual';return result;
+ result.theme=['atual','azul-posts'].includes(data.theme)?data.theme:'atual';
+ result.theme_background=['fixo','variando'].includes(data.theme_background)?data.theme_background:'variando';return result;
 }
