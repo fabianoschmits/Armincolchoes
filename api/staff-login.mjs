@@ -1,6 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import {consumeRateLimit} from '../server/security.mjs';
 
+// Nome de login sem diferenciar maiusculas/minusculas, acentos nem espacos
+// repetidos nas pontas ou no meio ("  Claudia   Fischer " == "claudia fischer").
+export function normalizeLoginName(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
 async function bodyOf(req) {
   if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) return req.body;
   let text = '';
@@ -40,23 +51,29 @@ export function createStaffLoginHandler({ env = process.env, createClientFn = cr
       if(!await consumeLimit(privileged,req,env,'staff-login',{limit:10,windowSeconds:900,identity:name.toLowerCase()})){
         res.setHeader('Retry-After','900');return send(429,'RATE_LIMITED');
       }
-      const staff = await privileged.from('staff').select('user_id').eq('active', true);
+      const staff = await privileged.from('staff').select('user_id,active');
       if (staff.error) return send(500, 'NETWORK');
-      const activeStaffIds = new Set((staff.data || []).map(member => member.user_id));
+      const staffById = new Map((staff.data || []).map(member => [member.user_id, member.active === true]));
       const { data: usersData, error: usersError } = await privileged.auth.admin.listUsers({ perPage: 1000 });
       if (usersError) return send(500, 'NETWORK');
-      const normalized = name.toLowerCase();
+      const normalized = normalizeLoginName(name);
       const matches = (usersData?.users || []).filter(u =>
-        activeStaffIds.has(u.id) &&
+        staffById.has(u.id) &&
         typeof u.email === 'string' &&
-        (normalized.includes('@') ? u.email.toLowerCase() === normalized : String(u.user_metadata?.full_name || '').trim().toLowerCase() === normalized)
+        (normalized.includes('@') ? normalizeLoginName(u.email) === normalized : normalizeLoginName(u.user_metadata?.full_name) === normalized)
       );
-      if (matches.length === 0) return send(401, 'INVALID_CREDENTIALS');
-      if (matches.length > 1) return send(401, 'INVALID_CREDENTIALS');
+      // Conta inativa com nome duplicado nao bloqueia colega ativo homonimo.
+      const activeMatches = matches.filter(u => staffById.get(u.id));
+      if (activeMatches.length > 1) return send(401, 'AMBIGUOUS_NAME');
+      const match = activeMatches[0] || (matches.length === 1 ? matches[0] : null);
+      if (!match) return send(401, 'INVALID_CREDENTIALS');
 
       const publicClient = createClientFn(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-      const auth = await publicClient.auth.signInWithPassword({ email: matches[0].email, password });
+      const auth = await publicClient.auth.signInWithPassword({ email: match.email, password });
       if (auth.error || !auth.data?.session) return send(401, 'INVALID_CREDENTIALS');
+      // Inatividade so e revelada depois da senha correta, sem vazar a
+      // existencia da conta para quem nao sabe a senha.
+      if (!staffById.get(match.id)) return send(403, 'ACCOUNT_INACTIVE');
       return send(200, null, {
         access_token: auth.data.session.access_token,
         refresh_token: auth.data.session.refresh_token

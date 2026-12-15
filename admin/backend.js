@@ -16,9 +16,10 @@ const messages = {
   VALIDATION: 'Confira os dados informados e tente novamente.',
   CONFLICT: 'O anúncio foi alterado. Recarregue os dados antes de salvar novamente.',
   NETWORK: 'Não foi possível concluir a operação. Confira a conexão e tente novamente.',
+  RATE_LIMITED: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.',
   ACCOUNT_EXISTS: 'Não foi possível criar esta conta. Confira o e-mail ou consulte a equipe existente.'
 };
-const failure = code => Object.assign(new Error(messages[code]), { code });
+const failure = code => Object.assign(new Error(messages[code] || messages.NETWORK), { code: messages[code] ? code : 'NETWORK' });
 const productIdValid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
 const imageLifetime = 7200;
 const productColumns = '*,product_images(position,url,alt_text),stock_movements(delta,reason,created_at),carousel_highlights(position)';

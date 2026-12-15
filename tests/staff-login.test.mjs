@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStaffLoginHandler } from '../api/staff-login.mjs';
+import { createStaffLoginHandler, normalizeLoginName } from '../api/staff-login.mjs';
 
 function mockRes() {
   return {
@@ -24,7 +24,7 @@ test('staff-login resolves active staff full_name case-insensitively and rejects
     env: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'pub', SUPABASE_SERVICE_ROLE_KEY: 'srv' },
     createClientFn: () => ({
       rpc:async()=>({data:true,error:null}),
-      from: () => ({ select: () => ({ eq: async () => ({ data: [{ user_id: 'u1' }, { user_id: 'u2' }, { user_id: 'u3' }], error: null }) }) }),
+      from: () => ({ select: async () => ({ data: [{ user_id: 'u1', active: true }, { user_id: 'u2', active: true }, { user_id: 'u3', active: true }], error: null }) }),
       auth: {
         admin: { listUsers: async () => ({ data: { users }, error: null }) },
         signInWithPassword: async ({ email, password }) =>
@@ -43,7 +43,7 @@ test('staff-login resolves active staff full_name case-insensitively and rejects
   const ambigRes = mockRes();
   await handler({ method: 'POST', headers: {}, body: { name: 'João', password: 'secret123456' } }, ambigRes);
   assert.equal(ambigRes.statusCode, 401);
-  assert.equal(ambigRes.body.error.code, 'INVALID_CREDENTIALS');
+  assert.equal(ambigRes.body.error.code, 'AMBIGUOUS_NAME');
 
   const badRes = mockRes();
   await handler({ method: 'POST', headers: {}, body: { name: 'Desconhecido', password: 'secret123456' } }, badRes);
@@ -69,7 +69,7 @@ function directoryFixture({ staffError = null } = {}) {
     createClientFn: () => ({
       from(table) {
         assert.equal(table, 'staff');
-        return { select: () => ({ eq: async (column, value) => ({ data: staff.filter(member => member[column] === value), error: staffError }) }) };
+        return { select: async () => ({ data: staff, error: staffError }) };
       },
       rpc:async()=>({data:true,error:null}),
       auth: {
@@ -97,14 +97,15 @@ test('inactive staff with a duplicate name do not block an active colleague from
   assert.deepEqual(attemptedEmails, ['ana@armin.test']);
 });
 
-test('name login does not authenticate inactive staff or customer accounts', async () => {
+test('inactive staff get ACCOUNT_INACTIVE only after the correct password; customers get INVALID_CREDENTIALS', async () => {
   const { signIn, attemptedEmails } = directoryFixture();
-  for (const name of ['Former Seller', 'External Customer']) {
-    const res = await signIn(name);
-    assert.equal(res.statusCode, 401);
-    assert.equal(res.body.error.code, 'INVALID_CREDENTIALS');
-  }
-  assert.deepEqual(attemptedEmails, []);
+  const inactive = await signIn('Former Seller');
+  assert.equal(inactive.statusCode, 403);
+  assert.equal(inactive.body.error.code, 'ACCOUNT_INACTIVE');
+  const customer = await signIn('External Customer');
+  assert.equal(customer.statusCode, 401);
+  assert.equal(customer.body.error.code, 'INVALID_CREDENTIALS');
+  assert.deepEqual(attemptedEmails, ['former@armin.test']);
 });
 
 test('name login fails closed when the active staff directory cannot be read', async () => {
@@ -122,4 +123,17 @@ test('email login uses the same verified staff directory and persistent throttle
  let read=false;const handler=createStaffLoginHandler({env:{SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'pub',SUPABASE_SERVICE_ROLE_KEY:'srv'},consumeLimit:async()=>false,createClientFn:()=>({from(){read=true;throw Error('Must not read while blocked');}})});
  const res=mockRes();await handler({method:'POST',headers:{},body:{name:'ana@armin.test',password:'existing-password'}},res);
  assert.equal(res.statusCode,429);assert.equal(res.body.error.code,'RATE_LIMITED');assert.equal(read,false);
+});
+
+
+test('name login ignores accents, case and repeated spaces', async () => {
+  const { signIn, attemptedEmails } = directoryFixture();
+  const res = await signIn('  ANA   silva ');
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(attemptedEmails, ['ana@armin.test']);
+});
+
+test('normalizeLoginName strips accents and collapses spaces', () => {
+  assert.equal(normalizeLoginName('  Cláudia   Fischer '), 'claudia fischer');
+  assert.equal(normalizeLoginName('JOÃO'), 'joao');
 });
