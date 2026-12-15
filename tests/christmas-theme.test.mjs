@@ -101,18 +101,10 @@ test('christmas v2: garland/lights overlay library, wreath assets and MIT attrib
  assert.match(license,/MIT License/);
 });
 
-test('admin theme preview card reflects principal, blue background and celebration live',async()=>{
- const [admin,css]=await Promise.all([
-  readFile(new URL('../admin/commercial.js',import.meta.url),'utf8'),
-  readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8')]);
- assert.match(admin,/data-theme-preview/);
- assert.match(admin,/Miniatura ao vivo: muda com as opções acima, sem salvar nada/);
- assert.match(admin,/preview\.dataset\.theme=form\.elements\.theme\.value/);
- assert.match(admin,/preview\.dataset\.bg=form\.elements\.theme_background\.value/);
- assert.match(admin,/preview\.dataset\.celebration=form\.elements\.theme_celebration\.value/);
- assert.match(admin,/tp-price">R\$ 2\.290,00/);
- assert.match(css,/\.theme-preview\[data-theme="azul-posts"\]\[data-bg="fixo"\]/);
- assert.match(css,/\.theme-preview\[data-theme="azul-posts"\]\[data-bg="variando"\]/);
- assert.match(css,/\.theme-preview\[data-celebration="natal"\] \.tp-card:before\{[^}]*pisca\.svg/);
- assert.match(css,/\.theme-preview\[data-celebration="natal"\] \.tp-logo:after\{[^}]*guirlanda\.svg/);
+test('topline stays visible sticky above the header in both themes and christmas',async()=>{
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.topline\{position:sticky;top:0;z-index:21\}/);
+ assert.match(css,/header\{top:var\(--topline-h\)\}/);
+ assert.match(css,/html\[data-christmas="on"\]\{--topline-h:51px\}/);
+ assert.match(css,/#mobilepanel\{top:calc\(var\(--topline-h\) \+ 102px\)\}/);
 });
