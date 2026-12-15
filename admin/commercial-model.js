@@ -71,5 +71,6 @@ export function validateStoreSettings(data={}){
  result.phone=data.phone?normalizePhone(data.phone):null;
  result.max_installments=number(data.max_installments??12,1,12,true);
  result.theme=['atual','azul-posts'].includes(data.theme)?data.theme:'atual';
- result.theme_background=['fixo','variando'].includes(data.theme_background)?data.theme_background:'variando';return result;
+ result.theme_background=['fixo','variando'].includes(data.theme_background)?data.theme_background:'variando';
+ result.theme_christmas=data.theme_christmas===true||data.theme_christmas==='ligado'||data.theme_christmas==='true';return result;
 }
