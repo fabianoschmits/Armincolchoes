@@ -29,6 +29,15 @@ test('comparar: botão sem estado grudado, barra flutuante e página própria',a
  assert.ok(out.includes('Limpar comparação'));
  assert.ok(out.includes('Remover da comparação'));
  assert.ok(out.includes('Você pode comparar até 3 produtos'));
+ // Comparar é botão pequeno só de ícone ao lado de Adicionar ao carrinho (card e produto).
+ assert.ok(out.includes('class="card-actions"'));
+ assert.ok(out.includes('class="detail-actions"'));
+ assert.ok(out.includes('title="Comparar" aria-label="Adicionar '));
+ assert.ok(!out.includes("icon('sliders-horizontal')+' Comparar</button>"),'sem texto Comparar no botão');
+ // Toast acima da barra flutuante de comparar.
+ const styles=await readFile(new URL('../scripts/cart-compare.mjs',import.meta.url),'utf8');
+ assert.ok(styles.includes('body:has(#compare-float) #toast'));
+ assert.ok(styles.includes('#toast{z-index:90}'));
 });
 
 test('hero mobile: altura do enquadramento original, sem espremer a foto',async()=>{

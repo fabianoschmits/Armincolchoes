@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+test('guide is a step-by-step quiz that never persists answers',async()=>{
+ const app=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ // one question at a time with progress, back and slide animation
+ assert.match(app,/Pergunta '\+\(quizState\.step\+1\)\+' de '/);
+ assert.match(app,/data-quiz-back/);
+ assert.match(app,/data-quiz-answer/);
+ assert.match(css,/@keyframes quiz-in-right/);
+ assert.match(css,/@keyframes quiz-in-left/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\.quiz-slide/);
+ // results keep collapsed controls that expand to change answers
+ assert.match(app,/quiz-controls-toggle/);
+ assert.match(app,/data-quiz-control/);
+ assert.match(app,/Alterar respostas/);
+ // answers live only in memory: entering the page resets, nothing is saved
+ assert.match(app,/quizState=\{step:0,answers:\{\}\}/);
+ assert.doesNotMatch(app,/save\('guide-draft'/);
+ assert.doesNotMatch(app,/save\('guide-results-visible'/);
+ assert.doesNotMatch(app,/store\('guide-draft'/);
+ assert.match(app,/localStorage\.removeItem\('armin-guide-draft'\)/);
+ // criteria come from the real catalog fields the guide already used
+ for(const key of ['size','comfort','type','cat','brand','max'])assert.match(app,new RegExp("key:'"+key+"'"));
+ // controls selects use 16px so mobile does not zoom on tap
+ assert.match(css,/\.quiz-controls-panel \.guidefields select\{font-size:16px\}/);
+});

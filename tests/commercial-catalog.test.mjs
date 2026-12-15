@@ -18,14 +18,6 @@ test('guide values stay independent of product counts and all combined criteria 
  assert.match(html,/value="Marca &amp; Filhos" selected/);assert.match(html,/value="Uma &quot;marca&quot;"/);
  assert.deepEqual(Array.from(ctx.guideMatches(new URLSearchParams(values)),p=>p.id),['a']);
  assert.equal(ctx.guideMatches(new URLSearchParams({max:'100'})).length,0);
- // Repeated text-count updates cannot modify a select value backed by its attribute.
- const option={value:values.brand,textContent:values.brand,dataset:{},disabled:false};
- const select={name:'brand',value:values.brand,options:[option]};
- const feedback={textContent:'',classList:{toggle(){}}},submit={innerHTML:''},results={hidden:true};
- ctx.$=selector=>({'#guide':{querySelectorAll:()=>[select]},'#guidefeedback':feedback,'#guide-submit':submit,'#guideresults':results}[selector]);
- ctx.guideCriteria=()=>new URLSearchParams(values);ctx.icon=()=>'';
- vm.runInContext(fn('updateGuide'),ctx);ctx.updateGuide();ctx.updateGuide();
- assert.equal(option.value,values.brand);assert.equal(option.textContent,'Marca & Filhos (1)');
 });
 
 test('grouping requires explicit family ids and a variation link retains the independent product id',()=>{

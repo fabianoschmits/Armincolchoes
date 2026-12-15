@@ -70,14 +70,24 @@ const TEXT_REPLACEMENTS=[
 export function cartCompareSource(source){
  for(const [from,to] of TEXT_REPLACEMENTS)source=source.replaceAll(from,to);
  const must=(anchor,label)=>{if(!source.includes(anchor))throw new Error('Âncora carrinho/comparar sumiu: '+label);};
- // Card: checkbox grudado vira botão Comparar (sem estado ativo persistente).
+ // Card: Comparar vira botão pequeno só de ícone, ao lado de Adicionar ao carrinho.
  const checkbox=`+'<label class="checklabel"><input type="checkbox" data-compare="'+p.id+'" '+(compare.includes(p.id)?'checked':'')+'> Comparar</label>`;
  must(checkbox,'checkbox do card');
- source=source.replace(checkbox,`+'<button type="button" class="compare-add" data-action="compare-add" data-id="'+p.id+'" aria-label="Adicionar '+esc(p.name)+' à comparação">'+icon('sliders-horizontal')+' Comparar</button>`);
- // Página do produto: botão Comparar ao lado de Tenho interesse.
- const buy=`>Tenho interesse</button>':'')+shareProductMarkup(p)`;
+ const compareIcon=`<button type="button" class="compare-add" data-action="compare-add" data-id="'+p.id+'" title="Comparar" aria-label="Adicionar '+esc(p.name)+' à comparação">'+icon('sliders-horizontal')+'</button></div>`;
+ source=source.replace(checkbox,`+'`+compareIcon);
+ const cardAdd=`<button class="btn out small" data-action="add" data-id="'+p.id+'">Adicionar ao carrinho</button>`;
+ must(cardAdd,'botão adicionar do card');
+ source=source.replace(cardAdd,`<div class="card-actions"><button class="btn out small" data-action="add" data-id="'+p.id+'">Adicionar ao carrinho</button>`);
+ const cardDetails=`<a class="btn out small" href="#/produto/'+p.id+'">Ver detalhes</a>`;
+ must(cardDetails,'ver detalhes do card');
+ source=source.replace(cardDetails,`<div class="card-actions"><a class="btn out small" href="#/produto/'+p.id+'">Ver detalhes</a>`);
+ // Página do produto: ícone Comparar ao lado de Adicionar ao carrinho.
+ const detailAdd=`(p.available?'<button class="btn" data-action="add" data-id="'+p.id+'">Adicionar ao carrinho`;
+ must(detailAdd,'botão adicionar do produto');
+ source=source.replace(detailAdd,`(p.available?'<div class="detail-actions"><button class="btn" data-action="add" data-id="'+p.id+'">Adicionar ao carrinho`);
+ const buy=`</button><button class="btn out" data-action="buy" data-id="'+p.id+'">Tenho interesse</button>`;
  must(buy,'botão Tenho interesse');
- source=source.replace(buy,`>Tenho interesse</button><button type="button" class="btn out" data-action="compare-add" data-id="'+p.id+'">Comparar</button>':'')+shareProductMarkup(p)`);
+ source=source.replace(buy,`</button>`+compareIcon+`<button class="btn out" data-action="buy" data-id="'+p.id+'">Tenho interesse</button>`);
  // Funções comparison/comparebar substituídas pelas novas (helpers injetados).
  source=source.replace(/function comparison\(\)[^\n]*/,'');
  source=source.replace(/function comparebar\(\)[^\n]*/,'');
@@ -106,9 +116,15 @@ export function cartCompareSource(source){
 }
 
 export const cartCompareStyles=`
-.compare-add{display:inline-flex;align-items:center;gap:7px;margin-top:10px;min-height:38px;padding:7px 12px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--navy);font:inherit;font-size:13px;font-weight:600;cursor:pointer;align-self:flex-start}
+.card-actions,.detail-actions{display:flex;gap:8px;align-items:stretch}
+.card-actions{margin-top:auto;padding-top:10px}
+.detail-actions{margin-top:15px}
+.card-actions .btn,.detail-actions .btn{flex:1;width:auto;margin:0}
+.compare-add{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;min-height:44px;padding:0;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--navy);font:inherit;cursor:pointer}
 .compare-add:hover{border-color:var(--navy)}
-.compare-add svg{width:16px;height:16px;flex:none}
+.compare-add svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor}
+#toast{z-index:90}
+body:has(#compare-float) #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 .compare-float{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:55;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:9px 10px 9px 16px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,.22);font-size:13px;white-space:nowrap}
 .compare-float .btn{min-height:38px}
 .compare-float-clear{background:transparent;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:8px 6px}
@@ -121,5 +137,5 @@ export const cartCompareStyles=`
 .compare-clear{background:transparent;border:0;cursor:pointer;font:inherit}
 html[data-theme="azul-posts"] .compare-float{border-color:#b9d6f2;box-shadow:0 12px 32px rgba(27,47,107,.28)}
 html[data-christmas="on"] .compare-float{border-top:3px solid #14532d}
-@media(max-width:650px){.compare-add{min-height:40px}.compare-float{gap:9px;padding-left:13px;font-size:12px}.compare-float-count strong{font-size:14px}}
+@media(max-width:650px){.compare-add{width:42px;min-height:42px}.compare-float{gap:9px;padding-left:13px;font-size:12px}.compare-float-count strong{font-size:14px}}
 `;

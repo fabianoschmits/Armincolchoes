@@ -13,8 +13,9 @@ test('mobile audit fixes stay in the generated storefront', async () => {
   new vm.Script(generated);
   // Favoritos vazio com mensagem propria, sem falar de filtros.
   assert.match(generated, /Nenhum favorito ainda/);
-  // Guia com rotulos curtos que cabem no seletor mobile.
-  assert.doesNotMatch(generated, /Todas as tecnologias|Qualquer tamanho|Qualquer conforto/);
+  // Quiz do guia: uma pergunta por vez; controles retraidos com rotulos curtos no seletor mobile.
+  assert.match(generated, /data-quiz-answer/);
+  assert.match(generated, /anyShort:'Qualquer'/);
   // Painel de filtros so reabre na mesma rota em que foi aberto.
   assert.match(generated, /filter-open-route/);
   // Botao do vendedor no menu desktop e mobile.

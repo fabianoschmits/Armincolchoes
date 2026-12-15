@@ -41,6 +41,47 @@
 @media(max-width:900px){.brandgrid.brandtrack{grid-auto-columns:calc((100% - 30px)/3)}}@media(max-width:650px){.brandcarousel{gap:0}.brandnav{display:none}.brandgrid.brandtrack{grid-auto-columns:calc((100% - 18px)/2.6);gap:8px;padding:4px 0 8px}.brandtrack .brandtile{min-height:91px;padding:8px 10px;gap:5px}.brandart,.brandart img{height:57px}.brandart .brandfallback{font-size:18px}.brandtrack .brandtile span{font-size:10px}}@media(prefers-reduced-motion:reduce){.brandprogress span{transition:none}}
 
 .guidepage{padding:32px 0 45px}.guideintro{max-width:800px;margin:0 auto 24px}.guideintro h1{font-size:clamp(34px,4vw,52px)}.guideintro p{margin-top:12px}.guidepage>form{max-width:800px;margin:auto}.guidefields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.guidefields .field{min-width:0;margin:0}.guidefields select{min-width:0}.guidefields select option:disabled{color:#a69b8e}.guidefeedback{font-size:14px;color:var(--navy);padding:13px 0;margin-top:12px;border-top:1px solid var(--line)}.guidefeedback.no-matches{color:#8c4c33}.guideactions{display:flex;flex-direction:column;align-items:center;gap:12px}.guideactions .btn{margin:0}.guideactions svg,.guide-results svg.ui-icon{width:18px;height:18px;fill:none;stroke:currentColor}.guideclear{border:0;background:none;text-decoration:underline;text-underline-offset:4px;color:var(--muted);font-size:13px}.guide-results{padding-top:35px;scroll-margin-top:160px}.guide-results[hidden]{display:none}.guidehint{margin:12px 0 18px}.guidealternatives{display:flex;flex-wrap:wrap;gap:9px}.guidealternatives .btn{font-size:13px}.guide-results .section-head a{white-space:nowrap}@media(max-width:650px){.guidepage{padding-top:23px}.guidefields{gap:12px 9px}.guidefields .field{font-size:12px}.guidefields select{font-size:13px;padding:10px 6px}.guide-results{scroll-margin-top:125px}.guide-results .section-head{align-items:center}.guide-results .section-head h2{font-size:24px}.guide-results .section-head a{font-size:11px}.guidefeedback{font-size:13px}}
+
+/* Quiz Encontre seu colchao */
+.guidepage .quiz{max-width:800px;margin:auto;overflow:hidden}
+.quiz-slide.from-right{animation:quiz-in-right .38s cubic-bezier(.22,.8,.3,1)}
+.quiz-slide.from-left{animation:quiz-in-left .38s cubic-bezier(.22,.8,.3,1)}
+@keyframes quiz-in-right{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes quiz-in-left{from{opacity:0;transform:translateX(-56px)}to{opacity:1;transform:none}}
+.quiz-progress{margin-bottom:22px}
+.quiz-progress-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:8px}
+.quiz-progress-label{font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.06em}
+.quiz-progress-bar{height:8px;border-radius:99px;background:var(--sand);overflow:hidden}
+.quiz-progress-bar span{display:block;height:100%;border-radius:99px;background:var(--navy);transition:width .38s cubic-bezier(.22,.8,.3,1)}
+.quiz-question{font-size:clamp(26px,4.5vw,38px);line-height:1.15;outline:none}
+.quiz-hint{color:var(--muted);margin:10px 0 20px}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quiz-option{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;min-height:64px;transition:border-color .18s,background .18s,transform .18s}
+.quiz-option:hover:not(:disabled){border-color:var(--navy);transform:translateY(-1px)}
+.quiz-option.selected{border-color:var(--navy);background:var(--sand);box-shadow:inset 0 0 0 1px var(--navy)}
+.quiz-option:disabled{opacity:.42;cursor:not-allowed}
+.quiz-option-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.quiz-option-main strong{font-size:17px}
+.quiz-option-main small{color:var(--muted);font-size:13px}
+.quiz-option-count{flex:none;font-size:12px;color:var(--muted);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:4px 9px}
+.quiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px}
+.quiz-nav .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;vertical-align:-3px}
+.quiz-nav-hint{font-size:13px;color:var(--muted)}
+.quiz-results-head{margin-bottom:18px}
+.quiz-results-head h2{font-size:clamp(28px,4.5vw,40px);line-height:1.15;margin:6px 0 8px}
+.quiz-results-head p{color:var(--muted)}
+.quiz-controls{border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-bottom:8px;overflow:hidden}
+.quiz-controls-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:15px 16px;cursor:pointer}
+.quiz-controls-summary{display:flex;flex-direction:column;gap:3px;min-width:0}
+.quiz-controls-summary small{color:var(--muted);font-size:13px;line-height:1.45}
+.quiz-controls-action{flex:none;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:4px}
+.quiz-controls-panel{border-top:1px solid var(--line);padding:16px}
+.quiz-controls-panel .guidefields select{font-size:16px}
+.quiz-controls-actions{margin-top:16px;display:flex;justify-content:center}
+.guide-results{padding-top:26px}
+@media(max-width:650px){.quiz-options{grid-template-columns:1fr}.quiz-option{min-height:58px;padding:14px}.quiz-nav-hint{display:none}.quiz-controls-toggle{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.quiz-slide.from-right,.quiz-slide.from-left{animation:none}.quiz-progress-bar span{transition:none}.quiz-option{transition:none}}
+
 /* Only product overlay size is changed */
 .product figure .tag{font-size:8px;line-height:1.2;padding:3px 5px}.product figure .fav{width:28px;height:28px}.product figure .fav svg{width:15px;height:15px}
 @media(max-width:650px){.product figure .tag{font-size:8px;padding:3px 5px}.product figure .fav{width:26px;height:26px}.product figure .fav svg{width:14px;height:14px}}
