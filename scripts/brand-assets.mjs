@@ -21,9 +21,7 @@ export function brandAssetsHtml(html, { origin = 'https://armincolchoes.vercel.a
 .logo{display:flex;align-items:center;gap:0;width:auto!important;flex-shrink:0}
 .logo .logo-mark{display:block;width:118px;height:52px;object-fit:cover;object-position:50% 51%;flex-shrink:0}
 .logo .logo-wordmark{display:block;width:auto;height:52px;max-height:none;object-fit:contain;flex-shrink:0}
-.brand-logos{display:flex;align-items:center;gap:0;width:100%;max-width:180px}
-.brand-logos .logo-mark{display:block;width:88px;height:40px;max-width:none;object-fit:cover;object-position:50% 51%;flex-shrink:0}
-.brand-logos .logo-wordmark{display:block;width:auto;height:40px;max-width:92px;object-fit:contain;flex-shrink:0}
+.brand .logo-wordmark{display:block;width:170px;max-width:100%;height:auto;object-fit:contain}
 @media(max-width:650px){.logo{width:auto!important;max-width:170px}.logo .logo-mark{width:84px;height:38px}.logo .logo-wordmark{height:38px;max-height:none}}
 </style>`
   ].join('');
@@ -34,7 +32,7 @@ export function brandAssetsHtml(html, { origin = 'https://armincolchoes.vercel.a
 
   output = output
     .replace(/<img src="\/logo\.svg(?:\?[^"]*)?"[^>]*alt="Eletro Armin — desde 1986"[^>]*>/, '<img class="logo-mark" src="/LogoArmin.png" alt=""><img class="logo-wordmark" src="/eletro-armin-texto.png" alt="Eletro Armin — desde 1986">')
-    .replace(/<img src="\/logo\.svg(?:\?[^"]*)?"[^>]*alt="Eletro Armin"[^>]*>/, '<span class="brand-logos"><img class="logo-mark" src="/LogoArmin.png" alt=""><img class="logo-wordmark" src="/eletro-armin-texto.png" alt="Eletro Armin"></span>');
+    .replace(/<img src="\/logo\.svg(?:\?[^"]*)?"[^>]*alt="Eletro Armin"[^>]*>/, '<img class="logo-wordmark" src="/eletro-armin-texto.png" alt="Eletro Armin">');
 
   return output;
 }
