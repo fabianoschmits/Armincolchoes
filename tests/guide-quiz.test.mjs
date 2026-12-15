@@ -15,6 +15,7 @@ test('guide is a step-by-step quiz saved briefly with expiry',async()=>{
  // results keep collapsed controls that expand to change answers
  assert.match(app,/quiz-controls-toggle/);
  assert.match(app,/data-quiz-control/);
+ assert.match(app,/data-quiz-edit/);
  assert.match(app,/Alterar respostas/);
  // answers resume for 30 minutes, then expire; restart clears
  assert.match(app,/QUIZ_TTL=30\*60\*1000/);
@@ -29,5 +30,5 @@ test('guide is a step-by-step quiz saved briefly with expiry',async()=>{
  assert.doesNotMatch(app,/quiz-option-count/);
  assert.doesNotMatch(app,/modelos compatíveis até aqui/);
  // controls selects use 16px so mobile does not zoom on tap
- assert.match(css,/\.quiz-controls-panel \.guidefields select\{font-size:16px\}/);
+ assert.match(css,/\.quiz-answer-field select\{font-size:16px/);
 });

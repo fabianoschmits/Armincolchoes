@@ -88,9 +88,12 @@ function quizStepHTML(){const steps=quizQuestions(),step=steps[quizState.step],t
  +'<div class="quiz-nav">'+(quizState.step>0?'<button type="button" class="btn out" data-quiz-back>'+icon('arrow-left')+' Voltar</button>':'<span></span>')+'<span class="quiz-nav-hint">Toque em uma opção para continuar</span></div>'}
 function quizControlsHTML(){const steps=quizQuestions();
  const summary=steps.map(s=>s.label+': '+quizAnswerLabel(s,quizState.answers[s.key]||'')).join(' · ');
- const field=s=>'<label class="field">'+esc(s.label)+'<select name="'+s.key+'" data-quiz-control><option value="">'+esc(s.anyShort||s.any)+'</option>'+s.values.map(v=>'<option value="'+esc(v)+'"'+((quizState.answers[s.key]||'')===v?' selected':'')+'>'+esc(s.format?s.format(v):v)+'</option>').join('')+'</select></label>';
+ const row=s=>'<div class="quiz-answer-row" data-quiz-row="'+s.key+'"><span class="quiz-answer-text"><small>'+esc(s.label)+'</small><strong>'+esc(quizAnswerLabel(s,quizState.answers[s.key]||''))+'</strong></span><button type="button" class="quiz-answer-edit" data-quiz-edit="'+s.key+'">Editar</button></div>';
  return '<div class="quiz-controls"><button type="button" class="quiz-controls-toggle" data-quiz-controls aria-expanded="false"><span class="quiz-controls-summary"><strong>Suas respostas</strong><small>'+esc(summary)+'</small></span><span class="quiz-controls-action">Alterar respostas</span></button>'
- +'<div class="quiz-controls-panel" hidden><div class="guidefields">'+steps.map(field).join('')+'</div><div class="quiz-controls-actions"><button type="button" class="btn out" data-quiz-restart>Refazer o quiz</button></div></div></div>'}
+ +'<div class="quiz-controls-panel" hidden><div class="quiz-answer-list">'+steps.map(row).join('')+'</div><div class="quiz-controls-actions"><button type="button" class="btn out" data-quiz-restart>Refazer o quiz</button></div></div></div>'}
+function quizEditRow(key){const step=quizQuestions().find(s=>s.key===key),row=document.querySelector('[data-quiz-row="'+key+'"]');if(!step||!row)return;
+ row.innerHTML='<label class="field quiz-answer-field">'+esc(step.label)+'<select name="'+step.key+'" data-quiz-control><option value="">'+esc(step.anyShort||step.any)+'</option>'+step.values.map(v=>'<option value="'+esc(v)+'"'+((quizState.answers[step.key]||'')===v?' selected':'')+'>'+esc(step.format?step.format(v):v)+'</option>').join('')+'</select></label>';
+ row.querySelector('select').focus()}
 function quizResultsHTML(){const q=quizParams(quizState.answers),list=guideMatches(q);
  const head='<div class="quiz-results-head"><div class="eyebrow">Resultado do quiz</div><h2>'+(list.length?list.length+(list.length===1?' colchão combina':' colchões combinam')+' com você':'Nenhum modelo com todas as respostas')+'</h2><p>'+(list.length?'Confira as opções abaixo. Quer mudar alguma resposta? Abra “Alterar respostas”.':'Experimente flexibilizar uma preferência abaixo.')+'</p></div>';
  let body;
@@ -178,6 +181,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-quiz-back]')&&quizState&&quizState.step>0){quizState.step--;quizRender('back');return}
  const toggle=e.target.closest('[data-quiz-controls]');
  if(toggle){const panel=toggle.parentElement.querySelector('.quiz-controls-panel'),open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));panel.hidden=!open;toggle.parentElement.classList.toggle('open',open);toggle.querySelector('.quiz-controls-action').textContent=open?'Fechar':'Alterar respostas';return}
+ const edit=e.target.closest('[data-quiz-edit]');if(edit){quizEditRow(edit.dataset.quizEdit);return}
  if(e.target.closest('[data-quiz-restart]')){clearQuiz();quizState={step:0,answers:{},updatedAt:Date.now()};quizRender('back');return}
  const relax=e.target.closest('[data-quiz-relax]');
  if(relax&&quizState){delete quizState.answers[relax.dataset.quizRelax];persistQuiz();quizRender('next');const t=document.querySelector('[data-quiz-controls]');if(t)t.click()}
