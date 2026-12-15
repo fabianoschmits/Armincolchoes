@@ -12,12 +12,12 @@ export function renderOrderItem(id,n,editable=false){
  const weightLabel=typeof p.weight==='number'&&p.weight>0?p.weight+' kg por pessoa':(p.weight?safe(p.weight):'A confirmar');
  const eyebrow=[p.brand?safe(p.brand):'',p.cat?safe(p.cat):''].filter(Boolean).join(' · ');
  const hasPrice=Number.isFinite(p.price)&&p.price>0;
- const unitPrice=hasPrice?money(p.price):'';
- const lineTotal=hasPrice?money(p.price*n):'';
+ const unitPrice=hasPrice?money(p.price):(p.priceOnRequest?'Valor a combinar':'');
+ const lineTotal=hasPrice?money(p.price*n):(p.priceOnRequest?'A combinar':'');
  const oldPrice=Number.isFinite(p.old)&&p.old>p.price?'<span class="old">'+money(p.old*n)+'</span> ':'';
  const thumb=p.img?(typeof img==='function'?img(p.img,p.name):'<img loading="lazy" src="'+esc(p.img)+'" alt="'+safe(p.name)+'">'):'';
  const specs=[
-  ['Marca',p.brand?safe(p.brand):'A confirmar'],
+  ['Código',p.sku?safe(p.sku):'A confirmar'],['Marca',p.brand?safe(p.brand):'A confirmar'],
   ['Categoria',p.cat?safe(p.cat):'A confirmar'],
   ['Tamanho',sizeLabel||'A confirmar'],
   ['Tecnologia',p.type?safe(p.type):'A confirmar'],

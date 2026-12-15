@@ -16,9 +16,9 @@ export function createWhatsAppOrder({phone,name,sellerName='',items,payment,inst
  const plain=value=>String(value||'').replace(/&(amp|lt|gt|quot|#39);/g,(_,entity)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[entity])).replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,300);
  const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  let total=0;const lines=items.map(({product:p,quantity:n})=>{
-  if(!p||!p.available||!Number.isFinite(p.price)||p.price<=0||!Number.isSafeInteger(n)||n<1||n>99)throw new Error('Há produtos indisponíveis. Revise o carrinho.');
+  if(!p||!p.available||!Number.isFinite(p.price)||(p.price<=0&&!p.priceOnRequest)||!Number.isSafeInteger(n)||n<1||n>99)throw new Error('Há produtos indisponíveis. Revise o carrinho.');
   total+=p.price*n;
-  return n+' × '+plain(p.name)+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+money(p.price)+' cada · '+money(p.price*n);
+  return n+' × '+plain(p.name)+(p.sku?' (cód. '+plain(p.sku)+')':'')+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+(p.priceOnRequest?'Valor a combinar com o vendedor':money(p.price)+' cada · '+money(p.price*n));
  });
  const count=Number(installments);
  const greeting=(plain(sellerName)?'Olá! '+plain(sellerName)+'\n':'Olá! ')+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de solicitar um orçamento deste carrinho:';

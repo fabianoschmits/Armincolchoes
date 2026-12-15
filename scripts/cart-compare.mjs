@@ -30,7 +30,7 @@ function comparison(){
   +picker
   +'<div class="scrolltable" tabindex="0" role="region" aria-label="Comparação de produtos, role para ver todos os modelos"><table class="comparetable"><tr><th>Modelo</th>'
   +list.map(p=>'<th>'+img(p.img,p.name)+'<br><a href="#/produto/'+p.id+'">'+esc(p.brand)+' '+esc(p.name)+'</a></th>').join('')+'</tr>'
-  +[['Marca','brand'],['Tamanho','size'],['Tecnologia','type'],['Conforto','comfort'],['Altura (cm)','height'],['Peso por pessoa (kg)','weight'],['Preço','price']].map(([label,k])=>'<tr><td>'+label+'</td>'+list.map(p=>'<td>'+(k==='price'?(p.available?brl(p[k]):'Indisponível'):esc(p[k]))+'</td>').join('')+'</tr>').join('')
+  +[['Marca','brand'],['Tamanho','size'],['Tecnologia','type'],['Conforto','comfort'],['Altura (cm)','height'],['Peso por pessoa (kg)','weight'],['Preço','price']].map(([label,k])=>'<tr><td>'+label+'</td>'+list.map(p=>'<td>'+(k==='price'?(p.available?(p.priceOnRequest?'A combinar':brl(p[k])):'Indisponível'):esc(p[k]))+'</td>').join('')+'</tr>').join('')
   +'<tr><td></td>'+list.map(p=>'<td>'+(p.available?'<button class="btn small" data-action="add" data-id="'+p.id+'">Adicionar ao carrinho</button>':'<span>Indisponível</span>')+'<button class="remove" data-action="uncompare" data-id="'+p.id+'">Remover da comparação</button></td>').join('')+'</tr></table></div>'
   +'<a class="textlink" href="#/catalogo"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#arrow-left"/></svg> Voltar ao catálogo</a></div>';
 }

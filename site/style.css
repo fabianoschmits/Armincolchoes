@@ -397,3 +397,6 @@ html[data-christmas="on"] footer .footer{padding-top:88px}
  footer p,footer a{font-size:12px;margin:4px 0}
  html[data-christmas="on"] footer .footer{padding-top:78px}
 }
+
+/* Cards: foto ocupando todo o quadro, sem bordas brancas (pedido Fabiano 15/12) */
+.product figure img,.product .product-gallery img{padding:0!important;object-fit:cover!important;object-position:center;mix-blend-mode:normal}

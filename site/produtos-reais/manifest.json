@@ -415,6 +415,17 @@
     "21151"
    ],
    "foto_pendente": false
+  },
+  "Inducol Colchão Frankfurt SoftGel com Pillow": {
+   "fotos": [
+    "/produtos-reais/inducol/colchao-frankfurt-softgel-com-pillow/principal.svg"
+   ],
+   "skus": [
+    "19250",
+    "21616"
+   ],
+   "foto_pendente": false,
+   "fonte_foto": "https://exclusivakingkoil.com.br/page/4/ (foto do modelo Frankfurt, conferida visualmente)"
   }
  },
  "galeria_por_sku": {
@@ -753,6 +764,25 @@
   ],
   "21151": [
    "/produtos-reais/probom/conjunto-box-master-com-pillow/sem-cor-informada/01-principal.svg"
+  ],
+  "21691": [
+   "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21692": [
+   "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/01-principal.svg",
+   "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/02-detalhe.svg"
+  ],
+  "21928": [
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/01-principal.svg",
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/02-detalhe.svg",
+   "/produtos-reais/gazin/colchao-new-vip-com-pillow/bege/03-detalhe.svg"
+  ],
+  "19250": [
+   "/produtos-reais/inducol/colchao-frankfurt-softgel-com-pillow/principal.svg"
+  ],
+  "21616": [
+   "/produtos-reais/inducol/colchao-frankfurt-softgel-com-pillow/principal.svg"
   ]
  },
  "referencias_por_sku": {

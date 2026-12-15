@@ -14,7 +14,7 @@ test('public catalog normalization excludes internal fields and rejects unsafe m
  assert.equal(rows[0].price,0);
  assert.equal(rows[0].old,0);
  assert.equal(rows[0].stock,undefined);
- assert.equal(rows[0].sku,undefined);
+ assert.equal(rows[0].sku,'private'); // código de referência é público a pedido da loja
  assert.ok(!rows[0].name.includes('<'));
  assert.ok(rows[0].images.every(url=>!url.includes('"')&&!url.startsWith('storage:')));
  assert.equal(rows[0].img,'/fallback.svg');
