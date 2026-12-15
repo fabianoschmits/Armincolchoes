@@ -52,11 +52,11 @@ test('an open admin preview cannot read or erase the customer cart during storag
  assert.equal(JSON.parse(saved.get('armin-cart')).wellness,2);
 });
 
-test('storefront presents a commercial selection while preserving compatible cart routes',async()=>{
+test('storefront presents a cart while preserving compatible cart routes',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
- assert.equal(/sacola|Adicionar ao carrinho|Comprar agora|Finalizar compra/.test(generated),false);
- assert.match(generated,/Adicionar à seleção/);
- assert.match(generated,/Sua seleção está vazia/);
+ assert.equal(/sacola|Adicionar à seleção|Minha seleção|Comprar agora|Finalizar compra/.test(generated),false);
+ assert.match(generated,/Adicionar ao carrinho/);
+ assert.match(generated,/Seu carrinho está vazio/);
  assert.match(generated,/#\/carrinho/);assert.match(generated,/Solicitar orçamento/);
 });

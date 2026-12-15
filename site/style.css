@@ -291,6 +291,9 @@ html[data-christmas="on"] .consent-banner{border-top:4px solid #14532d}
 .offerhero .copy p{min-height:2.6em}
 .brandtrack .brandtile{height:105px;box-sizing:border-box}
 @media(max-width:650px){
- .herocarousel .hero{height:335px;min-height:335px;max-height:335px}
+ /* Hero empilhado original: copia reservada (slide de oferta, o mais alto)
+    + foto de 230px. 335px espremia a foto e cortava o selo de 40 anos. */
+ .herocarousel .hero{height:546px;min-height:546px;max-height:546px;grid-template-rows:minmax(316px,1fr) 230px}
+ .herocarousel .hero-photo{height:230px}
  .brandtrack .brandtile{height:91px}
 }

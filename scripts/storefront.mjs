@@ -8,6 +8,7 @@ import {whatsappCheckoutSource,whatsappHelpers} from './whatsapp-checkout.mjs';
 import {storefrontUsabilitySource,usabilityHelpers} from './storefront-usability.mjs';
 import {installStorefrontAccessibility} from '../admin/interactions.js';
 import {commercialHelpers} from './public-commercial.mjs';
+import {cartCompareSource,cartCompareHelpers} from './cart-compare.mjs';
 
 function navigationSource(source){
  const setup=`const createNavigationMemory=${createNavigationMemory.toString()};
@@ -92,12 +93,12 @@ if(previewMode){products.splice(0);const style=document.createElement('style');s
 try{if(!previewMode){if(arminConfig){publicBrands=[];publicCategories=[];}products.splice(0,products.length,...await loadCatalog());try{await loadCommercialMetadata();}catch{/* Settings/tema nao derrubam o catalogo. */}}}
 catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catálogo temporariamente indisponível</h1><p>Tente novamente em instantes.</p><button class="btn" id="catalog-retry">Tentar novamente</button></div></section>';document.querySelector('#catalog-retry').addEventListener('click',()=>location.reload());return;}
 `;
- let body=navigationSource(storefrontUsabilitySource(whatsappCheckoutSource(optionalDeliverySource(source)))).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
+ let body=navigationSource(cartCompareSource(storefrontUsabilitySource(whatsappCheckoutSource(optionalDeliverySource(source))))).replace('function galleryMarkup',setup+'\nfunction galleryMarkup')
   // A preview loads only one product. It must never synchronize or clean the real customer's cart.
   .replace('function store(k,d){try{','function store(k,d){if(previewMode)return d;try{')
   .replace('function save(k,v){try{','function save(k,v){if(previewMode)return;try{')
-  .replaceAll('Adicionar à sacola','Adicionar à seleção')
-  .replaceAll('Sua sacola está vazia','Sua seleção está vazia')
+  .replaceAll('Adicionar à sacola','Adicionar ao carrinho')
+  .replaceAll('Sua sacola está vazia','Seu carrinho está vazio')
   .replace(/<section class="care-sources">[\s\S]*?<\/section>/,section=>section.replace(/<a\b[\s\S]*?<\/a>/g,'').replace('Referências e orientações dos fabricantes','Orientações dos fabricantes'))
   .replace('list.map(card)','list.filter(Boolean).map(card)')
   .replace("path==='/ajuda'?help():","path==='/privacidade'?legalPage('privacidade'):path==='/cookies'?legalPage('cookies'):path==='/termos'?legalPage('termos'):path==='/ajuda'?help():")
@@ -115,6 +116,7 @@ ${deliveryHelpers}
 ${whatsappHelpers}
 ${usabilityHelpers}
 ${commercialHelpers}
+${cartCompareHelpers}
 ${installStorefrontAccessibility.toString()}
 const storefrontA11y=installStorefrontAccessibility();
 ${body}

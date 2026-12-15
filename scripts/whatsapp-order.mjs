@@ -16,12 +16,12 @@ export function createWhatsAppOrder({phone,name,sellerName='',items,payment,inst
  const plain=value=>String(value||'').replace(/&(amp|lt|gt|quot|#39);/g,(_,entity)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[entity])).replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,300);
  const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  let total=0;const lines=items.map(({product:p,quantity:n})=>{
-  if(!p||!p.available||!Number.isFinite(p.price)||p.price<=0||!Number.isSafeInteger(n)||n<1||n>99)throw new Error('Há produtos indisponíveis. Revise a seleção.');
+  if(!p||!p.available||!Number.isFinite(p.price)||p.price<=0||!Number.isSafeInteger(n)||n<1||n>99)throw new Error('Há produtos indisponíveis. Revise o carrinho.');
   total+=p.price*n;
   return n+' × '+plain(p.name)+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+money(p.price)+' cada · '+money(p.price*n);
  });
  const count=Number(installments);
- const greeting=(plain(sellerName)?'Olá! '+plain(sellerName)+'\n':'Olá! ')+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de solicitar um orçamento desta seleção:';
+ const greeting=(plain(sellerName)?'Olá! '+plain(sellerName)+'\n':'Olá! ')+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de solicitar um orçamento deste carrinho:';
  const freightText=delivery==='pickup'?'Frete: retirada na loja, sem cobrança.':freight&&Number.isFinite(freight.price)&&freight.price>=0?'Frete estimado ('+(area==='rural'?'interior':'área urbana')+'): '+money(freight.price)+(freight.confirmed?' — tarifa confirmada, sujeita à confirmação final.':' — valor sugerido, sujeito a alterações.'):'Frete: consulte o vendedor.';
  const text=[greeting,...lines,'Valor estimado dos produtos: '+money(total),
   'Preferência de pagamento: '+(payment==='card'?'Cartão em '+count+'x':payment==='pix'?'Pix':'Dinheiro'),
