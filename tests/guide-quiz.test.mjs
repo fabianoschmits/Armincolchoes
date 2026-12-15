@@ -17,6 +17,11 @@ test('guide is a step-by-step quiz saved briefly with expiry',async()=>{
  assert.match(app,/data-quiz-control/);
  assert.match(app,/data-quiz-edit/);
  assert.match(app,/Alterar respostas/);
+ // answers summary: discreet aligned lines, no running paragraph
+ assert.match(app,/quiz-answer-line/);
+ assert.doesNotMatch(app,/join\(' · '\)/);
+ assert.match(css,/\.quiz-answer-line\{display:grid;grid-template-columns:118px 1fr/);
+ assert.match(css,/\.quiz-controls-summary\{display:grid/);
  // answers resume for 30 minutes, then expire; restart clears
  assert.match(app,/QUIZ_TTL=30\*60\*1000/);
  assert.match(app,/loadQuiz\(\)/);
