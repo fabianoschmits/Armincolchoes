@@ -11,11 +11,13 @@ test('real catalog migration: 91 SKUs, A1 prices, W/S/P terms without values, de
  assert.match(sql,/delete from public\.products where is_demo/);
  assert.ok(!data.some(p=>['21691','21692','21928','19250','21616','19542','21587'].includes(p.sku)),'refused refs excluded');
  const manifest=JSON.parse(await readFile(new URL('../site/produtos-reais/manifest.json',import.meta.url),'utf8'));
- const fotos=Object.values(manifest.familias).flatMap(f=>f.fotos);
- assert.equal(fotos.length,30);
+ const fotos=[...new Set(Object.values(manifest.galeria_por_sku).flat())];
+ assert.equal(fotos.length,65);
+ assert.equal(Object.values(manifest.galeria_por_sku).filter(g=>g.length).length,70);
  for(const url of fotos){const file=await readFile(new URL('../site'+url,import.meta.url),'utf8');assert.match(file,/data:image\/jpeg;base64,/);}
  const rows=data.map(p=>({id:p.id,name:p.name,brand:p.brand,cat:p.category,type:p.technology,size:p.size,comfort:p.comfort,available:true,price:p.price,payment_terms:p.payment_terms,img:p.images[0]||'/fallback.svg',images:p.images}));
  const normalized=normalizeCatalog(rows);
  assert.equal(normalized.filter(p=>p.img.startsWith('/produtos-reais/')).length,70);
+ assert.ok(normalized.every(p=>p.images.length<=4));
  assert.ok(normalized.every(p=>p.paymentTerms.includes('a combinar com o vendedor')));
 });
