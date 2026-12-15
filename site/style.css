@@ -53,7 +53,7 @@
 .quiz-progress-label{font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.06em}
 .quiz-progress-bar{height:8px;border-radius:99px;background:var(--sand);overflow:hidden}
 .quiz-progress-bar span{display:block;height:100%;border-radius:99px;background:var(--navy);transition:width .38s cubic-bezier(.22,.8,.3,1)}
-.quiz-question{font-size:clamp(26px,4.5vw,38px);line-height:1.15;outline:none}
+.quiz-question{font-size:clamp(26px,4.5vw,38px);line-height:1.15;outline:none;margin-bottom:20px}
 .quiz-hint{color:var(--muted);margin:10px 0 20px}
 .quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .quiz-option{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);cursor:pointer;font:inherit;min-height:64px;transition:border-color .18s,background .18s,transform .18s}
