@@ -6,7 +6,7 @@ import {parseMoney,formatMoneyInput} from './money.js';
 import {toProductPayload,previewProductRow,hasUnpublishedChanges} from './product-model.js';
 import {createAuditController} from './audit.js';
 import { createPageSelection } from './selection.js';
-import {listingSection,listingLabels,listingActions,actionLabels} from './listing-state.js';
+import {listingSection,matchesListingSection,listingLabels,listingActions,actionLabels} from './listing-state.js';
 import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
 import {createEditorDraftMemory,createEditorSectionMemory,revealEditorControl,validateEditorForm,jumpToEditorSection} from './editor-state.js';
 import {installPanelAccessibility} from './interactions.js';
@@ -59,7 +59,7 @@ let approvedEditorHash='';
 let newEditorId='';
 try{history.scrollRestoration='manual';}catch{}
 const listRoutes=new Set(['inicio','anuncios','estoque','rascunhos','pausados','sem-estoque','excluidos']);
-const routeSections={anuncios:'announced',rascunhos:'draft',pausados:'paused','sem-estoque':'zero',excluidos:'deleted'};
+const routeSections={anuncios:'announced-all',rascunhos:'draft',pausados:'paused','sem-estoque':'zero',excluidos:'deleted'};
 const currentSection=()=>routeSections[route]||selectedStat;
 const navigation=()=>createNavigationMemory(sessionStorage,'staff-'+identity.id);
 const editorSections=()=>createEditorSectionMemory(sessionStorage,identity.id);
@@ -256,15 +256,15 @@ function pic(ref, alt) { return '<img src="' + esc(safeImg(ref)) + '" alt="' + e
 function opts(values, value, placeholder = 'Selecione') { return '<option value="">' + esc(placeholder) + '</option>' + [...new Set([...values, ...(value ? [value] : [])])].map(v => '<option value="' + esc(v) + '" ' + (v === value ? 'selected' : '') + '>' + esc(v) + '</option>').join(''); }
 function pill(p) {const state=listingSection(p);return '<span class="pill '+(state==='zero'?'zero':'')+'">'+esc(state==='announced'?'Anunciado':listingLabels[state]||'Indisponível')+'</span>';}
 function heading(title, description, showCreate=false) { return '<div class="head"><div><h1>' + title + '</h1><p>' + description + '</p></div>' + (showCreate&&canManageProducts() ? '<a href="#/novo" class="btn">+ Novo anúncio</a>' : '') + '</div>'; }
-function statusMatches(p,value){return value==='all'?!p.deletedAt&&!p.catalogRemovedAt:listingSection(p)===value;}
+function statusMatches(p,value){return matchesListingSection(p,value);}
 
-const statRoutes={announced:'anuncios',draft:'rascunhos',paused:'pausados',zero:'sem-estoque',deleted:'excluidos'};
+const statRoutes={'announced-all':'anuncios',draft:'rascunhos',paused:'pausados',zero:'sem-estoque',deleted:'excluidos'};
 function statCards(){
- return '<div class="stats lifecycle-stats overview-stats" role="group" aria-label="Panorama dos anúncios">'+['announced','draft','paused','zero','deleted'].map(key=>'<a class="stat statbutton" href="#/'+statRoutes[key]+'" aria-label="'+listingLabels[key]+': ver seção"><small>'+listingLabels[key]+'</small><strong>'+products.filter(p=>statusMatches(p,key)).length+'</strong></a>').join('')+'</div>';
+ return '<div class="stats lifecycle-stats overview-stats" role="group" aria-label="Panorama dos anúncios">'+['announced-all','draft','paused','zero','deleted'].map(key=>'<a class="stat statbutton" href="#/'+statRoutes[key]+'" aria-label="'+listingLabels[key]+': ver seção"><small>'+listingLabels[key]+'</small><strong>'+products.filter(p=>statusMatches(p,key)).length+'</strong></a>').join('')+'</div>';
 }
 const overviewDescriptions={anuncios:'Criar, editar e publicar anúncios',estoque:'Vendas, reposições e quantidades',marcas:'Marcas dos produtos',categorias:'Categorias da loja',familias:'Modelos, tamanhos e versões',colecoes:'Links de catálogos para clientes',entregas:'Cidades e tarifas de entrega',estatisticas:'Interesse dos visitantes',configuracoes:'Loja, condições e temas',equipe:'Contas e permissões',logs:'Histórico de ações',perfil:'Seu nome e WhatsApp',senha:'Senha da sua conta'};
 function overviewCount(route){
- if(route==='anuncios')return activeProducts().length+' anúncio(s)';
+ if(route==='anuncios')return products.filter(p=>statusMatches(p,'announced-all')).length+' anúncio(s)';
  if(route==='estoque'){const low=activeProducts().filter(p=>Number(p.stock||0)<=Number(p.minimum||0)).length;return low?low+' para repor':'Estoque em dia';}
  if(route==='marcas')return brands.length+' marca(s)';
  if(route==='categorias')return categories.length+' categoria(s)';
@@ -287,7 +287,7 @@ function productCard(p){
   const stockState=Number(p.stock||0)>0?'Disponível':'Sem estoque';
   return '<article class="admin-product management-product stock-product"><div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small><strong class="product-name">'+name+'</strong><small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+(!p.deletedAt?'<div class="card-actions stock-actions"><button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button></div>':'')+'</div></article>';
  }
- return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+(stockView?'<small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small>':'')+'<div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions'+(p.deletedAt?' single':'')+'">'+(stockView&&!p.deletedAt?'<button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(!p.deletedAt?'<a class="btn '+(stockView?'out ':'')+'small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(extra?'<details class="card-more-actions"><summary>Mais ações</summary><div class="card-more-list">'+extra+'</div></details>':'')+'</div></article>';
+ return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions'+(p.deletedAt?' single':'')+'">'+(stockView&&!p.deletedAt?'<button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(!p.deletedAt?'<a class="btn '+(stockView?'out ':'')+'small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(extra?'<details class="card-more-actions"><summary>Mais ações</summary><div class="card-more-list">'+extra+'</div></details>':'')+'</div></article>';
 }
 
 function listPage() {
@@ -309,17 +309,19 @@ function updateList() {
   const el = $('#results');
   if (!el) return;
   const active=currentSection();
-  const list = products.filter(p => statusMatches(p, active) && norm([p.name, p.brand, p.size, p.sku, p.id].join(' ')).includes(norm(query)) && (!brand || p.brand === brand) && (!status || (status === 'Disponível' ? p.stock > 0 : !p.stock)));
+  const groupName=p=>groups.find(g=>String(g.id)===String(p.productGroupId))?.name||'';
+  const list = products.filter(p => statusMatches(p, active) && norm([p.name, p.brand, p.size, p.color, p.sku, p.id, groupName(p)].join(' ')).includes(norm(query)) && (!brand || p.brand === brand) && (!status || (status === 'Disponível' ? p.stock > 0 : !p.stock)));
   const titles=listingLabels;
   $('#list-title').textContent = route==='estoque'?'Produtos em estoque':titles[active];
+  if(route!=='estoque')list.sort((a,b)=>String(a.brand||'').localeCompare(String(b.brand||''),'pt-BR')||String(a.name||'').localeCompare(String(b.name||''),'pt-BR')||String(a.size||'').localeCompare(String(b.size||''),'pt-BR')||String(a.sku||'').localeCompare(String(b.sku||''),'pt-BR'));
   if(route==='estoque')list.sort((a,b)=>stockSort==='name'?String(a.name||'').localeCompare(String(b.name||''),'pt-BR'):stockSort==='stock-desc'?Number(b.stock||0)-Number(a.stock||0):Number(a.stock||0)-Number(b.stock||0));
   $('#list-count').textContent = list.length + (list.length===1?' produto':' produtos');
-  const pages = Math.max(1, Math.ceil(list.length / 12));
+  const pages = Math.max(1, Math.ceil(list.length / 24));
   page = Math.max(1, Math.min(page, pages));
-  const visible = list.slice((page - 1) * 12, page * 12);
+  const visible = list.slice((page - 1) * 24, page * 24);
   selection.setContext(JSON.stringify([route, active, page, query, brand, status]), visible.map(p => p.id));
   const allowed=active==='all'?['pause','draft','delete']:listingActions(active);
-  const bulk=route!=='estoque'&&canManageProducts()&&visible.length?'<div class="admin-bulk"><button class="btn out small" type="button" data-toggle-selection>'+ (selecting?'Cancelar seleção':'Selecionar')+'</button>'+(selecting?'<label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span>'+allowed.map(action=>'<button class="btn out small" type="button" data-bulk-transition="'+action+'" disabled>'+actionLabels[action]+'</button>').join('')+(['announced','zero'].includes(active)?'<button class="btn out small" type="button" data-selection-collection>Criar catálogo</button>':''):'')+'</div>':'';
+  const bulk=route!=='estoque'&&canManageProducts()&&visible.length?'<div class="admin-bulk"><button class="btn out small" type="button" data-toggle-selection>'+ (selecting?'Cancelar seleção':'Selecionar')+'</button>'+(selecting?'<label class="check"><input type="checkbox" id="select-page"> Selecionar todos desta página</label><span id="selection-count" role="status">0 selecionados</span>'+allowed.map(action=>'<button class="btn out small" type="button" data-bulk-transition="'+action+'" disabled>'+actionLabels[action]+'</button>').join('')+(['announced','zero','announced-all'].includes(active)?'<button class="btn out small" type="button" data-selection-collection>Criar catálogo</button>':''):'')+'</div>':'';
   el.innerHTML = bulk + (list.length ? '<div class="admin-grid'+(route==='estoque'?' admin-stock-list':'')+'">' + visible.map(productCard).join('') + '</div>' : '<div class="card empty"><h3>Nenhum produto encontrado</h3><p>'+(route==='estoque'?'Ajuste os filtros para ver outros produtos.':'Ajuste os filtros ou cadastre um novo anúncio.')+'</p></div>') + '<div class="pages"><small>Página ' + page + ' de ' + pages + '</small><div><button class="btn out small" data-page="-1" ' + (page === 1 ? 'disabled' : '') + '>Anterior</button> <button class="btn out small" data-page="1" ' + (page === pages ? 'disabled' : '') + '>Próxima</button></div></div>';
   const statsEl = $('#stats');
   if (statsEl) statsEl.innerHTML = statCards();
