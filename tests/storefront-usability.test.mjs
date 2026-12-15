@@ -31,5 +31,6 @@ test('usability styles size the cart remove button to fit its label and style ca
  const index=await readFile(new URL('../site/index.html',import.meta.url),'utf8');
  const html=storefrontUsabilityHtml(index);
  assert.match(html,/\.qty \.remove\{[^}]*width:auto;min-width:max-content;[^}]*white-space:nowrap/);
+ assert.match(html,/\.qty \.remove\{[^}]*border:1px solid var\(--line\);background:var\(--bg\);color:var\(--red\)/);
  assert.match(html,/\.cart-specs\{[^}]*display:grid/);
 });
