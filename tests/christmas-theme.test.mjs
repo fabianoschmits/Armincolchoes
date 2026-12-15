@@ -101,12 +101,23 @@ test('christmas v2: garland/lights overlay library, wreath assets and MIT attrib
  assert.match(license,/MIT License/);
 });
 
-test('topline stays visible sticky above the header in both themes and christmas',async()=>{
- const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
- assert.match(css,/\.topline\{position:sticky;top:0;z-index:21\}/);
- assert.match(css,/header\{top:var\(--topline-h\)\}/);
- assert.match(css,/html\[data-christmas="on"\]\{--topline-h:51px\}/);
- assert.match(css,/#mobilepanel\{top:calc\(var\(--topline-h\) \+ 102px\)\}/);
+test('topline lives inside the header and the whole block sticks at top:0',async()=>{
+ const [css,index]=await Promise.all([
+  readFile(new URL('../site/style.css',import.meta.url),'utf8'),
+  readFile(new URL('../site/index.html',import.meta.url),'utf8')]);
+ // Single sticky block: phrase + logo + nav, no gap for content to leak over.
+ assert.match(index,/<header><div class="topline">40 anos de tradição/);
+ assert.match(css,/header\{position:sticky;top:0;z-index:21\}/);
+ assert.doesNotMatch(css,/\.topline\{position:sticky/);
+ assert.doesNotMatch(css,/header\{top:var\(--topline-h\)\}/);
+ // Slimmer green bar + smaller cord on mobile, breathing room under the cord.
+ assert.match(css,/html\[data-christmas="on"\] \.topline\{padding-top:4px;padding-bottom:11px\}/);
+ assert.match(css,/html\[data-christmas="on"\] \.topline:after\{height:22px;bottom:-7px/);
+ assert.match(css,/html\[data-christmas="on"\] \.header\{height:64px;padding-top:10px\}/);
+ // Compact mobile header: nav options closer to the logo.
+ assert.match(css,/\.header\{height:56px\}/);
+ assert.match(css,/\.nav a\{padding:4px 0 9px\}/);
+ assert.match(css,/html\[data-christmas="on"\] #mobilepanel\{top:130px/);
 });
 
 test('christmas string lights actually twinkle, respecting reduced motion',async()=>{

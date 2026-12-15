@@ -180,8 +180,8 @@ html[data-staff="active"] #mobilepanel .staff-manage-link{display:block!importan
    (MIT, ZachrissonDev) no cabecalho/hero/banners/rodape, guirlanda e ramo
    vetoriais proprios (site/natal/*.svg), neve discreta. Nada intercepta
    toques nem cobre precos, botoes ou textos. Desligado por padrao. */
-html[data-christmas="on"] .topline{position:relative;z-index:22;background:linear-gradient(90deg,#0a3520,#14532d 50%,#0a3520);color:#fdf6e3;padding-bottom:26px;letter-spacing:.14em}
-html[data-christmas="on"] .topline:after{content:'';position:absolute;left:0;right:0;bottom:-13px;height:38px;pointer-events:none;background:url(/natal/pisca.svg) repeat-x center top/auto 38px;filter:drop-shadow(0 3px 5px rgba(10,53,32,.35))}
+html[data-christmas="on"] .topline{position:relative;z-index:22;background:linear-gradient(90deg,#0a3520,#14532d 50%,#0a3520);color:#fdf6e3;padding-top:6px;padding-bottom:15px;letter-spacing:.14em}
+html[data-christmas="on"] .topline:after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:30px;pointer-events:none;background:url(/natal/pisca.svg) repeat-x center top/auto 30px;filter:drop-shadow(0 3px 5px rgba(10,53,32,.35))}
 html[data-christmas="on"] header{box-shadow:0 10px 28px rgba(10,53,32,.14)}
 html[data-christmas="on"] .logo{position:relative;margin-right:26px}
 html[data-christmas="on"] .logo:before{content:'';position:absolute;right:-40px;top:50%;width:56px;height:56px;transform:translateY(-54%);pointer-events:none;background:url(/natal/guirlanda.svg) center/contain no-repeat;filter:drop-shadow(0 4px 7px rgba(10,53,32,.35));z-index:3}
@@ -212,8 +212,8 @@ html[data-christmas="on"] .feature .copy{padding-left:64px}
 html[data-christmas="on"] footer h2{position:relative;display:inline-block;padding-right:66px}
 html[data-christmas="on"] footer h2:after{content:'';position:absolute;right:0;top:50%;width:58px;height:58px;transform:translateY(-50%);pointer-events:none;background:url(/natal/guirlanda.svg) center/contain no-repeat;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
 @media(max-width:650px){
- html[data-christmas="on"] .topline{padding-bottom:20px}
- html[data-christmas="on"] .topline:after{height:30px;bottom:-10px;background-size:auto 30px}
+ html[data-christmas="on"] .topline{padding-top:4px;padding-bottom:11px}
+ html[data-christmas="on"] .topline:after{height:22px;bottom:-7px;background-size:auto 22px}
  html[data-christmas="on"] .logo{margin-right:20px}
  html[data-christmas="on"] .logo:before{right:-30px;width:40px;height:40px}
  html[data-christmas="on"] footer .footer{padding-top:104px}
@@ -232,12 +232,20 @@ html[data-christmas="on"] footer h2:after{content:'';position:absolute;right:0;t
  html[data-christmas="on"] body:after{animation:none}
 }
 
-/* Barra superior sempre visivel: fixa no topo junto do cabecalho ao rolar. */
-:root{--topline-h:33px}
-.topline{position:sticky;top:0;z-index:21}
-header{top:var(--topline-h)}
-html[data-christmas="on"]{--topline-h:51px}
-@media(max-width:650px){:root{--topline-h:24px}html[data-christmas="on"]{--topline-h:39px}#mobilepanel{top:calc(var(--topline-h) + 102px)}}
+/* Barra superior sempre visivel: a frase mora DENTRO do header e o bloco
+   inteiro (frase + logo + menu) gruda no topo como uma peca so, sem buraco
+   nem conteudo vazando por cima, nos dois temas, com ou sem Natal. */
+header{position:sticky;top:0;z-index:21}
+html[data-theme="azul-posts"] header{position:sticky;top:0;z-index:21}
+html[data-christmas="on"] .header{padding-top:12px}
+/* Mobile compacto: opcoes do menu mais perto do logo, menos tela ocupada. */
+@media(max-width:650px){
+ .header{height:56px}
+ .nav a{padding:4px 0 9px}
+ html[data-christmas="on"] .header{height:64px;padding-top:10px}
+ #mobilepanel{top:114px;max-height:calc(100dvh - 114px)}
+ html[data-christmas="on"] #mobilepanel{top:130px;max-height:calc(100dvh - 130px)}
+}
 
 /* Pisca-pisca animado: brilho alternando com elegancia nas luzinhas. */
 @keyframes pisca-pisca{0%,100%{filter:brightness(.82) saturate(.9) drop-shadow(0 2px 3px rgba(10,53,32,.25))}50%{filter:brightness(1.38) saturate(1.35) drop-shadow(0 3px 9px rgba(255,214,10,.55))}}
