@@ -102,3 +102,9 @@ html[data-theme="azul-posts"][data-bg="ondas"] body:before{background-image:radi
 html[data-theme="azul-posts"][data-bg="marca"] body:before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='150'%3E%3Ctext x='0' y='95' font-family='Archivo,Arial,sans-serif' font-size='74' font-weight='900' fill='%231b2f6b' fill-opacity='0.055'%3EOFERTAS%3C/text%3E%3C/svg%3E");background-size:520px 150px}
 html[data-theme="azul-posts"][data-bg="rabisco"] body:before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='460' fill='none' stroke='%230b4da2' stroke-opacity='0.10' stroke-width='5'%3E%3Ccircle cx='230' cy='230' r='120'/%3E%3Ccircle cx='238' cy='222' r='138'/%3E%3Ccircle cx='222' cy='240' r='104'/%3E%3C/svg%3E");background-size:460px 460px;background-position:110% -60px;background-repeat:no-repeat}
 @media (prefers-reduced-motion:reduce){html[data-theme="azul-posts"] body:before{transition:none}}
+
+/* Correcao 2026-12-14: sem overflow horizontal no mobile (titulo longo no tema azul) */
+html,body{overflow-x:clip;max-width:100%}
+h1,h2,h3{overflow-wrap:break-word;hyphens:auto}
+img,svg,video{max-width:100%}
+@media(max-width:650px){html[data-theme="azul-posts"] h1{font-size:clamp(27px,8.2vw,36px);line-height:1.08}html[data-theme="azul-posts"] h2{font-size:clamp(21px,6.4vw,28px)}html[data-theme="azul-posts"] .panel h1{font-size:clamp(24px,7.4vw,32px)}.footer h2{overflow-wrap:break-word}}

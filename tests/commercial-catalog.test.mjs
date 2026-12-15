@@ -115,3 +115,23 @@ test('cleared public settings remove stale values and hide the phone until a val
  settings.phone='5551999991234';ctx.applyStoreSettings();assert.equal(phoneLink.hidden,false);assert.equal(phoneLink.href,'tel:+5551999991234');assert.equal(phoneLink.textContent,'(51) 99999-1234');
  fails=true;await ctx.loadCommercialMetadata();assert.equal(settings.phone,'5551999991234','network failure keeps the last successful setting');
 });
+
+test('serialized commercial helpers apply the blue theme without ReferenceError',async()=>{
+ const {commercialHelpers}=await import('../scripts/public-commercial.mjs');
+ const root={dataset:{},classList:{add(){},remove(){}}};
+ const storage={};
+ const ctx=vm.createContext({console,setInterval:()=>1,clearInterval(){},setTimeout:()=>0,
+  localStorage:{setItem:(k,v)=>{storage[k]=v;},getItem:k=>storage[k]??null},
+  document:{documentElement:root,hidden:false,querySelector:()=>null,addEventListener(){},querySelectorAll:()=>[]},
+  window:{matchMedia:()=>({matches:true}),addEventListener(){}},
+  storeSettings:{theme:'azul-posts',theme_background:'variando'}});
+ vm.runInContext(commercialHelpers,ctx);
+ vm.runInContext('applyStoreTheme()',ctx);
+ assert.equal(root.dataset.theme,'azul-posts');
+ assert.ok(['pontos','tijolinhos','ondas','marca','rabisco'].includes(root.dataset.bg));
+ assert.equal(JSON.parse(storage['armin-theme']).theme,'azul-posts');
+ ctx.storeSettings.theme='atual';
+ vm.runInContext('applyStoreTheme()',ctx);
+ assert.equal(root.dataset.theme,undefined);
+ assert.equal(JSON.parse(storage['armin-theme']).theme,'atual');
+});
