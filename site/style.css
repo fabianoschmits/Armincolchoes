@@ -417,3 +417,18 @@ html[data-christmas="on"] footer .footer{padding-top:88px}
  .herocarousel{width:calc(100% - 40px)}
  .herocarousel .hero .copy{padding-left:36px}
 }
+
+/* Faixa 40 anos e rodape alinhados ao container do conteudo (pedido
+   Fabiano 15/12, reauditado em tudo): nenhum bloco de conteudo com fundo
+   colorido estica de ponta a ponta em telas largas; acompanham a mesma
+   largura do restante do site (.wrap), cantos arredondados como o
+   carrossel/banners. Cabecalho e faixa superior sao estrutura da pagina
+   (fixos no topo) e seguem de ponta a ponta com conteudo alinhado.
+   No celular, faixa e rodape continuam de ponta a ponta. */
+@media(min-width:651px){
+ .heritage,footer{width:min(1280px,calc(100% - 88px));margin-left:auto;margin-right:auto;border-radius:10px}
+ footer{margin-bottom:18px}
+}
+@media(min-width:651px) and (max-width:900px){
+ .heritage,footer{width:calc(100% - 40px)}
+}
