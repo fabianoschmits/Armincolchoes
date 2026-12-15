@@ -77,3 +77,10 @@ test('menu has no new-ad action and overview owns the stat cards',async()=>{
  assert.doesNotMatch(listPage,/statCards/);
  assert.match(listPage,/route==='anuncios'\)/);
 });
+
+test('mobile panel drawer starts at the top without empty space',async()=>{
+ const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
+ const mobile=css.slice(css.lastIndexOf('@media(max-width:800px)'));
+ assert.match(mobile,/#side\{padding-top:calc\(16px \+ env\(safe-area-inset-top\)\)\}/);
+ assert.match(mobile,/#side \.brand\{margin:0 12px 12px/);
+});
