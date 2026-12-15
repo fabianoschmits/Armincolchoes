@@ -100,3 +100,19 @@ test('christmas v2: garland/lights overlay library, wreath assets and MIT attrib
  assert.match(license,/Copyright \(c\) 2026 czachrisson/);
  assert.match(license,/MIT License/);
 });
+
+test('admin theme preview card reflects principal, blue background and celebration live',async()=>{
+ const [admin,css]=await Promise.all([
+  readFile(new URL('../admin/commercial.js',import.meta.url),'utf8'),
+  readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8')]);
+ assert.match(admin,/data-theme-preview/);
+ assert.match(admin,/Miniatura ao vivo: muda com as opções acima, sem salvar nada/);
+ assert.match(admin,/preview\.dataset\.theme=form\.elements\.theme\.value/);
+ assert.match(admin,/preview\.dataset\.bg=form\.elements\.theme_background\.value/);
+ assert.match(admin,/preview\.dataset\.celebration=form\.elements\.theme_celebration\.value/);
+ assert.match(admin,/tp-price">R\$ 2\.290,00/);
+ assert.match(css,/\.theme-preview\[data-theme="azul-posts"\]\[data-bg="fixo"\]/);
+ assert.match(css,/\.theme-preview\[data-theme="azul-posts"\]\[data-bg="variando"\]/);
+ assert.match(css,/\.theme-preview\[data-celebration="natal"\] \.tp-card:before\{[^}]*pisca\.svg/);
+ assert.match(css,/\.theme-preview\[data-celebration="natal"\] \.tp-logo:after\{[^}]*guirlanda\.svg/);
+});
