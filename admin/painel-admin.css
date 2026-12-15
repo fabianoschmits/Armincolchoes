@@ -602,3 +602,36 @@ dialog:has(#publication-preview){width:min(1120px,calc(100vw - 40px));max-width:
 #livepreview .dots button{min-width:28px;min-height:28px;padding:5px;border-radius:50%;border:5px solid transparent;background-clip:content-box}
 #photos .photo-actions button{min-width:36px;min-height:36px;padding:7px;font-size:12px}
 @media(max-width:800px){.metrics-summary>div{padding:16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}.metrics-summary>div:nth-child(3n){border-right:1px solid var(--line)}.metrics-summary>div:nth-child(2n){border-right:0}.metrics-summary>div:nth-last-child(-n+3){border-bottom:1px solid var(--line)}.metrics-summary>div:nth-last-child(-n+2){border-bottom:0}.delivery-prices{gap:22px}.stock-product .admin-product-body .card-actions{display:flex;width:100%;grid-row:auto}.stock-product .card-actions .stock-action{flex-basis:100%}.stock-product .card-actions .btn{min-width:72px}.stock-editor-actions .btn{width:100%;white-space:normal}.stock-editor-actions>p{min-width:0;flex-basis:100%}.taxonomy-picker .btn{min-height:42px}#photos .photo-actions button{min-height:42px;min-width:42px}.management-more-menu{min-width:0}}
+
+/* Auditoria mobile 2026-12-14: modais, menu, cortes e alvos de toque. */
+dialog .head{flex-wrap:nowrap}
+dialog .head>div{flex:1 1 auto;min-width:0}
+dialog .head h2,dialog .head p{overflow-wrap:anywhere}
+dialog .head>button{width:auto!important;flex:0 0 auto;align-self:flex-start}
+#toast{z-index:30;bottom:calc(16px + env(safe-area-inset-bottom));pointer-events:none;text-align:center}
+.lifecycle-stats,.editor-jump{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.upload input[type=file]{width:100%;max-width:100%;font-size:13px}
+.upload input[type=file]::file-selector-button{min-height:40px;margin-right:10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--navy);font:inherit;font-weight:600;padding:8px 12px}
+.password-field{position:relative}
+.password-field input{padding-right:92px}
+.password-toggle{position:absolute;right:6px;bottom:6px;min-height:34px;padding:6px 10px;border:0;border-radius:6px;background:var(--sand);color:var(--navy);font-size:12px;font-weight:600}
+.stock-sort{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.stock-sort label{font-size:12px;font-weight:600}
+.stock-sort select{width:auto;min-width:190px}
+@media(max-width:800px){
+ #side{top:0;height:100dvh;max-height:100dvh;z-index:60;padding-top:84px;visibility:hidden;transition:transform .18s ease,visibility 0s linear .18s}
+ #side.open{visibility:visible;transition:transform .18s ease}
+ .tools{grid-template-columns:minmax(0,1fr)}
+ .tools label,.tools .filter-search,.tools .filterbuttons{grid-column:1/-1}
+ .audit-filters{grid-template-columns:minmax(0,1fr)}
+ .audit-filters .field,.audit-filters .btn{grid-column:1/-1;width:100%}
+ .management-row-actions{justify-content:flex-start}
+ .management-row-actions>.btn{flex:0 1 auto;min-width:118px}
+ .management-more{flex:0 1 auto;min-width:132px}
+ .management-more>summary{text-align:left;min-height:44px}
+ .account-menu{right:0}
+ .btn.small,.card-actions .btn,.card-more-list .btn,.management-row-actions .btn{min-height:44px}
+ .admin-select{width:42px;height:42px}
+ dialog .head>button{min-width:44px;min-height:44px}
+}
+@media(max-width:420px){.head>.btn{width:100%}dialog .head>.btn{width:auto!important}}

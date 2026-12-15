@@ -83,7 +83,7 @@ function commercialFixture(){
  const collection={id,title:'Coleção sem publicações',public_token:id,active:true,expires_at:'2027-01-01',catalog_collection_items:[]};
  const original={document:globalThis.document,location:globalThis.location,window:globalThis.window};
  globalThis.document={addEventListener:(name,callback)=>listeners[name]=callback};globalThis.location={hash:'#/colecoes'};globalThis.window={confirm:()=>true};
- const controller=createCommercialController({backend:{async loadCollections(){return [collection];},async loadPublicProducts(){return [];},async deactivateCollection(value){state.deactivated.push(value);collection.active=false;}},getIdentity:()=>({id:'seller',role:'seller'}),getBrands:()=>[{id:7,name:'Inducol',active:true}],getCategories:()=>[],getGroups:()=>[],getCurrentBrandId:()=>7,main:state.main,dialog:{},showDialog:markup=>state.markup=markup,dialogHead:title=>'<h2>'+title+'</h2>',operation:task=>{const pending=task(()=>true);state.operations.push(pending);return pending;},notify:message=>state.notifications.push(message),reload:async()=>{},onGroupSaved:()=>{},onCollectionsRoute:()=>{}});
+ const controller=createCommercialController({backend:{async loadCollections(){return [collection];},async loadPublicProducts(){return [];},async deactivateCollection(value){state.deactivated.push(value);collection.active=false;}},getIdentity:()=>({id:'seller',role:'seller'}),getBrands:()=>[{id:7,name:'Inducol',active:true}],getCategories:()=>[],getGroups:()=>[],getCurrentBrandId:()=>7,main:state.main,dialog:{close(){}},showDialog:markup=>state.markup=markup,dialogHead:title=>'<h2>'+title+'</h2>',operation:task=>{const pending=task(()=>true);state.operations.push(pending);return pending;},notify:message=>state.notifications.push(message),reload:async()=>{},onGroupSaved:()=>{},onCollectionsRoute:()=>{}});
  return {controller,state,listeners,id,restore(){for(const [name,value] of Object.entries(original)){if(value===undefined)delete globalThis[name];else globalThis[name]=value;}}};
 }
 
@@ -95,7 +95,10 @@ test('catalog management can deactivate a collection after all its products leav
  const fixture=commercialFixture();try{
   await fixture.controller.render('colecoes');assert.match(fixture.state.main.innerHTML,/Desativar catálogo/);
   const button={disabled:false,dataset:{commercialAction:'collection-deactivate',id:fixture.id}};
-  fixture.listeners.click({target:{closest:()=>button}});await Promise.all(fixture.state.operations);
+  fixture.listeners.click({target:{closest:()=>button}});
+  assert.match(fixture.state.markup,/commercial-confirm/);
+  fixture.listeners.submit({target:{id:'commercial-confirm',reportValidity:()=>true,closest:()=>({})},preventDefault(){}});
+  await Promise.all(fixture.state.operations);
   assert.deepEqual(fixture.state.deactivated,[fixture.id]);assert.ok(fixture.state.notifications.includes('Catálogo desativado. O histórico e os produtos vinculados foram preservados.'));
  }finally{fixture.restore();}
 });

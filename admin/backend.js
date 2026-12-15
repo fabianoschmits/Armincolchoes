@@ -12,6 +12,7 @@ const messages = {
   AUTH_UPDATED_ACCESS_FAILED: 'Nome ou senha já atualizados, mas não foi possível alterar o acesso da conta. Recarregue a equipe e confira as permissões antes de tentar novamente.',
   BRAND_IN_USE: 'Esta marca está vinculada a anúncios salvos ou publicados. Altere e publique os anúncios antes de excluir a marca.',
   CATEGORY_IN_USE: 'Esta categoria está vinculada a anúncios salvos ou publicados. Altere e publique os anúncios antes de excluir a categoria.',
+  GROUP_IN_USE: 'Esta família está vinculada a anúncios salvos ou publicados. Desvincule e publique os anúncios antes de excluir a família.',
   DUPLICATION_INCOMPLETE: 'O rascunho duplicado foi criado, mas não foi possível copiar todas as fotos. Recarregue os anúncios e revise o novo rascunho antes de duplicar novamente.',
   VALIDATION: 'Confira os dados informados e tente novamente.',
   CONFLICT: 'O anúncio foi alterado. Recarregue os dados antes de salvar novamente.',
@@ -400,6 +401,9 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
         return getProduct(copy.id);
       }catch(error){const safe=normalizeBackendError(error);if(['AUTH_REQUIRED','ACCESS_DENIED'].includes(safe.code))throw safe;throw failure('DUPLICATION_INCOMPLETE');}
     });},
+    deleteGroup(id){return run(async()=>{await requireIdentity();const generation=authGeneration;if(!validUuid(id))throw failure('VALIDATION');const response=await client.rpc('staff_delete_product_group',{p_id:id});assertCurrent(generation);if(response.error?.code==='23503')throw failure('GROUP_IN_USE');if(response.error)throw response.error;return response.data;});},
+    deleteCollection(id){return run(async()=>{await requireIdentity();const generation=authGeneration;if(!validUuid(id))throw failure('VALIDATION');const response=await client.rpc('staff_delete_collection',{p_id:id});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    deleteDeliveryRegion(id){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;if(!validUuid(id))throw failure('VALIDATION');const response=await client.rpc('admin_delete_delivery_region',{p_id:id});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
     deactivateCollection(id){return run(async()=>{await requireIdentity();const generation=authGeneration;if(!validUuid(id))throw failure('VALIDATION');const response=await client.rpc('staff_deactivate_collection',{p_id:id});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
     loadCollections(){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.from('catalog_collections').select('id,public_token,title,created_by,created_at,expires_at,active,catalog_collection_items(product_id,position)').order('created_at',{ascending:false});assertCurrent(generation);if(response.error)throw response.error;return response.data||[];});},
     saveCollection(data,ids){return run(async()=>{await requireIdentity();const generation=authGeneration,payload=validateCollection(data,ids);const response=await client.rpc('staff_save_collection',{p_collection:payload,p_product_ids:ids});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},

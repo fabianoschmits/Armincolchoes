@@ -51,7 +51,7 @@ let dataReady = false;
 let loadError = null;
 let epoch = 0;
 let pendingDelete = [];
-let selecting=false,pendingTransition=null;
+let selecting=false,pendingTransition=null,pendingConfirmAction=null,stockSort='stock-asc',lastListRoute='';
 let identityRefresh = false;
 let teamMembers = [];
 let visibleHash='',stopRestore=()=>{};
@@ -169,7 +169,7 @@ function clearSession(message = '') {
 
 function renderLogin(message = '') {
   $('#crumb').textContent = 'Entrar';
-  main.innerHTML = '<section class="card admin-login"><div class="sectionhead"><h1>Acesse o painel</h1><p>Entre com seu nome ou e-mail da Eletro Armin.</p></div><form id="loginform" class="form"><label class="field">Nome ou e-mail<input type="text" name="email" required autocomplete="username" autocapitalize="none" placeholder="Seu nome ou e-mail"></label><label class="field">Senha<input type="password" name="password" required autocomplete="current-password"></label>' + errorBox('loginerror') + '<button type="submit" class="btn">Entrar</button></form></section>';
+  main.innerHTML = '<section class="card admin-login"><div class="sectionhead"><h1>Acesse o painel</h1><p>Entre com seu nome ou e-mail da Eletro Armin.</p></div><form id="loginform" class="form"><label class="field">Nome ou e-mail<input type="text" name="email" required autocomplete="username" autocapitalize="none" placeholder="Seu nome ou e-mail"></label><label class="field password-field">Senha<input type="password" name="password" required autocomplete="current-password"><button type="button" class="password-toggle" data-toggle-password aria-label="Mostrar senha">Mostrar</button></label>' + errorBox('loginerror') + '<button type="submit" class="btn">Entrar</button></form></section>';
   if (message) showError('#loginerror', new Error(message));
 }
 
@@ -291,7 +291,8 @@ function updateList() {
   const list = products.filter(p => statusMatches(p, active) && norm([p.name, p.brand, p.size, p.sku, p.id].join(' ')).includes(norm(query)) && (!brand || p.brand === brand) && (!status || (status === 'Disponível' ? p.stock > 0 : !p.stock)));
   const titles=listingLabels;
   $('#list-title').textContent = titles[active];
-  $('#list-count').textContent = list.length + ' produtos';
+  if(route==='estoque')list.sort((a,b)=>stockSort==='name'?String(a.name||'').localeCompare(String(b.name||''),'pt-BR'):stockSort==='stock-desc'?Number(b.stock||0)-Number(a.stock||0):Number(a.stock||0)-Number(b.stock||0));
+  $('#list-count').textContent = list.length + (list.length===1?' produto':' produtos');
   const pages = Math.max(1, Math.ceil(list.length / 12));
   page = Math.max(1, Math.min(page, pages));
   const visible = list.slice((page - 1) * 12, page * 12);
@@ -589,7 +590,8 @@ function render() {
   syncWorkspaceNavigation();
   if(!identity.phone&&!['perfil','senha'].includes(route)){location.replace('#/perfil');return;}
   const remembered=navigation().get(visibleHash);
-  if(listRoutes.has(route)){page=remembered?.page||1;query=remembered?.query||'';brand=remembered?.brand||'';status=remembered?.status||'';selectedStat=remembered?.selectedStat||'all';}
+  if(listRoutes.has(route)){const returning=lastListRoute===route||['editar','novo'].includes(lastListRoute);page=returning?remembered?.page||1:1;query=returning?remembered?.query||'':'';brand=returning?remembered?.brand||'':'';status=returning?remembered?.status||'':'';selectedStat=remembered?.selectedStat||'all';}
+  lastListRoute=route;
   if(route==='logs'){current=null;$('#crumb').textContent='Logs e auditoria';syncWorkspaceNavigation();if(isAdmin())void audit.render(()=>{stopRestore=restoreNavigationPosition(remembered);});else main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem consultar a auditoria.</p></section>';return;}
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
@@ -679,7 +681,8 @@ function showDialog(markup) {
   if (!dialog.open) dialog.showModal();
 }
 
-function dialogHead(title, description = '') { return '<div class="head"><div><h2>' + title + '</h2>' + (description ? '<p>' + esc(description) + '</p>' : '') + '</div><button type="button" class="btn out small" data-close>Fechar</button></div>'; }
+function dialogHead(title, description = '') { return '<div class="head"><div><h2>' + title + '</h2>' + (description ? '<p>' + esc(description) + '</p>' : '') + '</div><button type="button" class="btn out small dialog-close" data-close aria-label="Fechar">✕</button></div>'; }
+function openConfirmAction({title,description,actionLabel,run,errorTarget='#confirmerror'}){pendingConfirmAction={run,errorTarget};showDialog(dialogHead(title)+'<form id="confirmform" class="form"><p>'+esc(description)+'</p>'+errorBox('confirmerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn admin-danger" type="submit">'+esc(actionLabel)+'</button></div></form>');}
 
 async function openMove(id) {
   if (!identity) return;
@@ -931,9 +934,10 @@ function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; p
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
+  if(form.id==='confirmform'){const pending=pendingConfirmAction;if(pending)void operation(async isActive=>{await pending.run(isActive);if(isActive())pendingConfirmAction=null;},pending.errorTarget);return;}
   if(form.id==='duplicateform'){void duplicateCurrent(form);return;}
   if(form.id==='transitionform'){void confirmTransition();return;}
   if (form.id === 'publishform') { void publishCurrent(); return; }
@@ -998,6 +1002,7 @@ document.addEventListener('change', event => {
   if (target.id === 'select-page' && canManageProducts()) { selection.togglePage(target.checked); updateSelectionUI(); return; }
   if (target.closest('#editorform') && target.name) { syncForm(); updatePreview(); }
   if (target.closest('#moveform')) updateMove();
+  if (target.id === 'stocksort') { stockSort=target.value;page=1;updateList();return; }
   if (target.id === 'upload') void uploadFiles(target);
 });
 
@@ -1007,12 +1012,7 @@ document.addEventListener('click', event => {
   if(deleteStaffBtn&&isAdmin()){
     const staffId=deleteStaffBtn.dataset.deleteStaff;
     const member=teamMembers.find(m=>m.user_id===staffId);
-    if(!window.confirm('Desativar a conta de "'+(member?.full_name||member?.email||'vendedor')+'"? O histórico será preservado e a conta poderá ser reativada.'))return;
-    void operation(async isActive=>{
-      await backend.deleteStaff(staffId);
-      if(!isActive())return;
-      dialog.close();notify('Conta desativada. Histórico preservado.');await renderTeam();
-    },'#teamaccesserror');
+    openConfirmAction({title:'Desativar conta',description:'Desativar a conta de "'+(member?.full_name||member?.email||'vendedor')+'"? O histórico será preservado e a conta poderá ser reativada.',actionLabel:'Desativar conta',errorTarget:'#confirmerror',run:async isActive=>{await backend.deleteStaff(staffId);if(!isActive())return;dialog.close();notify('Conta desativada. Histórico preservado.');await renderTeam();}});
     return;
   }
   const openBrandBtn=event.target.closest('[data-open-brand-modal]');
@@ -1023,30 +1023,14 @@ document.addEventListener('click', event => {
   if(deleteBrandBtn){
     const brandId=Number(deleteBrandBtn.dataset.deleteBrand);
     const item=brands.find(b=>Number(b.id)===brandId);
-    if(!window.confirm('Excluir a marca "'+(item?.name||'')+'"?'))return;
-    void operation(async isActive=>{
-      const result=await backend.deleteBrand(brandId);
-      if(!isActive())return;
-      brands=result.brands;
-      const list=$('#brand-catalog-list');if(list)list.innerHTML=brandCatalogRows();
-      syncEditorSelect('brand',brandNames());
-      notify('Marca excluída.');
-    },'#branderror');
+    openConfirmAction({title:'Excluir marca',description:'Excluir a marca "'+(item?.name||'')+'"? Anúncios vinculados impedem a exclusão.',actionLabel:'Excluir marca',run:async isActive=>{const result=await backend.deleteBrand(brandId);if(!isActive())return;brands=result.brands;dialog.close();syncEditorSelect('brand',brandNames());notify('Marca excluída.');}});
     return;
   }
   const deleteCategoryBtn=event.target.closest('[data-delete-category]');
   if(deleteCategoryBtn){
     const categoryId=Number(deleteCategoryBtn.dataset.deleteCategory);
     const item=categories.find(c=>Number(c.id)===categoryId);
-    if(!window.confirm('Excluir a categoria "'+(item?.name||'')+'"?'))return;
-    void operation(async isActive=>{
-      const result=await backend.deleteCategory(categoryId);
-      if(!isActive())return;
-      categories=result.categories;
-      const list=$('#category-catalog-list');if(list)list.innerHTML=categoryCatalogRows();
-      syncEditorSelect('cat',categoryNames());
-      notify('Categoria excluída.');
-    },'#categoryerror');
+    openConfirmAction({title:'Excluir categoria',description:'Excluir a categoria "'+(item?.name||'')+'"? Anúncios vinculados impedem a exclusão.',actionLabel:'Excluir categoria',run:async isActive=>{const result=await backend.deleteCategory(categoryId);if(!isActive())return;categories=result.categories;dialog.close();syncEditorSelect('cat',categoryNames());notify('Categoria excluída.');}});
     return;
   }
   const unlockBtn=event.target.closest('[data-unlock-profile]');
@@ -1057,6 +1041,8 @@ document.addEventListener('click', event => {
   }
   const modeBtn=event.target.closest('[data-carousel-mode]');
   if(modeBtn){carouselPreviewMode=modeBtn.dataset.carouselMode;refreshCarouselEditor();return;}
+  const togglePassword=event.target.closest('[data-toggle-password]');
+  if(togglePassword){const input=togglePassword.closest('.password-field')?.querySelector('input');if(input){const show=input.type==='password';input.type=show?'text':'password';togglePassword.textContent=show?'Ocultar':'Mostrar';togglePassword.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');input.focus();}return;}
   const button = event.target.closest('button');
   if (!button || button.disabled || mutationBusy) return;
   if (button.id === 'menu') { const open=$('#side').classList.toggle('open');button.setAttribute('aria-expanded',String(open));return; }
@@ -1208,10 +1194,10 @@ function openPublication(){
   if(!current||!canManageProducts())return;
   syncForm();if(!validateEditorForm($('#editorform')))return;clearError('#editorerror');
   try{
-    const missing=!current.name.trim()?['name','Informe o nome do produto para publicar.']:!current.brand?['brand','Selecione uma marca para publicar.']:!Number.isFinite(Number(current.price))||Number(current.price)<=0?['price','Informe um preço maior que zero para publicar.']:!current.images.length?['upload','Adicione ao menos uma foto para publicar.']:null;
+    const missing=!current.name.trim()?['name','Seção Informações: informe o nome do produto para publicar.']:!current.brand?['brand','Seção Informações: selecione uma marca para publicar.']:!Number.isFinite(Number(current.price))||Number(current.price)<=0?['price','Seção Preços: informe um preço maior que zero para publicar.']:!current.images.length?['upload','Seção Fotos: adicione ao menos uma foto para publicar.']:null;
     if(missing)throw Object.assign(new Error(missing[1]),{field:missing[0]});
     toProductPayload(current,brands);
-    if(!Number.isSafeInteger(current.stock)||current.stock<0)throw Object.assign(new Error('Informe uma quantidade inteira de estoque.'),{field:'stock'});
+    if(!Number.isSafeInteger(current.stock)||current.stock<0)throw Object.assign(new Error('Seção Estoque: informe uma quantidade inteira de estoque.'),{field:'stock'});
     pendingPublication=clone(current);
     showDialog(dialogHead('Revisar anúncio antes de publicar','Confira as alterações e a página completa antes de atualizar a loja.')+'<form id="publishform">'+publicationDiffSummary(pendingPublication)+'<iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe>'+errorBox('publisherror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Voltar à edição</button><button class="btn" type="submit">Publicar agora</button></div></form>');
     sendProductPreview(pendingPublication);
