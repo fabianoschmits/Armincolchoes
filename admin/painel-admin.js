@@ -561,7 +561,7 @@ function categoryCatalogRows() {
 
 function taxonomyFields(kind){
   const brand=kind==='brand';
-  return '<label class="field">Nome da '+(brand?'marca':'categoria')+'<input name="name" type="text" maxlength="100" required placeholder="'+(brand?'Ex.: Castor, Inducol':'Ex.: Travesseiros, Protetores')+'"></label>'+
+  return '<label class="field">Nome da '+(brand?'marca':'categoria')+'<input name="name" type="text" maxlength="100" required placeholder="'+(brand?'Ex.: Gazin, Inducol':'Ex.: Travesseiros, Protetores')+'"></label>'+
     (brand?'<label class="field">Site oficial (opcional)<input name="website" type="url" maxlength="2048" placeholder="https://..."><small>Use um endereço HTTPS, sem usuário ou senha.</small></label><label class="field">Logo (opcional)<input name="logoUrl" type="text" maxlength="2048" placeholder="https://... ou /marcas/logo.svg"><small>Endereço HTTPS ou arquivo da pasta /marcas/.</small></label>':'')+
     '<label class="field">Descrição (opcional)<textarea name="description" maxlength="2000" placeholder="Breve descrição da '+(brand?'marca':'categoria')+'"></textarea></label>';
 }

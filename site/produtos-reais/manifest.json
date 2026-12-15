@@ -420,14 +420,19 @@
  "galeria_por_sku": {
   "19099": [],
   "18091": [],
-  "19335": [],
+  "19335": [
+   "/produtos-reais/anjos/capa-para-formacao-de-conjunto-hotel-anjos/_referencias/sem-cor-informada/01-referencia.svg",
+   "/produtos-reais/anjos/capa-para-formacao-de-conjunto-hotel-anjos/_referencias/sem-cor-informada/02-referencia.svg"
+  ],
   "17561": [
    "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/01-principal.svg",
-   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/02-detalhe.svg"
+   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/02-detalhe.svg",
+   "/produtos-reais/anjos/colchao-orthosono-d33/_referencias/sem-cor-informada/01-referencia.svg"
   ],
   "20887": [
    "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/01-principal.svg",
-   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/02-detalhe.svg"
+   "/produtos-reais/anjos/colchao-orthosono-d33/sem-cor-informada/02-detalhe.svg",
+   "/produtos-reais/anjos/colchao-orthosono-d33/_referencias/sem-cor-informada/01-referencia.svg"
   ],
   "20297": [
    "/produtos-reais/anjos/colchao-orthosono-one-d33/sem-cor-informada/01-principal.svg",
@@ -621,9 +626,18 @@
    "/produtos-reais/gazin/colchao-twins/castor/03-detalhe.svg",
    "/produtos-reais/gazin/colchao-twins/castor/04-detalhe.svg"
   ],
-  "22030": [],
-  "21049": [],
-  "21135": [],
+  "22030": [
+   "/produtos-reais/gazin/conjunto-box-dual-comfort-bicama/_referencias/marrom/01-referencia.svg"
+  ],
+  "21049": [
+   "/produtos-reais/gazin/conjunto-box-elegance-bicama/_referencias/marrom/01-referencia.svg",
+   "/produtos-reais/gazin/conjunto-box-elegance-bicama/_referencias/marrom/02-referencia.svg"
+  ],
+  "21135": [
+   "/produtos-reais/gazin/conjunto-box-ibiza-bicama/_referencias/marrom-vinho-bege/01-referencia.svg",
+   "/produtos-reais/gazin/conjunto-box-ibiza-bicama/_referencias/marrom-vinho-bege/02-referencia.svg",
+   "/produtos-reais/gazin/conjunto-box-ibiza-bicama/_referencias/marrom-vinho-bege/03-referencia.svg"
+  ],
   "21282": [
    "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/01-principal.svg",
    "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/02-detalhe.svg"
@@ -632,7 +646,9 @@
   "20101": [
    "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/01-principal.svg",
    "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/02-detalhe.svg",
-   "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/03-detalhe.svg"
+   "/produtos-reais/inducol/base-box-somier-alpha/cinza-escuro/03-detalhe.svg",
+   "/produtos-reais/inducol/base-box-somier-alpha/_referencias/preto/01-referencia.svg",
+   "/produtos-reais/inducol/base-box-somier-alpha/_referencias/preto/02-referencia.svg"
   ],
   "21867": [],
   "19251": [
@@ -679,7 +695,10 @@
    "/produtos-reais/inducol/colchao-smile-soft-gel/sem-cor-informada/01-principal.svg",
    "/produtos-reais/inducol/colchao-smile-soft-gel/sem-cor-informada/02-detalhe.svg"
   ],
-  "21618": [],
+  "21618": [
+   "/produtos-reais/king-koil/base-box-somier-we-amethist/_referencias/bege-creme-contexto/01-referencia.svg",
+   "/produtos-reais/king-koil/base-box-somier-we-amethist/_referencias/bege-creme-contexto/02-referencia.svg"
+  ],
   "20718": [
    "/produtos-reais/king-koil/base-box-somier-xl-black/sem-cor-informada/01-principal.svg"
   ],
@@ -687,7 +706,9 @@
   "20631": [
    "/produtos-reais/king-koil/base-box-victoria-a-19/sem-cor-informada/01-principal.svg"
   ],
-  "21367": [],
+  "21367": [
+   "/produtos-reais/king-koil/cama-ajustavel/_referencias/preto-grafite-sistema/01-referencia.svg"
+  ],
   "21368": [
    "/produtos-reais/king-koil/colchao-ergopedic-natural-latex/sem-cor-informada/01-principal.svg"
   ],
@@ -732,6 +753,41 @@
   ],
   "21151": [
    "/produtos-reais/probom/conjunto-box-master-com-pillow/sem-cor-informada/01-principal.svg"
+  ]
+ },
+ "referencias_por_sku": {
+  "19335": [
+   "/produtos-reais/anjos/capa-para-formacao-de-conjunto-hotel-anjos/_referencias/sem-cor-informada/01-referencia.svg",
+   "/produtos-reais/anjos/capa-para-formacao-de-conjunto-hotel-anjos/_referencias/sem-cor-informada/02-referencia.svg"
+  ],
+  "17561": [
+   "/produtos-reais/anjos/colchao-orthosono-d33/_referencias/sem-cor-informada/01-referencia.svg"
+  ],
+  "20887": [
+   "/produtos-reais/anjos/colchao-orthosono-d33/_referencias/sem-cor-informada/01-referencia.svg"
+  ],
+  "22030": [
+   "/produtos-reais/gazin/conjunto-box-dual-comfort-bicama/_referencias/marrom/01-referencia.svg"
+  ],
+  "21049": [
+   "/produtos-reais/gazin/conjunto-box-elegance-bicama/_referencias/marrom/01-referencia.svg",
+   "/produtos-reais/gazin/conjunto-box-elegance-bicama/_referencias/marrom/02-referencia.svg"
+  ],
+  "21135": [
+   "/produtos-reais/gazin/conjunto-box-ibiza-bicama/_referencias/marrom-vinho-bege/01-referencia.svg",
+   "/produtos-reais/gazin/conjunto-box-ibiza-bicama/_referencias/marrom-vinho-bege/02-referencia.svg",
+   "/produtos-reais/gazin/conjunto-box-ibiza-bicama/_referencias/marrom-vinho-bege/03-referencia.svg"
+  ],
+  "20101": [
+   "/produtos-reais/inducol/base-box-somier-alpha/_referencias/preto/01-referencia.svg",
+   "/produtos-reais/inducol/base-box-somier-alpha/_referencias/preto/02-referencia.svg"
+  ],
+  "21618": [
+   "/produtos-reais/king-koil/base-box-somier-we-amethist/_referencias/bege-creme-contexto/01-referencia.svg",
+   "/produtos-reais/king-koil/base-box-somier-we-amethist/_referencias/bege-creme-contexto/02-referencia.svg"
+  ],
+  "21367": [
+   "/produtos-reais/king-koil/cama-ajustavel/_referencias/preto-grafite-sistema/01-referencia.svg"
   ]
  }
 }
