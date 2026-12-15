@@ -24,9 +24,9 @@ export function syncChristmasOverlay(){
  const decorate=(el,classes,attrs)=>{if(!el||el.dataset.arminNatal==='1')return;el.dataset.arminNatal='1';el.classList.add('christmas-lights',...classes);for(const[k,v]of Object.entries(attrs))el.setAttribute(k,v);};
  const mobile=window.innerWidth<650;
  const apply=()=>{
-  decorate(document.querySelector('footer'),['cl-garland','cl-swags','cl-cascade','cl-warm'],{'data-style':'dark','data-thickness':mobile?'32':'42','data-droop':mobile?'30':'40','data-length':mobile?'42':'56','data-spacing':'32','data-baubles':'red,gold','data-z-index':'2'});
+  decorate(document.querySelector('footer'),['cl-garland','cl-swags','cl-twinkle','cl-warm'],{'data-style':'dark','data-thickness':mobile?'32':'42','data-droop':mobile?'30':'40','data-length':mobile?'42':'56','data-spacing':'32','data-baubles':'red,gold','data-z-index':'2','data-garland-animation':'twinkle'});
   for(const el of document.querySelectorAll('.hero,.feature,.heritage,.care-hero'))
-   decorate(el,['cl-garland','cl-frame','cl-no-strands','cl-thin-garland','cl-baubles-red-gold'],{'data-style':'light','data-thickness':mobile?'20':'26','data-bauble-size':mobile?'6':'7','data-z-index':'4'});
+   decorate(el,['cl-garland','cl-frame','cl-no-strands','cl-thin-garland','cl-baubles-red-gold'],{'data-style':'light','data-thickness':mobile?'20':'26','data-bauble-size':mobile?'6':'7','data-z-index':'4','data-garland-animation':'twinkle'});
  };
  if(!on){
   if(christmasObserver){christmasObserver.disconnect();christmasObserver=null;}

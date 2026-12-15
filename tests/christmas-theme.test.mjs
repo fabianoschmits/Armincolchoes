@@ -128,20 +128,23 @@ test('individual bulbs twinkle inside pisca.svg, never the whole cord as a block
  const anims=[...pisca.matchAll(/<animate attributeName="opacity"[^>]*dur="([\d.]+)s" begin="([\d.]+)s"/g)];
  assert.ok(anims.length>=20,'bulbs '+anims.length);
  assert.ok(new Set(anims.map(a=>a[1]+'/'+a[2])).size>=8,'varied rhythms');
- // Elegant overall glow on cords (beauty first), but never under titles.
- assert.match(css,/@keyframes pisca-pisca\{[\s\S]*?brightness\(1\.38\)/);
- assert.match(css,/html\[data-christmas="on"\] \.topline:after\{animation:pisca-pisca/);
- assert.match(css,/html\[data-christmas="on"\] \.product figure:before\{animation:pisca-pisca/);
- assert.doesNotMatch(css,/\.section-head:after/);
+ // No whole-cord block blinking anywhere: only per-bulb random twinkle.
+ assert.doesNotMatch(css,/@keyframes pisca-pisca/);
+ assert.doesNotMatch(css,/animation:pisca-pisca/);
+ // Section titles get the light cord edge to edge underneath (no garland).
+ assert.match(css,/html\[data-christmas="on"\] \.section-head\{position:relative;padding-bottom:36px\}/);
+ assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{[^}]*left:0;right:0;[^}]*background:url\(\/natal\/pisca\.svg\) repeat-x/);
+ assert.doesNotMatch(css,/\.section-head:after\{[^}]*festao/);
  // Snow is transform-only (composited) and pauses when the tab is hidden.
  assert.match(css,/@keyframes armin-snow\{to\{transform:translate3d/);
  assert.doesNotMatch(css,/armin-snow[^}]*background-position/);
  assert.match(css,/html\.anim-paused\[data-christmas="on"\] body:after\{animation-play-state:paused\}/);
 });
 
-test('section titles are clean: no garland bar and no sprig under titles or on cards',async()=>{
+test('section titles: light cord under the name, no garland bar and no sprig',async()=>{
  const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
- assert.doesNotMatch(css,/\.section-head:after/);
+ assert.match(css,/\.section-head:after\{[^}]*pisca\.svg/);
+ assert.doesNotMatch(css,/\.section-head:after\{[^}]*festao\.svg/);
  assert.doesNotMatch(css,/\.section-head h2:before/);
  assert.doesNotMatch(css,/\.section-head h2\{position:relative;padding-left/);
  assert.doesNotMatch(css,/ramo\.svg/);

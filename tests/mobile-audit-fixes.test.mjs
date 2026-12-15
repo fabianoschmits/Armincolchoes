@@ -80,3 +80,9 @@ test('sessao expirada do vendedor e renovada antes de validar', async () => {
   assert.ok(env.calls[0].includes('/auth/v1/token?grant_type=refresh_token'));
   assert.equal(JSON.parse(env.storage['sb-abcdefghijklmnopqrst-auth-token']).access_token, 'novo');
 });
+
+test('menu mobile e gaveta compacta: largura da palavra mais longa, nao a tela toda', async () => {
+  const css = await readFile(new URL('../site/style.css', import.meta.url), 'utf8');
+  assert.match(css, /#mobilepanel\[data-mode="menu"\]\{right:auto;width:fit-content;max-width:min\(80vw,300px\)/);
+  assert.match(css, /#mobilepanel\[data-mode="menu"\] a\{white-space:nowrap;padding:13px 2px\}/);
+});

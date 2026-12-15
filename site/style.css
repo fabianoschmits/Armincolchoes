@@ -137,6 +137,14 @@ html[data-theme="azul-posts"] #mobilepanel{background:linear-gradient(180deg,#f2
 html[data-theme="azul-posts"] #mobilepanel a{color:var(--navy);font-weight:600}
 /* Menu mobile sobrepoe o conteudo e rola se precisar. */
 #mobilepanel{max-height:calc(100dvh - 125px);overflow-y:auto}
+/* Menu mobile como gaveta lateral compacta: largura so ate a palavra mais
+   longa (+ respiro), nao a tela toda. Busca continua larga para digitar.
+   Fechar ao tocar fora ja e tratado no JS (storefront). */
+#mobilepanel[data-mode="menu"]{right:auto;width:fit-content;max-width:min(80vw,300px);padding:10px 22px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0 0 16px 0;box-shadow:14px 18px 34px rgba(24,46,70,.18);animation:menu-gaveta .22s ease-out}
+#mobilepanel[data-mode="menu"] a{white-space:nowrap;padding:13px 2px}
+#mobilepanel[data-mode="menu"] a:last-child{border-bottom:0}
+@keyframes menu-gaveta{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#mobilepanel[data-mode="menu"]{animation:none}}
 /* Botao Gerenciar anuncios: so para equipe ativa logada. */
 .staff-manage-link{display:none!important}
 html[data-staff="active"] .nav .staff-manage-link{display:inline-block!important;color:var(--red);font-weight:700}
@@ -194,7 +202,11 @@ html[data-christmas="on"] .product figure{box-shadow:0 0 0 2px #14532d,0 0 0 4px
 html[data-christmas="on"] .product figure:before{content:'';position:absolute;top:-2px;left:0;right:0;height:26px;z-index:3;pointer-events:none;background:url(/natal/pisca.svg) repeat-x center top/auto 26px}
 html[data-christmas="on"] .product .tag{background:#14532d;color:#fdf6e3;border:1px solid #e8b93c;box-shadow:0 2px 8px rgba(10,53,32,.35);z-index:4}
 html[data-christmas="on"] .detail-image{box-shadow:0 0 0 2px #14532d,0 0 0 4px rgba(232,185,60,.8)}
-/* Titulos de secao limpos: sem festao nem ramo embaixo do titulo. */
+/* Titulos de secao: cordao de piscas de ponta a ponta embaixo do nome,
+   sem festao verde e sem ramo. Cada lampada pisca no seu ritmo aleatorio
+   (animacao individual dentro do pisca.svg). */
+html[data-christmas="on"] .section-head{position:relative;padding-bottom:36px}
+html[data-christmas="on"] .section-head:after{content:'';position:absolute;left:0;right:0;bottom:0;height:30px;pointer-events:none;background:url(/natal/pisca.svg) repeat-x center top/auto 30px;filter:brightness(1.12) saturate(1.15) drop-shadow(0 2px 4px rgba(10,53,32,.28))}
 html[data-christmas="on"] .eyebrow{color:#14663c}
 /* Banners ganham moldura de festao (canvas da biblioteca) e respiro interno */
 html[data-christmas="on"] .hero,html[data-christmas="on"] .feature,html[data-christmas="on"] .heritage,html[data-christmas="on"] .care-hero{position:relative}
@@ -218,6 +230,8 @@ html[data-christmas="on"] footer h2:after{content:'';position:absolute;right:0;t
  html[data-christmas="on"] .feature .copy{padding-left:34px}
  html[data-christmas="on"] body:after{opacity:.3}
  html[data-christmas="on"] .product figure:before{height:20px;background-size:auto 20px}
+ html[data-christmas="on"] .section-head{padding-bottom:30px}
+ html[data-christmas="on"] .section-head:after{height:24px;background-size:auto 24px}
  html[data-christmas="on"] footer h2{padding-right:58px}
  html[data-christmas="on"] footer h2:after{width:50px;height:50px}
 }
@@ -240,12 +254,8 @@ html[data-christmas="on"] .header{padding-top:12px}
  html[data-christmas="on"] #mobilepanel{top:130px;max-height:calc(100dvh - 130px)}
 }
 
-/* Pisca-pisca: brilho alternando nos cordoes (lampadas individuais aleatorias
-   dentro do pisca.svg + brilho geral elegante). Beleza tem prioridade. */
-@keyframes pisca-pisca{0%,100%{filter:brightness(.82) saturate(.9) drop-shadow(0 2px 3px rgba(10,53,32,.25))}50%{filter:brightness(1.38) saturate(1.35) drop-shadow(0 3px 9px rgba(255,214,10,.55))}}
-html[data-christmas="on"] .topline:after{animation:pisca-pisca 1.7s ease-in-out infinite}
-html[data-christmas="on"] .product figure:before{animation:pisca-pisca 1.9s ease-in-out infinite}
-html[data-christmas="on"] .product:nth-child(2n) figure:before{animation-delay:.45s}
-html[data-christmas="on"] .product:nth-child(3n) figure:before{animation-delay:.9s}
-html[data-christmas="on"] .product:nth-child(4n) figure:before{animation-delay:1.3s}
-@media(prefers-reduced-motion:reduce){html[data-christmas="on"] .topline:after,html[data-christmas="on"] .product figure:before{animation:none}}
+/* Pisca-pisca: SO lampadas individuais em ritmo aleatorio (SMIL dentro do
+   pisca.svg e twinkle por lampada no canvas). Nada de brilho geral piscando
+   o cordao inteiro em bloco; o realce aqui e estatico, so para manter a
+   vivacidade. */
+html[data-christmas="on"] .product figure:before{filter:brightness(1.12) saturate(1.15) drop-shadow(0 2px 4px rgba(10,53,32,.28))}
