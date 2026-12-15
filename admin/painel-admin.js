@@ -17,7 +17,7 @@ const dialog = $('#preview');
 const panelA11y=installPanelAccessibility();
 const sizes = window.ARMIN_CATALOG?.sizes || {};
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = value => Number.isFinite(Number(value))&&Number(value)>=0?Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }):'Preço a definir';
+const money = value => Number.isFinite(Number(value))&&Number(value)>1?Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }):'Consultar preço';
 const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const clone = value => structuredClone(value);
 document.addEventListener('input',event=>{
@@ -285,9 +285,9 @@ function productCard(p){
  if(stockView){
   // Estoque e so estoque: sem editar/previa/mais acoes de anuncio (isso fica em Anuncios da loja).
   const stockState=Number(p.stock||0)>0?'Disponível':'Sem estoque';
-  return '<article class="admin-product management-product stock-product"><div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small><strong class="product-name">'+name+'</strong><small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+(Number(p.price)>0?money(p.price):'—')+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+(!p.deletedAt?'<div class="card-actions stock-actions"><button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button></div>':'')+'</div></article>';
+  return '<article class="admin-product management-product stock-product"><div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small><strong class="product-name">'+name+'</strong><small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+(!p.deletedAt?'<div class="card-actions stock-actions"><button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button></div>':'')+'</div></article>';
  }
- return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+(stockView?'<small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small>':'')+'<div class="admin-price">'+(Number(p.price)>0?money(p.price):'—')+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions'+(p.deletedAt?' single':'')+'">'+(stockView&&!p.deletedAt?'<button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(!p.deletedAt?'<a class="btn '+(stockView?'out ':'')+'small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(extra?'<details class="card-more-actions"><summary>Mais ações</summary><div class="card-more-list">'+extra+'</div></details>':'')+'</div></article>';
+ return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+(p.deletedAt?'<div class="admin-photo">':'<a class="admin-photo" href="'+href+'">')+pic(p.images?.[0],p.name)+'<span class="cardstatus">'+pill(p)+'</span>'+(p.deletedAt?'</div>':'</a>')+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+' · '+esc(p.size||'Sem tamanho')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+(stockView?'<small class="stock-sku">SKU: '+esc(p.sku||'Não informado')+'</small>':'')+'<div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div><div class="card-actions'+(p.deletedAt?' single':'')+'">'+(stockView&&!p.deletedAt?'<button type="button" class="btn small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(!p.deletedAt?'<a class="btn '+(stockView?'out ':'')+'small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button></div>'+(extra?'<details class="card-more-actions"><summary>Mais ações</summary><div class="card-more-list">'+extra+'</div></details>':'')+'</div></article>';
 }
 
 function listPage() {
@@ -368,7 +368,7 @@ function previewMarkup(p, index = 0) {
   const images = p.images || [];
   const available = Number(p.stock) > 0;
   const old=(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())?Number(p.old):0;
-  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + (p.price === '' || p.price == null ? 'Preço a definir' : money(p.price)) + '</div><small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small><button class="btn" disabled>Adicionar à seleção</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Produto indisponível</button>') + '</div>';
+  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (Number(p.price)>1 && old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + money(p.price) + '</div>'+(Number(p.price)>1?'<small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small>':'<small>Consulte as condições com o vendedor</small>')+'<button class="btn" disabled>Adicionar à seleção</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Produto indisponível</button>') + '</div>';
 }
 
 function syncForm() {
@@ -387,8 +387,8 @@ function carouselSlots(){
   return products.filter(p=>!p.deletedAt&&Number.isInteger(p.carouselPosition)&&p.carouselPosition>=1).sort((a,b)=>a.carouselPosition-b.carouselPosition);
 }
 function carouselPreviewHtml(p){
-  const activeOld=(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())&&Number(p.old)>Number(p.price)?Number(p.old):0;
-  const hasPrice=Number(p.price)>0;
+  const activeOld=Number(p.price)>1&&(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())&&Number(p.old)>Number(p.price)?Number(p.old):0;
+  const hasPrice=Number(p.price)>1;
   return '<div class="carousel-preview-stage '+(carouselPreviewMode==='mobile'?'is-mobile':'is-desktop')+'">'
     +'<div class="carousel-preview-hero">'
     +'<div class="carousel-preview-copy">'
@@ -396,8 +396,8 @@ function carouselPreviewHtml(p){
     +'<strong>'+esc(p.name||'Nome do produto')+'</strong>'
     +'<div class="carousel-preview-line"></div>'
     +(activeOld?'<div class="carousel-preview-old">'+money(activeOld)+'</div>':'')
-    +'<div class="carousel-preview-price">'+(hasPrice?money(p.price):'Preço a definir')+'</div>'
-    +'<p>'+esc(p.size||'Tamanho')+' · '+esc(p.type||'Tecnologia')+'<br>Em até 12x no cartão · consulte condições</p>'
+    +'<div class="carousel-preview-price">'+money(p.price)+'</div>'
+    +'<p>'+esc(p.size||'Tamanho')+' · '+esc(p.type||'Tecnologia')+'<br>'+(hasPrice?'Em até 12x no cartão · consulte condições':'Consulte as condições com o vendedor')+'</p>'
     +'<span class="btn small">'+(activeOld?'Conhecer oferta':'Conhecer destaque')+'</span>'
     +'</div>'
     +'<div class="carousel-preview-photo">'+pic(p.images?.[0],p.name)+'</div>'
@@ -471,7 +471,7 @@ function updateEditorSummaries(){
   const summaries={
     info:[current.name||'Nome do produto',current.brand,current.cat].filter(Boolean).join(' · '),
     characteristics:[current.size,current.type,current.comfort].filter(Boolean).join(' · ')||'Tamanho, tecnologia e materiais',
-    prices:(current.price===''?'Preço a definir':money(current.price))+' · '+(current.installments||10)+'x'+(current.interestFree?' sem juros':''),
+    prices:money(current.price)+' · '+(current.installments||10)+'x'+(current.interestFree?' sem juros':''),
     stock:Number(current.stock||0)+' un. disponíveis · Mínimo '+Number(current.minimum||0),
     photos:current.images.length+' de 6 fotos'+(current.images.length?' · Primeira foto como capa':' · Adicione a foto de capa'),
     variations:groups.find(item=>item.id===current.productGroupId)?.name||'Sem família',

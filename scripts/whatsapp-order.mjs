@@ -18,12 +18,12 @@ export function createWhatsAppOrder({phone,name,sellerName='',items,payment,inst
  let total=0;const lines=items.map(({product:p,quantity:n})=>{
   if(!p||!p.available||!Number.isFinite(p.price)||(p.price<=0&&!p.priceOnRequest)||!Number.isSafeInteger(n)||n<1||n>99)throw new Error('Há produtos indisponíveis. Revise o carrinho.');
   total+=p.price*n;
-  return n+' × '+plain(p.name)+(p.sku?' (cód. '+plain(p.sku)+')':'')+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+(p.priceOnRequest?'Valor a combinar com o vendedor':money(p.price)+' cada · '+money(p.price*n));
+  return n+' × '+plain(p.name)+(p.sku?' (cód. '+plain(p.sku)+')':'')+' — '+plain(p.brand)+' · '+(p.width&&p.length?p.width+' × '+p.length+' cm':plain(p.size))+'\n'+(p.priceOnRequest||!(p.price>1)?'Consultar preço':money(p.price)+' cada · '+money(p.price*n));
  });
  const count=Number(installments);
  const greeting=(plain(sellerName)?'Olá! '+plain(sellerName)+'\n':'Olá! ')+(plain(name)?'Sou '+plain(name)+'. ':'')+'Gostaria de solicitar um orçamento deste carrinho:';
  const freightText=delivery==='pickup'?'Frete: retirada na loja, sem cobrança.':freight&&Number.isFinite(freight.price)&&freight.price>=0?'Frete estimado ('+(area==='rural'?'interior':'área urbana')+'): '+money(freight.price)+(freight.confirmed?' — tarifa confirmada, sujeita à confirmação final.':' — valor sugerido, sujeito a alterações.'):'Frete: consulte o vendedor.';
- const text=[greeting,...lines,'Valor estimado dos produtos: '+money(total),
+ const text=[greeting,...lines,'Valor estimado dos produtos: '+(total>0?money(total)+(items.some(({product:p})=>p.priceOnRequest||!(p.price>1))?' + consultar preço':''):'Consultar preço'),
   'Preferência de pagamento: '+(payment==='card'?'Cartão/crediário — condições a combinar com o vendedor':payment==='pix'?'Pix':'Dinheiro'),
   delivery==='pickup'?'Recebimento: retirada na loja.':'Recebimento: entrega a combinar.'+(cep?' CEP '+plain(cep)+'.':'')+(city?' '+plain(city)+' ('+(area==='rural'?'interior':'área urbana')+').':'')+(address?' '+plain(address):''),freightText,
   'Podemos confirmar disponibilidade, valores e condições? Esta solicitação não confirma compra nem reserva.'].join('\n\n');

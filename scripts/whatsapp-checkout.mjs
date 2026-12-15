@@ -11,10 +11,10 @@ export function renderOrderItem(id,n,editable=false){
  const heightLabel=typeof p.height==='number'&&p.height>0?p.height+' cm':(p.height?safe(p.height):'A confirmar');
  const weightLabel=typeof p.weight==='number'&&p.weight>0?p.weight+' kg por pessoa':(p.weight?safe(p.weight):'A confirmar');
  const eyebrow=[p.brand?safe(p.brand):'',p.cat?safe(p.cat):''].filter(Boolean).join(' · ');
- const hasPrice=Number.isFinite(p.price)&&p.price>0;
- const unitPrice=hasPrice?money(p.price):(p.priceOnRequest?'Valor a combinar':'');
- const lineTotal=hasPrice?money(p.price*n):(p.priceOnRequest?'A combinar':'');
- const oldPrice=Number.isFinite(p.old)&&p.old>p.price?'<span class="old">'+money(p.old*n)+'</span> ':'';
+ const hasPrice=Number.isFinite(p.price)&&p.price>1&&!p.priceOnRequest;
+ const unitPrice=hasPrice?money(p.price):'Consultar preço';
+ const lineTotal=hasPrice?money(p.price*n):'Consultar preço';
+ const oldPrice=hasPrice&&Number.isFinite(p.old)&&p.old>p.price?'<span class="old">'+money(p.old*n)+'</span> ':'';
  const thumb=p.img?(typeof img==='function'?img(p.img,p.name):'<img loading="lazy" src="'+esc(p.img)+'" alt="'+safe(p.name)+'">'):'';
  const specs=[
   ['Código',p.sku?safe(p.sku):'A confirmar'],['Marca',p.brand?safe(p.brand):'A confirmar'],
@@ -70,7 +70,7 @@ function cartpage(){
  return '<div class="wrap section"><div class="section-head"><h1>Meu carrinho</h1></div><div class="layout2"><div class="panel">'+Object.entries(cart).map(([id,n])=>renderOrderItem(id,n,true)).join('')+'<p style="margin-top:18px"><a class="textlink" href="#/catalogo"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#arrow-left"/></svg> Continuar explorando</a></p></div><aside class="panel"><h2>Resumo do carrinho</h2>'+cartSummary()+'<a class="btn" href="#/checkout">Solicitar orçamento <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#arrow-right"/></svg></a></aside></div></div>';
 }
 function checkout(){
- if(!subtotal())return cartpage();
+ if(!Object.keys(cart).length)return cartpage();
  const settings=typeof storeSettings==='undefined'?{max_installments:12,surcharge_notice:'Em mais de 6 vezes pode haver acréscimo no valor. Confirme as condições com o vendedor.'}:storeSettings;
  return '<div class="wrap section"><h1 style="margin-bottom:25px">Solicitar orçamento</h1><div class="layout2"><form id="checkout" class="panel" autocomplete="on">'
   +'<h2>Seu orçamento pelo WhatsApp</h2><p>Escolha o vendedor e sua preferência de pagamento para solicitar um orçamento.</p>'
@@ -130,7 +130,7 @@ function orderpage(){return '<div class="wrap info"><h1>Atendimento</h1><p>Seu o
 export function whatsappCheckoutSource(source){
  const replaceFunction=(text,name,fn)=>text.replace(new RegExp('function '+name+'\\([^\\n]*?(?=\\r?\\nfunction )'),fn.toString());
  for(const fn of [cartpage,checkout,help,orderpage])source=replaceFunction(source,fn.name,fn);
- source=source.replace(/function summary\(\)[^\n]*/,"function summary(){return '<div class=\"summary-row total\"><span>Valor estimado dos produtos</span><span>'+brl(subtotal())+'</span></div>'}");
+ source=source.replace(/function summary\(\)[^\n]*/,"function summary(){return '<div class=\"summary-row total\"><span>Valor estimado dos produtos</span><span>'+cartTotalLabel()+'</span></div>'}");
  source=source.replace(/if\(f.id==='checkout'\)\{let order=[\s\S]*?return\}let q=/,"if(f.id==='checkout'){void prepareWhatsAppOrder(f);return}let q=");
  source=source.replace(/if\(f.id==='ship'\)\{let cep=[\s\S]*?return\}if\(f.id==='checkout'\)/,"if(f.id==='ship'){return}if(f.id==='checkout')");
  source=source.replace("$('#address').querySelectorAll('input').forEach(i=>i.required=ship)","$('#address').querySelectorAll('input').forEach(i=>{i.required=false;i.disabled=!ship})");

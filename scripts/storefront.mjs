@@ -60,11 +60,12 @@ export function normalizeCatalog(rows) {
  };
  return rows.map(row=>{
   if(!/^[A-Za-z0-9_-]{1,100}$/.test(row.id??'') || typeof row.name!=='string' || !row.name.trim()) throw new Error('Produto inválido.');
-  const available=row.available===true && Number.isFinite(Number(row.price)) && Number(row.price)>0;
-  const priceOnRequest=available && Number(row.price)<=1;
+  const rawPrice=Number(row.price);
+  const available=row.available===true;
+  const priceOnRequest=available && !(Number.isFinite(rawPrice) && rawPrice>1);
   const now=Date.now(),starts=Date.parse(row.offer_starts_at||row.offer_start),ends=Date.parse(row.offer_ends_at||row.offer_end);
   const validOffer=(!Number.isFinite(starts)||starts<=now)&&(!Number.isFinite(ends)||ends>=now);
-  const p={id:row.id,available,priceOnRequest,sku:text(row.sku),price:available&&!priceOnRequest?Number(row.price):0,old:available&&validOffer&&Number(row.old)>Number(row.price)?Number(row.old):0};
+  const p={id:row.id,available,priceOnRequest,sku:text(row.sku),price:available&&!priceOnRequest?rawPrice:0,old:available&&!priceOnRequest&&validOffer&&Number(row.old)>rawPrice?Number(row.old):0};
   p.paymentTerms=text(row.payment_terms);p.groupId=/^[0-9a-f-]{36}$/i.test(row.product_group_id||'')?row.product_group_id:null;p.groupName=text(row.group_name);
   for(const key of ['name','brand','cat','type','size','comfort','description','features','materials','density','color','warranty']) p[key]=text(row[key]);
   p.width=Number(row.width_cm)||null;p.length=Number(row.length_cm)||null;p.installments=Number.isInteger(Number(row.installments))&&Number(row.installments)>0&&Number(row.installments)<=24?Number(row.installments):10;p.interestFree=row.interest_free!==false;p.featured=row.featured===true;p.carouselPosition=Number.isInteger(Number(row.carousel_position))&&Number(row.carousel_position)>=1?Number(row.carousel_position):null;p.publishedAt=Number.isFinite(Date.parse(row.published_at))?row.published_at:null;
@@ -111,10 +112,10 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
  .replace('Uma seleção pensada para conforto e sustentação. ',"'+(p.description||'Uma seleção pensada para conforto e sustentação.')+'")
  .replace("['Garantia','Consulte a loja']","['Marca',p.brand],['Categoria',p.cat],['Densidade',p.density||'A confirmar'],['Cor',p.color||'A confirmar'],['Garantia',p.warranty||'Consulte a loja']")
  .replace("+'</div></div>'+section('Você também pode gostar'","+'</div>'+productContent(p)+'</div>'+section('Você também pode gostar'")
- .replaceAll("'<div class=\"price\">'+brl(p.price)+'</div>'","'<div class=\"price\">'+priceLabel(p)+'</div>'")
- .replaceAll("'<div class=\"offerprice\">'+brl(p.price)+'</div>'","'<div class=\"offerprice\">'+priceLabel(p)+'</div>'")
+ .replaceAll("'<div class=\"price\">'+brl(p.price)+'","'<div class=\"price\">'+priceLabel(p)+'")
+ .replaceAll("'<div class=\"offerprice\">'+brl(p.price)+'","'<div class=\"offerprice\">'+priceLabel(p)+'")
  .replace("['Marca',p.brand]","['Código de referência',p.sku||'A confirmar'],['Marca',p.brand]");
- const productHelpers=`function priceLabel(p){return p&&p.priceOnRequest?'Valor a combinar com o vendedor':brl(p.price)}function paymentPlan(p){return (p&&p.paymentTerms)||'Condições de pagamento a combinar com o vendedor'}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
+ const productHelpers=`function priceLabel(p){return p&&!p.priceOnRequest&&Number(p.price)>1?brl(p.price):'Consultar preço'}function paymentPlan(p){return p&&!p.priceOnRequest&&Number(p.price)>1?(p.paymentTerms||'Condições de pagamento a combinar com o vendedor'):'Consulte as condições com o vendedor'}function productDimensions(p){return p.width&&p.length?p.width+' × '+p.length:(sizes[p.size]||'A confirmar')}function productContent(p){return [['Diferenciais',p.features],['Materiais',p.materials]].filter(([,value])=>value).map(([title,value])=>'<section class="section"><h2>'+title+'</h2><p style="white-space:pre-line">'+value+'</p></section>').join('')}`;
  return `(async()=>{
 ${productHelpers}
 ${deliveryHelpers}

@@ -1,5 +1,5 @@
 export function productShareData(product,origin=location.origin){
- const price=product.available&&Number(product.price)>0?Number(product.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):null;
+ const price=product.available?(product.priceOnRequest||!(Number(product.price)>1)?'Consultar preço':Number(product.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})):null;
  return {title:product.name,text:[product.name,product.brand,product.size,price].filter(Boolean).join(' · '),url:new URL('/p/'+encodeURIComponent(product.id),origin).href};
 }
 export async function shareProductPhoto(product,data,{navigatorObject=navigator,request=fetch,origin=location.origin}={}){

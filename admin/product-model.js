@@ -64,7 +64,7 @@ export function toProductModel(row, brands = []) {
 export function previewProductRow(model,resolveImage=value=>value,now=Date.now()){
  const p=toProductPayload(model,[{id:model.brandId??1,name:model.brand}]).p_product;
  const old=(!p.offer_start||Date.parse(p.offer_start)<=now)&&(!p.offer_end||Date.parse(p.offer_end)>now)?p.old_price:null;
- return {...p,id:model.id,brand:model.brand,cat:model.cat,type:model.type,old,available:model.stock>0&&p.price>0,
+ return {...p,id:model.id,brand:model.brand,cat:model.cat,type:model.type,old,available:model.stock>0,
   images:model.images.map(resolveImage),img:resolveImage(model.images[0]||'/fallback.svg')};
 }
 

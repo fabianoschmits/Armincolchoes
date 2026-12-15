@@ -6,6 +6,7 @@ import {collectionLocalDate,collectionDateLimits,filterCommercialRecords} from '
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const currency=value=>value==null?'Consulte o vendedor':Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const productCurrency=value=>Number(value)>1?currency(value):'Consultar preço';
 const labels={marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',configuracoes:'Configurações da loja'};
 const adminRoutes=new Set(['estatisticas','configuracoes']);
 const field=(name,label,value='',type='text',extra='')=>'<label class="field">'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
@@ -101,7 +102,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  function renderCollectionChoice(){
   const selected=new Set(ordered);const target=dialog.querySelector('#collection-picklist');if(!target)return;
   const visible=publicProducts.filter(p=>[p.name,p.brand,p.size].join(' ').toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
-  target.innerHTML='<div class="collection-picklist">'+(visible.map(p=>'<label class="collection-choice"><input type="checkbox" data-collection-product="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'><span><strong>'+esc(p.name)+'</strong><small>'+esc([p.brand,p.size].filter(Boolean).join(' · '))+' · '+(p.available?currency(p.price):'Indisponível')+'</small></span></label>').join('')||'<p class="management-empty">Nenhum produto publicado encontrado.</p>')+'</div>';
+  target.innerHTML='<div class="collection-picklist">'+(visible.map(p=>'<label class="collection-choice"><input type="checkbox" data-collection-product="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'><span><strong>'+esc(p.name)+'</strong><small>'+esc([p.brand,p.size].filter(Boolean).join(' · '))+' · '+(p.available?productCurrency(p.price):'Indisponível')+'</small></span></label>').join('')||'<p class="management-empty">Nenhum produto publicado encontrado.</p>')+'</div>';
   dialog.querySelector('#collection-count').textContent='('+ordered.length+'/30)';
   dialog.querySelector('#collection-order').innerHTML=ordered.map((id,index)=>{const p=publicProducts.find(row=>row.id===id);return '<div class="collection-order-row"><span>'+(index+1)+'. '+esc(p?.name||id)+' <small>'+esc(p?.size)+'</small></span><div>'+button('Subir','data-commercial-action="collection-up" data-id="'+esc(id)+'" aria-label="Mover '+esc(p?.name)+' para cima" '+(index===0?'disabled':''))+button('Descer','data-commercial-action="collection-down" data-id="'+esc(id)+'" aria-label="Mover '+esc(p?.name)+' para baixo" '+(index===ordered.length-1?'disabled':''))+button('Remover','data-commercial-action="collection-remove" data-id="'+esc(id)+'"')+'</div></div>';}).join('')||'<p>Nenhum produto selecionado.</p>';
  }
