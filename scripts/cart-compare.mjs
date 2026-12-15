@@ -116,11 +116,11 @@ export function cartCompareSource(source){
 }
 
 export const cartCompareStyles=`
-.card-actions,.detail-actions{display:flex;gap:8px;align-items:stretch}
+.card-actions,.detail-actions{display:flex;gap:6px;align-items:stretch;width:100%;min-width:0;box-sizing:border-box}
 .card-actions{margin-top:auto;padding-top:10px}
 .detail-actions{margin-top:15px}
-.card-actions .btn,.detail-actions .btn{flex:1;width:auto;margin:0;white-space:nowrap!important}
-.card-actions .btn{min-height:44px;padding:8px 4px;font-size:11px}
+.card-actions .btn,.detail-actions .btn{flex:1 1 0;min-width:0;width:auto;margin:0;white-space:nowrap!important;overflow:hidden}
+.card-actions .btn{min-height:44px;padding:8px 2px;font-size:clamp(9px,2.7vw,11px);letter-spacing:-.01em}
 .detail-actions .btn{min-height:48px}
 .compare-add{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;min-height:44px;padding:0;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--navy);font:inherit;cursor:pointer}
 .compare-add:hover{border-color:var(--navy)}
@@ -139,5 +139,5 @@ body:has(#compare-float) #toast{bottom:calc(90px + env(safe-area-inset-bottom,0p
 .compare-clear{background:transparent;border:0;cursor:pointer;font:inherit}
 html[data-theme="azul-posts"] .compare-float{border-color:#b9d6f2;box-shadow:0 12px 32px rgba(27,47,107,.28)}
 html[data-christmas="on"] .compare-float{border-top:3px solid #14532d}
-@media(max-width:650px){.compare-add{width:42px;min-height:42px}.compare-float{gap:9px;padding-left:13px;font-size:12px}.compare-float-count strong{font-size:14px}}
+@media(max-width:650px){.compare-add{width:38px;min-height:44px}.compare-float{gap:9px;padding-left:13px;font-size:12px}.compare-float-count strong{font-size:14px}}
 `;

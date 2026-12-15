@@ -41,6 +41,10 @@ test('comparar: botão sem estado grudado, barra flutuante e página própria',a
  // Adicionar ao carrinho em uma linha, mesma altura do icone Comparar.
  assert.ok(styles.includes('white-space:nowrap!important'));
  assert.ok(styles.includes('.card-actions .btn{min-height:44px'));
+ // Botões colados e dentro do próprio card, sem invadir o vizinho (iOS incl.).
+ assert.ok(styles.includes('.card-actions,.detail-actions{display:flex;gap:6px;align-items:stretch;width:100%;min-width:0'));
+ assert.ok(styles.includes('flex:1 1 0;min-width:0'));
+ assert.ok(styles.includes('font-size:clamp(9px,2.7vw,11px)'));
 });
 
 test('hero mobile: altura do enquadramento original, sem espremer a foto',async()=>{
