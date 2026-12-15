@@ -53,3 +53,12 @@ test('christmas decorations, admin selector, anti-flash and migration are presen
  assert.match(migration,/theme_christmas boolean not null default false/);
  assert.match(migration,/theme,theme_background,theme_christmas/);
 });
+
+test('christmas decorations reach cards, titles, banners and footer without blocking',async()=>{
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ for(const sel of ['.product figure{box-shadow','.product figure:before','.product figure:after','.product .tag{','.section-head h2:before','.section-head h2:after','.hero:before','.feature:before','.heritage:before','.sizebox','.detail-image{box-shadow','footer h2:after'])
+  assert.ok(css.includes('html[data-christmas="on"] '+sel),sel);
+ // Decorations never intercept touches and twinkle stops with reduced motion.
+ assert.match(css,/\.product figure:before\{[^}]*pointer-events:none/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\][^}]*\.product figure:before[^}]*animation:none/);
+});

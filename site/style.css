@@ -189,12 +189,36 @@ html[data-christmas="on"] .logo:before{content:'';position:absolute;right:-12px;
 html[data-christmas="on"] .logo:after{content:'';position:absolute;right:-6px;top:14px;width:20px;height:12px;pointer-events:none;background:#c1121f;clip-path:polygon(0 0,42% 38%,50% 22%,58% 38%,100% 0,88% 100%,58% 66%,50% 82%,42% 66%,12% 100%)}
 html[data-christmas="on"] body:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.5;background-image:radial-gradient(circle,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle,#fff 0 1.1px,transparent 1.7px),radial-gradient(circle,#fff 0 2.1px,transparent 2.8px);background-size:180px 180px,260px 260px,340px 340px;background-position:0 -180px,60px -260px,120px -340px;animation:armin-snow 26s linear infinite}
 @keyframes armin-snow{to{background-position:36px 180px,-20px 260px,190px 340px}}
+
+/* Natal pelo site: cards, titulos, selos, banners e rodape.
+   Tudo decorativo, pointer-events:none, sem cobrir precos/botoes/textos. */
+html[data-christmas="on"] .product figure{box-shadow:0 0 0 2px #14532d,0 0 0 4px rgba(232,185,60,.85),0 10px 22px rgba(13,59,36,.16)}
+html[data-christmas="on"] .product figure:before{content:'';position:absolute;top:0;left:0;right:0;height:14px;z-index:3;pointer-events:none;background-repeat:repeat-x;background-size:44px 14px;background-image:linear-gradient(transparent 3px,rgba(13,59,36,.55) 3px,rgba(13,59,36,.55) 4px,transparent 5px),radial-gradient(circle at 6px 8px,#ffe066 0 2.4px,transparent 4px),radial-gradient(circle at 17px 8px,#ff5a5a 0 2.4px,transparent 4px),radial-gradient(circle at 28px 8px,#69db7c 0 2.4px,transparent 4px),radial-gradient(circle at 39px 8px,#74c0fc 0 2.4px,transparent 4px);animation:armin-twinkle 1.8s ease-in-out infinite alternate}
+html[data-christmas="on"] .product figure:after{content:'';position:absolute;left:5px;bottom:5px;width:30px;height:22px;z-index:3;pointer-events:none;background:radial-gradient(circle at 15px 8px,#d90412 0 3px,transparent 4px),radial-gradient(circle at 21px 13px,#d90412 0 2.6px,transparent 3.6px),radial-gradient(circle at 10px 14px,#e8b93c 0 2.4px,transparent 3.4px),radial-gradient(ellipse 11px 5px at 8px 8px,#1e6b3a 60%,transparent 62%),radial-gradient(ellipse 11px 5px at 23px 7px,#14532d 60%,transparent 62%);filter:drop-shadow(0 1px 2px rgba(13,59,36,.4))}
+html[data-christmas="on"] .product .tag{background:#14532d;color:#fdf6e3;border:1px solid #e8b93c;box-shadow:0 2px 8px rgba(13,59,36,.35);z-index:4}
+html[data-christmas="on"] .section-head h2{position:relative;padding-left:30px}
+html[data-christmas="on"] .section-head h2:before{content:'';position:absolute;left:0;top:50%;width:20px;height:20px;transform:translateY(-50%);pointer-events:none;background:linear-gradient(135deg,#ffe9a3,#e8b93c 55%,#b8860b);clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%);filter:drop-shadow(0 1px 2px rgba(184,134,11,.45))}
+html[data-christmas="on"] .section-head h2:after{content:'';display:block;width:86px;height:5px;margin-top:7px;border-radius:99px;background:radial-gradient(circle at 4px 50%,#d90412 0 2.4px,transparent 3.4px),radial-gradient(circle at 18px 50%,#1e6b3a 0 2.4px,transparent 3.4px),radial-gradient(circle at 32px 50%,#e8b93c 0 2.4px,transparent 3.4px),radial-gradient(circle at 46px 50%,#d90412 0 2.4px,transparent 3.4px),radial-gradient(circle at 60px 50%,#1e6b3a 0 2.4px,transparent 3.4px),radial-gradient(circle at 74px 50%,#e8b93c 0 2.4px,transparent 3.4px)}
+html[data-christmas="on"] .eyebrow{color:#14532d}
+html[data-christmas="on"] .hero,html[data-christmas="on"] .feature,html[data-christmas="on"] .heritage,html[data-christmas="on"] .care-hero{position:relative;box-shadow:inset 0 0 0 2px rgba(20,83,45,.55),inset 0 0 0 4px rgba(232,185,60,.5)}
+html[data-christmas="on"] .hero:before,html[data-christmas="on"] .feature:before,html[data-christmas="on"] .heritage:before,html[data-christmas="on"] .care-hero:before{content:'';position:absolute;top:0;left:0;right:0;height:16px;z-index:4;pointer-events:none;background-repeat:repeat-x;background-size:56px 16px;background-image:linear-gradient(transparent 5px,rgba(13,59,36,.6) 5px,rgba(13,59,36,.6) 6px,transparent 7px),radial-gradient(circle at 7px 10px,#ffe066 0 3px,transparent 5px),radial-gradient(circle at 21px 10px,#ff5a5a 0 3px,transparent 5px),radial-gradient(circle at 35px 10px,#69db7c 0 3px,transparent 5px),radial-gradient(circle at 49px 10px,#74c0fc 0 3px,transparent 5px);animation:armin-twinkle 1.6s ease-in-out infinite alternate}
+html[data-christmas="on"] .sizebox,html[data-christmas="on"] .searchzone{position:relative;box-shadow:inset 0 2px 0 #14532d,inset 0 4px 0 rgba(232,185,60,.75)}
+html[data-christmas="on"] .benefit svg{color:#14532d}
+html[data-christmas="on"] .detail-image{box-shadow:0 0 0 2px #14532d,0 0 0 4px rgba(232,185,60,.85)}
+html[data-christmas="on"] .nav a.active:after,html[data-christmas="on"] .nav a:hover:after{background:linear-gradient(90deg,#14532d,#d90412,#e8b93c)}
+html[data-christmas="on"] .btn:not(.out){box-shadow:inset 0 0 0 1px rgba(232,185,60,.65)}
+html[data-christmas="on"] footer h2{position:relative;display:inline-block;padding-right:34px}
+html[data-christmas="on"] footer h2:after{content:'';position:absolute;right:0;top:50%;width:26px;height:26px;transform:translateY(-50%);pointer-events:none;border-radius:50%;background:radial-gradient(circle at 50% 10%,#d90412 0 2.6px,transparent 3.6px),radial-gradient(circle at 86% 40%,#e8b93c 0 2.6px,transparent 3.6px),radial-gradient(circle at 68% 84%,#d90412 0 2.6px,transparent 3.6px),radial-gradient(circle at 26% 84%,#e8b93c 0 2.6px,transparent 3.6px),radial-gradient(circle,transparent 48%,#2f9e5f 50%,#1e6b3a 68%,transparent 73%)}
 @media(max-width:650px){
  html[data-christmas="on"] .topline{padding-bottom:12px}
  html[data-christmas="on"] .logo:before{right:-9px;top:-11px;width:26px;height:26px}
  html[data-christmas="on"] .logo:after{right:-4px;top:11px;width:16px;height:10px}
  html[data-christmas="on"] body:after{opacity:.38}
+ html[data-christmas="on"] .product figure:before{height:11px;background-size:36px 11px}
+ html[data-christmas="on"] .product figure:after{width:24px;height:18px;left:3px;bottom:3px}
+ html[data-christmas="on"] .section-head h2{padding-left:24px}
+ html[data-christmas="on"] .section-head h2:before{width:16px;height:16px}
 }
 @media (prefers-reduced-motion:reduce){
- html[data-christmas="on"] .topline:after,html[data-christmas="on"] footer:before,html[data-christmas="on"] body:after{animation:none}
+ html[data-christmas="on"] .topline:after,html[data-christmas="on"] footer:before,html[data-christmas="on"] body:after,html[data-christmas="on"] .product figure:before,html[data-christmas="on"] .hero:before,html[data-christmas="on"] .feature:before,html[data-christmas="on"] .heritage:before,html[data-christmas="on"] .care-hero:before{animation:none}
 }
