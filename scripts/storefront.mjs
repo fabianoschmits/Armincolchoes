@@ -103,7 +103,7 @@ catch{app.innerHTML='<section class="wrap section"><div class="panel"><h1>Catál
   .replace(/<section class="care-sources">[\s\S]*?<\/section>/,section=>section.replace(/<a\b[\s\S]*?<\/a>/g,'').replace('Referências e orientações dos fabricantes','Orientações dos fabricantes'))
   .replace('list.map(card)','list.filter(Boolean).map(card)')
   .replace("path==='/ajuda'?help():","path==='/privacidade'?legalPage('privacidade'):path==='/cookies'?legalPage('cookies'):path==='/termos'?legalPage('termos'):path==='/ajuda'?help():")
-  .replace("function save(k,v){if(previewMode)return;try{","function save(k,v){if(previewMode)return;if(['cart','favs','compare','checkout-draft','filter-draft','filter-open','filter-open-route','guide-draft','guide-results-visible','search-draft','shipping','orders','care-checks'].includes(k)&&!(typeof consentAllows==='function'&&consentAllows('functional')))return;try{");
+  .replace("function save(k,v){if(previewMode)return;try{","function save(k,v){if(previewMode)return;if(['cart','favs','compare','checkout-draft','filter-draft','filter-open','filter-open-route','guide-draft','guide-results-visible','guide-quiz','search-draft','shipping','orders','care-checks'].includes(k)&&!(typeof consentAllows==='function'&&consentAllows('functional')))return;try{");
  body=body.replace("section('Novidades',products.slice(0,4))","section('Novidades',products.filter(p=>!arminOrder.has(p.id)).sort((a,b)=>(Date.parse(b.publishedAt)||0)-(Date.parse(a.publishedAt)||0)).concat(products.filter(p=>arminOrder.has(p.id))).slice(0,4))").replaceAll("10x de '+brl(p.price/10)+' sem juros","'+paymentPlan(p)+'")
  .replaceAll("10x de '+brl(p.price/10)+'","'+paymentPlan(p,false)+'")
  .replaceAll('sizes[p.size]','productDimensions(p)')

@@ -59,7 +59,15 @@ function checkout(){if(!subtotal())return cartpage();return '<div class="wrap se
 function guideCriteria(form){const q=new URLSearchParams();for(const k of ['brand','cat','size','comfort','type','max']){const v=form.elements.namedItem(k)?.value;if(v)q.set(k,v)}return q}
 function guideMatches(q){return products.filter(p=>['brand','cat','size','comfort','type'].every(k=>!q.get(k)||publicText(p[k])===q.get(k))&&(!q.get('max')||(p.available&&p.price>0&&p.price<=Number(q.get('max')))))}
 function guideAlternatives(q){return ['brand','cat','size','comfort','type','max'].filter(k=>q.get(k)).map(k=>{const next=new URLSearchParams(q);next.delete(k);return {key:k,list:guideMatches(next)}}).filter(x=>x.list.length).sort((a,b)=>b.list.length-a.list.length)}
-let quizState=null;
+let quizState=null,quizMemory=null;
+const QUIZ_TTL=30*60*1000;
+function quizFresh(state){return state&&Number.isInteger(state.step)&&state.step>=0&&state.step<=6&&state.answers&&typeof state.answers==='object'&&Number.isFinite(state.updatedAt)&&Date.now()-state.updatedAt<QUIZ_TTL}
+function loadQuiz(){let candidate=quizMemory;
+ if(!quizFresh(candidate)&&!(typeof consentAllows==='function'&&!consentAllows('functional')))candidate=store('guide-quiz',null);
+ if(quizFresh(candidate)){quizMemory={step:candidate.step,answers:{...candidate.answers},updatedAt:candidate.updatedAt};return quizMemory}
+ quizMemory=null;try{localStorage.removeItem('armin-guide-quiz')}catch{}return null}
+function persistQuiz(){if(!quizState)return;quizState.updatedAt=Date.now();quizMemory={step:quizState.step,answers:{...quizState.answers},updatedAt:quizState.updatedAt};save('guide-quiz',quizMemory)}
+function clearQuiz(){quizMemory=null;try{localStorage.removeItem('armin-guide-quiz')}catch{}}
 function quizQuestions(){const uniq=k=>[...new Set(products.map(p=>publicText(p[k])).filter(Boolean))];return [
  {key:'size',label:'Tamanho',question:'Qual tamanho você procura?',hint:'Pense no espaço do quarto e em quem vai dormir.',any:'Qualquer tamanho',anyShort:'Qualquer',values:[...new Set([...Object.keys(sizes),...uniq('size')])]},
  {key:'comfort',label:'Conforto',question:'Como você gosta da sensação ao deitar?',hint:'Não existe certo ou errado: é o seu gosto de conforto.',any:'Qualquer conforto',anyShort:'Qualquer',values:uniq('comfort')},
@@ -80,7 +88,7 @@ function quizStepHTML(){const steps=quizQuestions(),step=steps[quizState.step],t
  +'<div class="quiz-nav">'+(quizState.step>0?'<button type="button" class="btn out" data-quiz-back>'+icon('arrow-left')+' Voltar</button>':'<span></span>')+'<span class="quiz-nav-hint">Toque em uma opção para continuar</span></div>'}
 function quizControlsHTML(){const steps=quizQuestions();
  const summary=steps.map(s=>s.label+': '+quizAnswerLabel(s,quizState.answers[s.key]||'')).join(' · ');
- const field=s=>'<label class="field">'+esc(s.label)+'<select name="'+s.key+'" data-quiz-control><option value="">'+esc(s.any)+'</option>'+s.values.map(v=>'<option value="'+esc(v)+'"'+((quizState.answers[s.key]||'')===v?' selected':'')+'>'+esc(s.format?s.format(v):v)+'</option>').join('')+'</select></label>';
+ const field=s=>'<label class="field">'+esc(s.label)+'<select name="'+s.key+'" data-quiz-control><option value="">'+esc(s.anyShort||s.any)+'</option>'+s.values.map(v=>'<option value="'+esc(v)+'"'+((quizState.answers[s.key]||'')===v?' selected':'')+'>'+esc(s.format?s.format(v):v)+'</option>').join('')+'</select></label>';
  return '<div class="quiz-controls"><button type="button" class="quiz-controls-toggle" data-quiz-controls aria-expanded="false"><span class="quiz-controls-summary"><strong>Suas respostas</strong><small>'+esc(summary)+'</small></span><span class="quiz-controls-action">Alterar respostas</span></button>'
  +'<div class="quiz-controls-panel" hidden><div class="guidefields">'+steps.map(field).join('')+'</div><div class="quiz-controls-actions"><button type="button" class="btn out" data-quiz-restart>Refazer o quiz</button></div></div></div>'}
 function quizResultsHTML(){const q=quizParams(quizState.answers),list=guideMatches(q);
@@ -97,8 +105,9 @@ function quizRender(direction){const stage=$('#quiz-stage');if(!stage||!quizStat
  const focus=stage.querySelector('.quiz-question,.quiz-results-head h2');if(focus&&direction)focus.focus({preventScroll:true});
  if(done&&direction)stage.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})}
 function guide(){try{localStorage.removeItem('armin-guide-draft');localStorage.removeItem('armin-guide-results-visible')}catch{}
- quizState={step:0,answers:{}};
- return '<section class="wrap guidepage"><div class="guideintro"><div class="eyebrow">Guia de conforto</div><h1>Encontre seu colchão ideal.</h1></div><div class="panel quiz" id="quiz-stage"><div class="quiz-slide">'+quizStepHTML()+'</div></div></section>'}
+ quizState=loadQuiz()||{step:0,answers:{},updatedAt:Date.now()};
+ const done=quizState.step>=quizQuestions().length;
+ return '<section class="wrap guidepage"><div class="guideintro"><div class="eyebrow">Guia de conforto</div><h1>Encontre seu colchão ideal.</h1></div><div class="panel quiz" id="quiz-stage"><div class="quiz-slide">'+(done?quizResultsHTML():quizStepHTML())+'</div></div></section>'}
 function about(){return '<div class="wrap info"><div class="eyebrow">Nossa história · 1986–2026</div><h1>40 anos de tradição.</h1><p>A Eletro Armin faz parte do comércio de Venâncio Aires desde 1986. A empresa, originalmente Irmãos Fischer, cresceu ao longo de quatro décadas no comércio de móveis, eletrodomésticos e colchões.</p><p>O atendimento, a experiência de conhecer os produtos na loja e o pós-venda fazem parte de sua história.</p><div class="panel"><h2>Visite nossa loja</h2><p>'+esc(storeSettings.address)+'</p><p>CNPJ 91.044.008/0001-05</p><p>Telefone: <a class="textlink" href="tel:+555137411802" data-store-phone>'+esc(storeSettings.phone)+'</a></p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+enc('Eletro Armin '+storeSettings.address)+'">Como chegar <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#external-link"/></svg></a></div><p><a class="textlink" target="_blank" rel="noopener" href="https://folhadomate.com/noticias/economia/eletro-armin-completa-37-anos/">Leia a reportagem da Folha do Mate <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#external-link"/></svg></a></p></div>'}
 function help(){return '<div class="wrap info"><h1>Como podemos ajudar?</h1><p>Informações para a versão demonstrativa; as políticas finais serão definidas pela loja.</p>'+[['Entrega','Simule um CEP na página do produto ou no carrinho. Valores e prazos são fictícios.'],['Retirada na loja','A retirada está disponível na simulação de checkout. Nenhum pedido real será reservado.'],['Garantia e trocas','As condições reais dependem do produto e da política comercial a ser validada.'],['Pagamento','Pix e cartão são apenas simulações; não solicitamos dados de cartão.'],['Privacidade','Os dados de teste do checkout não são transmitidos; apenas o número e total do pedido fictício são guardados neste navegador.']].map(([q,a])=>'<details><summary>'+q+'</summary><p>'+a+'</p></details>').join('')+'<p><a class="textlink" href="tel:+555137411802">Telefone da loja: (51) 3741-1802</a></p></div>'}
 function orderpage(){return '<div class="wrap section"><h1>Pedidos de demonstração</h1>'+(orders.length?orders.map(o=>'<div class="panel" style="margin-top:16px"><h3>Pedido '+esc(o.id)+'</h3><p>'+esc(o.date)+' · '+esc(o.payment)+'</p><div class="summary-row"><span>Simulação concluída</span><strong>'+brl(o.total)+'</strong></div></div>').join(''):empty('Nenhum pedido ainda','Faça uma compra simulada para testar o fluxo.','#/catalogo','Ver colchões'))+'</div>'}
@@ -165,15 +174,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-brand-step
 
 document.addEventListener('click',e=>{
  const answer=e.target.closest('[data-quiz-answer]');
- if(answer&&quizState){const step=quizQuestions()[quizState.step];quizState.answers[step.key]=answer.dataset.quizAnswer;quizState.step++;quizRender('next');return}
+ if(answer&&quizState){const step=quizQuestions()[quizState.step];quizState.answers[step.key]=answer.dataset.quizAnswer;quizState.step++;persistQuiz();quizRender('next');return}
  if(e.target.closest('[data-quiz-back]')&&quizState&&quizState.step>0){quizState.step--;quizRender('back');return}
  const toggle=e.target.closest('[data-quiz-controls]');
  if(toggle){const panel=toggle.parentElement.querySelector('.quiz-controls-panel'),open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));panel.hidden=!open;toggle.parentElement.classList.toggle('open',open);toggle.querySelector('.quiz-controls-action').textContent=open?'Fechar':'Alterar respostas';return}
- if(e.target.closest('[data-quiz-restart]')){quizState={step:0,answers:{}};quizRender('back');return}
+ if(e.target.closest('[data-quiz-restart]')){clearQuiz();quizState={step:0,answers:{},updatedAt:Date.now()};quizRender('back');return}
  const relax=e.target.closest('[data-quiz-relax]');
- if(relax&&quizState){delete quizState.answers[relax.dataset.quizRelax];quizRender('next');const t=document.querySelector('[data-quiz-controls]');if(t)t.click()}
+ if(relax&&quizState){delete quizState.answers[relax.dataset.quizRelax];persistQuiz();quizRender('next');const t=document.querySelector('[data-quiz-controls]');if(t)t.click()}
 });
-document.addEventListener('change',e=>{const control=e.target.closest('[data-quiz-control]');if(!control||!quizState)return;quizState.answers[control.name]=control.value;
+document.addEventListener('change',e=>{const control=e.target.closest('[data-quiz-control]');if(!control||!quizState)return;quizState.answers[control.name]=control.value;persistQuiz();
  const open=document.querySelector('.quiz-controls.open');quizRender();if(open){const t=document.querySelector('[data-quiz-controls]');if(t)t.click()}});
 
 const galleryStates=new WeakMap(),galleryMotion=matchMedia('(prefers-reduced-motion: reduce)');
