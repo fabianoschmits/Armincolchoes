@@ -401,3 +401,6 @@ html[data-christmas="on"] footer .footer{padding-top:88px}
 /* Cards: foto ocupando todo o quadro, sem bordas brancas (pedido Fabiano 15/12) */
 .product figure img,.product .product-gallery img{padding:0!important;object-fit:cover!important;object-position:center;mix-blend-mode:normal}
 .offerhero .hero-photo img,.detail-image img,.product-gallery img{padding:0!important;object-fit:cover!important;object-position:center;mix-blend-mode:normal}
+
+/* Sem texto de crediario/parcelas nos cards (pedido Fabiano 15/12) */
+.product .install:empty,.detail .install:empty{display:none}

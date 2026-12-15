@@ -313,7 +313,7 @@ function updateList() {
   const list = products.filter(p => statusMatches(p, active) && matchesProductSearch(p, query, groupName(p)) && (!brand || p.brand === brand) && (!status || (status === 'Disponível' ? p.stock > 0 : !p.stock)));
   const titles=listingLabels;
   $('#list-title').textContent = route==='estoque'?'Produtos em estoque':titles[active];
-  if(route!=='estoque')list.sort((a,b)=>String(a.brand||'').localeCompare(String(b.brand||''),'pt-BR')||String(a.name||'').localeCompare(String(b.name||''),'pt-BR')||String(a.size||'').localeCompare(String(b.size||''),'pt-BR')||String(a.sku||'').localeCompare(String(b.sku||''),'pt-BR'));
+  if(route!=='estoque')list.sort((a,b)=>Number(!(Number(a.price)>1))-Number(!(Number(b.price)>1))||String(a.brand||'').localeCompare(String(b.brand||''),'pt-BR')||String(a.name||'').localeCompare(String(b.name||''),'pt-BR')||String(a.size||'').localeCompare(String(b.size||''),'pt-BR')||String(a.sku||'').localeCompare(String(b.sku||''),'pt-BR'));
   if(route==='estoque')list.sort((a,b)=>stockSort==='name'?String(a.name||'').localeCompare(String(b.name||''),'pt-BR'):stockSort==='stock-desc'?Number(b.stock||0)-Number(a.stock||0):Number(a.stock||0)-Number(b.stock||0));
   $('#list-count').textContent = list.length + (list.length===1?' produto':' produtos');
   const pages = Math.max(1, Math.ceil(list.length / 24));
@@ -370,7 +370,7 @@ function previewMarkup(p, index = 0) {
   const images = p.images || [];
   const available = Number(p.stock) > 0;
   const old=(!p.offerStart||Date.parse(p.offerStart)<=Date.now())&&(!p.offerEnd||Date.parse(p.offerEnd)>Date.now())?Number(p.old):0;
-  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (Number(p.price)>1 && old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + money(p.price) + '</div>'+(Number(p.price)>1?'<small>Até ' + esc(p.installments || 10) + 'x ' + (p.interestFree ? 'sem juros' : '') + '</small>':'<small>Consulte as condições com o vendedor</small>')+'<button class="btn" disabled>Adicionar à seleção</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Produto indisponível</button>') + '</div>';
+  return '<div class="previewpic">' + pic(images[index] || images[0], p.name) + (images.length > 1 ? '<div class="dots">' + images.map((_, n) => '<button type="button" data-preview-index="' + n + '" aria-label="Foto ' + (n + 1) + '" class="' + (index === n ? 'active' : '') + '"></button>').join('') + '</div>' : '') + '</div><div class="previewinfo"><small>' + esc(p.brand) + ' · ' + esc(p.size) + '</small><strong>' + esc(p.name || 'Nome do produto') + '</strong>' + (available ? (Number(p.price)>1 && old > Number(p.price) ? '<div class="old">' + money(old) + '</div>' : '') + '<div class="price">' + money(p.price) + '</div>'+''+'<button class="btn" disabled>Adicionar à seleção</button>' : '<strong style="color:#78664f">Indisponível</strong><small>Aguarde a reposição</small><button class="btn out" disabled>Produto indisponível</button>') + '</div>';
 }
 
 function syncForm() {
@@ -399,7 +399,7 @@ function carouselPreviewHtml(p){
     +'<div class="carousel-preview-line"></div>'
     +(activeOld?'<div class="carousel-preview-old">'+money(activeOld)+'</div>':'')
     +'<div class="carousel-preview-price">'+money(p.price)+'</div>'
-    +'<p>'+esc(p.size||'Tamanho')+' · '+esc(p.type||'Tecnologia')+'<br>'+(hasPrice?'Em até 12x no cartão · consulte condições':'Consulte as condições com o vendedor')+'</p>'
+    +'<p>'+esc(p.size||'Tamanho')+' · '+esc(p.type||'Tecnologia')+'<br>'+''+'</p>'
     +'<span class="btn small">'+(activeOld?'Conhecer oferta':'Conhecer destaque')+'</span>'
     +'</div>'
     +'<div class="carousel-preview-photo">'+pic(p.images?.[0],p.name)+'</div>'
