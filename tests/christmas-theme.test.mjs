@@ -69,7 +69,7 @@ test('christmas decorations, admin selector, anti-flash and migration are presen
 
 test('christmas decorations reach cards, titles, banners and footer without blocking',async()=>{
  const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
- for(const sel of ['.product figure{box-shadow','.product figure:before','.product figure:after','.product .tag{','.section-head h2:before','.section-head h2:after','.sizebox','.detail-image{box-shadow','footer h2:after'])
+ for(const sel of ['.product figure{box-shadow','.product figure:before','.product .tag{','.section-head:after','.sizebox','.detail-image{box-shadow','footer h2:after'])
   assert.ok(css.includes('html[data-christmas="on"] '+sel),sel);
  // Decorations never intercept touches and twinkle stops with reduced motion.
  assert.match(css,/\.product figure:before\{[^}]*pointer-events:none/);
@@ -84,8 +84,8 @@ test('christmas v2: garland/lights overlay library, wreath assets and MIT attrib
   readFile(new URL('../scripts/public-commercial.mjs',import.meta.url),'utf8'),
   readFile(new URL('../site/natal/christmas-lights.js',import.meta.url),'utf8'),
   readFile(new URL('../site/natal/LICENSE-christmas-lights.txt',import.meta.url),'utf8')]);
- // Real string lights + wreath + sprig assets, not dots.
- for(const asset of ['/natal/pisca.svg','/natal/guirlanda.svg','/natal/ramo.svg','/natal/festao.svg'])
+ // Real string lights + wreath + garland assets, not dots. No sprig anywhere.
+ for(const asset of ['/natal/pisca.svg','/natal/guirlanda.svg','/natal/festao.svg'])
   assert.ok(css.includes(asset),asset);
  // Overlay library loaded only when the admin turns Christmas on.
  assert.match(helpers,/syncChristmasOverlay/);
@@ -126,4 +126,16 @@ test('christmas string lights actually twinkle, respecting reduced motion',async
  assert.match(css,/html\[data-christmas="on"\] \.topline:after\{animation:pisca-pisca/);
  assert.match(css,/html\[data-christmas="on"\] \.product figure:before\{animation:pisca-pisca/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{html\[data-christmas="on"\] \.topline:after[^{]*\{animation:none\}/);
+});
+
+test('section garland runs edge to edge and the sprig is gone from titles and cards',async()=>{
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ // Garland spans the whole section container under the title, tiled evenly.
+ assert.match(css,/html\[data-christmas="on"\] \.section-head\{position:relative;padding-bottom:38px\}/);
+ assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{content:'';position:absolute;left:0;right:0;bottom:0;height:32px;pointer-events:none;background:url\(\/natal\/festao\.svg\) repeat-x center top\/auto 32px\}/);
+ assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{height:26px;background-size:auto 26px\}/);
+ // Sprig removed: no ramo asset, no title indent, no card corner ornament.
+ assert.doesNotMatch(css,/ramo\.svg/);
+ assert.doesNotMatch(css,/\.section-head h2\{position:relative;padding-left/);
+ assert.doesNotMatch(css,/\.product figure:after/);
 });
