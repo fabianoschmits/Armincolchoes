@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {normalizeCatalog} from '../scripts/storefront.mjs';
-import {publicText,groupedProducts,variationMarkup,productShareData,trackCatalogEvent,collectionPage,loadPublicCollection,loadCommercialMetadata,safePublicUrl,applyStoreSettings} from '../scripts/public-commercial.mjs';
+import {publicText,groupedProducts,variationMarkup,productShareData,trackCatalogEvent,consentRecord,consentAllows,saveConsent,legalPage,CONSENT_VERSION,collectionPage,loadPublicCollection,loadCommercialMetadata,safePublicUrl,applyStoreSettings} from '../scripts/public-commercial.mjs';
 import {deliveryEstimate,normalizeDeliveryRegions} from '../scripts/delivery-coverage.mjs';
 import {createWhatsAppOrder,formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 
@@ -72,7 +72,7 @@ test('freight uses city and urban/rural values separately, unknown regions are n
 test('optional analytics require consent, honor privacy signals and previews, and deduplicate interest',async()=>{
  const sent=[];let consent=false;
  const ctx=vm.createContext({previewMode:false,arminConfig:{},catalogEventTimes:new Map(),store:()=>consent,navigator:{},crypto:{randomUUID:()=> 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'},fetch:async(url,options)=>{sent.push(JSON.parse(options.body));}});
- vm.runInContext(trackCatalogEvent.toString(),ctx);ctx.trackCatalogEvent('product_view',{product_id:'a'});assert.equal(sent.length,0);
+ vm.runInContext('const CONSENT_VERSION='+JSON.stringify(CONSENT_VERSION)+';'+[consentRecord,consentAllows,trackCatalogEvent].map(fn=>fn.toString()).join('\n'),ctx);ctx.trackCatalogEvent('product_view',{product_id:'a'});assert.equal(sent.length,0);
  consent=true;ctx.previewMode=true;ctx.trackCatalogEvent('product_view',{product_id:'a'});assert.equal(sent.length,0);
  ctx.previewMode=false;ctx.navigator.globalPrivacyControl=true;ctx.trackCatalogEvent('product_view',{product_id:'a'});assert.equal(sent.length,0);
  ctx.navigator.globalPrivacyControl=false;ctx.trackCatalogEvent('product_view',{product_id:'a'});ctx.trackCatalogEvent('product_view',{product_id:'a'});assert.equal(sent.length,1);assert.equal(sent[0].consent,true);assert.deepEqual(Object.keys(sent[0]).sort(),['consent','event_id','product_id','type']);

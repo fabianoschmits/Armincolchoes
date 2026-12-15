@@ -259,3 +259,24 @@ html[data-christmas="on"] .header{padding-top:12px}
    o cordao inteiro em bloco; o realce aqui e estatico, so para manter a
    vivacidade. */
 html[data-christmas="on"] .product figure:before{filter:brightness(1.12) saturate(1.15) drop-shadow(0 2px 4px rgba(10,53,32,.28))}
+
+/* Consentimento LGPD + paginas legais (segue o tema ativo pelas variaveis) */
+.consent-banner{position:fixed;left:14px;bottom:14px;z-index:60;width:min(360px,calc(100vw - 28px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 38px rgba(0,0,0,.22);padding:16px 18px;font-size:14px}
+.consent-title{font-weight:700;font-size:15px;margin-bottom:6px;color:var(--ink)}
+.consent-text{font-size:13px;line-height:1.45}
+.consent-text a{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.consent-actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.consent-actions .btn{min-height:40px}
+.consent-more{background:none;border:0;color:var(--navy);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:13px;padding:8px 4px;cursor:pointer}
+.consent-options{display:grid;gap:10px;margin-top:12px}
+.consent-option{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.4;cursor:pointer}
+.consent-option input{width:18px;height:18px;margin-top:1px;flex:none;accent-color:var(--navy)}
+.legal-page h1{margin-bottom:8px}
+.legal-page h2{font-size:clamp(21px,2.6vw,28px);margin:26px 0 6px}
+.legal-page p{margin:10px 0}
+.legal-updated{font-size:13px}
+.legal-links{margin-top:10px}
+html[data-theme="azul-posts"] .consent-banner{border-color:#b9d6f2;box-shadow:0 14px 38px rgba(27,47,107,.28)}
+html[data-theme="azul-posts"] .consent-title{color:#1b2f6b}
+html[data-christmas="on"] .consent-banner{border-top:4px solid #14532d}
+@media(max-width:650px){.consent-banner{left:10px;right:10px;bottom:10px;width:auto;padding:14px 16px}.consent-actions .btn{flex:1}}

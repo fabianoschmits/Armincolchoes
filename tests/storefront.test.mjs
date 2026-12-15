@@ -41,7 +41,7 @@ test('an open admin preview cannot read or erase the customer cart during storag
  const storage=generated.slice(generated.indexOf('function store('),generated.indexOf('let cart=store('));
  const cleanup=generated.slice(generated.indexOf('function cleanCart('),generated.indexOf('function icon('));
  let writes=0;const saved=new Map([['armin-cart',JSON.stringify({wellness:1})],['armin-favs',JSON.stringify(['wellness'])]]);
- const context=vm.createContext({previewMode:true,localStorage:{getItem:k=>saved.get(k)??null,setItem(k,v){writes++;saved.set(k,v);}}});
+ const context=vm.createContext({previewMode:true,consentAllows:()=>true,localStorage:{getItem:k=>saved.get(k)??null,setItem(k,v){writes++;saved.set(k,v);}}});
  vm.runInContext(storage+"let products=[];let cart=store('cart',{});"+cleanup+"cart=store('cart',{});cleanCart();save('cart',{});save('favs',[]);",context);
  assert.equal(saved.get('armin-cart'),JSON.stringify({wellness:1}));
  assert.equal(saved.get('armin-favs'),JSON.stringify(['wellness']));
