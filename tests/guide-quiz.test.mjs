@@ -24,6 +24,9 @@ test('guide is a step-by-step quiz that never persists answers',async()=>{
  assert.match(app,/localStorage\.removeItem\('armin-guide-draft'\)/);
  // criteria come from the real catalog fields the guide already used
  for(const key of ['size','comfort','type','cat','brand','max'])assert.match(app,new RegExp("key:'"+key+"'"));
+ // options show only the category: no model counts, no sizes
+ assert.doesNotMatch(app,/quiz-option-count/);
+ assert.doesNotMatch(app,/modelos compatíveis até aqui/);
  // controls selects use 16px so mobile does not zoom on tap
  assert.match(css,/\.quiz-controls-panel \.guidefields select\{font-size:16px\}/);
 });

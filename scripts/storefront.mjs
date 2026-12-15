@@ -14,10 +14,11 @@ function navigationSource(source){
  const setup=`const createNavigationMemory=${createNavigationMemory.toString()};
 const restoreNavigationPosition=${restoreNavigationPosition.toString()};
 const navigationMemory=createNavigationMemory(sessionStorage,'shop');
-let visibleRoute=routeKey(),stopNavigationRestore=()=>{};
-function rememberNavigation(){if(visibleRoute!==routeKey())return;const forms={};for(const id of ['filters','guide','header-search']){const form=document.getElementById(id);if(form)forms[id]=Object.fromEntries(new FormData(form));}navigationMemory.set(visibleRoute,{y:window.scrollY,forms});}
+let visibleRoute=routeKey(),stopNavigationRestore=()=>{},navSeq=0;
+function markHistoryEntry(){try{history.replaceState({arminNav:++navSeq},'')}catch{}}
+function rememberNavigation(){if(visibleRoute!==routeKey())return;const forms={};for(const id of ['filters','header-search']){const form=document.getElementById(id);if(form)forms[id]=Object.fromEntries(new FormData(form));}navigationMemory.set(visibleRoute,{y:window.scrollY,forms});}
 function restoreNavigation(){stopNavigationRestore();visibleRoute=routeKey();const record=navigationMemory.get(visibleRoute);for(const [id,values] of Object.entries(record?.forms||{}))applyFields(document.getElementById(id),values);stopNavigationRestore=restoreNavigationPosition(record);}
-document.addEventListener('click',event=>{if(event.target.closest('a[href^="#"]'))rememberNavigation();},true);
+document.addEventListener('click',event=>{const link=event.target.closest('a[href^="#/"]');if(!link)return;rememberNavigation();if(link.getAttribute('href')===routeKey())window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});},true);
 window.addEventListener('pagehide',rememberNavigation);
 window.addEventListener('scroll',()=>{if(visibleRoute===routeKey())rememberNavigation();},{passive:true});
 const menuStyle=document.createElement('style');menuStyle.textContent='button[data-action="menu"]{border:0;background:transparent;box-shadow:none}';document.head.append(menuStyle);
@@ -28,7 +29,7 @@ document.addEventListener('click',event=>{const button=event.target.closest('[da
 `;
  source=source.replace("function persistPosition(){writeSession('scroll-position',{route:routeKey(),y:window.scrollY})}","function persistPosition(){rememberNavigation()}");
  source=source.replace("const savedPosition=readSession('scroll-position',null);",setup);
- source=source.replace("window.addEventListener('hashchange',()=>render());render(false);","window.addEventListener('hashchange',()=>{stopNavigationRestore();render(!navigationMemory.get(routeKey()));restoreNavigation()});render(false);restoreNavigation();");
+ source=source.replace("window.addEventListener('hashchange',()=>render());render(false);","window.addEventListener('hashchange',()=>{const restore=Boolean(history.state&&history.state.arminNav);stopNavigationRestore();render(!restore);if(restore)restoreNavigation();else{visibleRoute=routeKey();window.scrollTo(0,0)}markHistoryEntry()});render(false);restoreNavigation();markHistoryEntry();");
  source=source.replace(/if\(savedPosition\?\.route===routeKey\(\).*?;\r?\n/,'');
  return source;
 }

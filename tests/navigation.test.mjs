@@ -33,3 +33,13 @@ test('scroll restoration settles and yields immediately to user focus', async ()
   restoreNavigationPosition({y:200});while(frames.length)frames.shift()();assert.equal(positions.at(-1),200);assert.equal(listeners.size,0);
  }finally{globalThis.window=saved.window;globalThis.document=saved.document;globalThis.requestAnimationFrame=saved.raf;}
 });
+
+test('storefront: new navigation goes to top, browser back restores scroll',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const storefront=await readFile(new URL('../scripts/storefront.mjs',import.meta.url),'utf8');
+ // Entradas marcadas = Voltar/Avancar (restaura); entrada nova sem marca = topo.
+ assert.match(storefront,/history\.state&&history\.state\.arminNav/);
+ assert.match(storefront,/render\(!restore\)/);
+ assert.match(storefront,/if\(restore\)restoreNavigation\(\);else\{visibleRoute=routeKey\(\);window\.scrollTo\(0,0\)\}/);
+ assert.match(storefront,/markHistoryEntry\(\)/);
+});

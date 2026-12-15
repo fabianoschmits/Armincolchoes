@@ -61,7 +61,7 @@ function guideMatches(q){return products.filter(p=>['brand','cat','size','comfor
 function guideAlternatives(q){return ['brand','cat','size','comfort','type','max'].filter(k=>q.get(k)).map(k=>{const next=new URLSearchParams(q);next.delete(k);return {key:k,list:guideMatches(next)}}).filter(x=>x.list.length).sort((a,b)=>b.list.length-a.list.length)}
 let quizState=null;
 function quizQuestions(){const uniq=k=>[...new Set(products.map(p=>publicText(p[k])).filter(Boolean))];return [
- {key:'size',label:'Tamanho',question:'Qual tamanho você procura?',hint:'Pense no espaço do quarto e em quem vai dormir.',any:'Qualquer tamanho',anyShort:'Qualquer',values:[...new Set([...Object.keys(sizes),...uniq('size')])],detail:v=>sizes[v]?sizes[v]+' cm':''},
+ {key:'size',label:'Tamanho',question:'Qual tamanho você procura?',hint:'Pense no espaço do quarto e em quem vai dormir.',any:'Qualquer tamanho',anyShort:'Qualquer',values:[...new Set([...Object.keys(sizes),...uniq('size')])]},
  {key:'comfort',label:'Conforto',question:'Como você gosta da sensação ao deitar?',hint:'Não existe certo ou errado: é o seu gosto de conforto.',any:'Qualquer conforto',anyShort:'Qualquer',values:uniq('comfort')},
  {key:'type',label:'Tecnologia',question:'Alguma tecnologia em mente?',hint:'Molas, espuma e outras construções mudam a sensação.',any:'Todas as tecnologias',anyShort:'Todas',values:uniq('type')},
  {key:'cat',label:'Tipo de produto',question:'Você quer só o colchão ou o conjunto?',hint:'Colchão avulso, cama box e outros tipos da loja.',any:'Todos os tipos',anyShort:'Todos',values:publicCategories},
@@ -72,11 +72,11 @@ function quizParams(answers){const q=new URLSearchParams();for(const k of ['bran
 function quizCount(answers,key,value){const next={...answers};if(value)next[key]=value;else delete next[key];return guideMatches(quizParams(next)).length}
 function quizAnswerLabel(step,value){return value?(step.format?step.format(value):value):step.any}
 function quizStepHTML(){const steps=quizQuestions(),step=steps[quizState.step],total=steps.length;
- const option=(value,label,detail)=>{const n=quizCount(quizState.answers,step.key,value),selected=step.key in quizState.answers&&quizState.answers[step.key]===value;
-  return '<button type="button" class="quiz-option'+(selected?' selected':'')+'" data-quiz-answer="'+esc(value)+'" '+(n===0&&value?'disabled':'')+' aria-pressed="'+selected+'"><span class="quiz-option-main"><strong>'+esc(label)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="quiz-option-count">'+n+(n===1?' modelo':' modelos')+'</span></button>'};
- return '<div class="quiz-progress"><div class="quiz-progress-top"><span class="quiz-progress-label">Pergunta '+(quizState.step+1)+' de '+total+'</span><span class="quiz-progress-count">'+guideMatches(quizParams(quizState.answers)).length+' modelos compatíveis até aqui</span></div><div class="quiz-progress-bar" role="progressbar" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+(quizState.step+1)+'" aria-label="Progresso do quiz"><span style="width:'+Math.round((quizState.step+1)/total*100)+'%"></span></div></div>'
+ const option=(value,label)=>{const n=quizCount(quizState.answers,step.key,value),selected=step.key in quizState.answers&&quizState.answers[step.key]===value;
+  return '<button type="button" class="quiz-option'+(selected?' selected':'')+'" data-quiz-answer="'+esc(value)+'" '+(n===0&&value?'disabled':'')+' aria-pressed="'+selected+'"><span class="quiz-option-main"><strong>'+esc(label)+'</strong></span></button>'};
+ return '<div class="quiz-progress"><div class="quiz-progress-top"><span class="quiz-progress-label">Pergunta '+(quizState.step+1)+' de '+total+'</span></div><div class="quiz-progress-bar" role="progressbar" aria-valuemin="1" aria-valuemax="'+total+'" aria-valuenow="'+(quizState.step+1)+'" aria-label="Progresso do quiz"><span style="width:'+Math.round((quizState.step+1)/total*100)+'%"></span></div></div>'
  +'<h2 class="quiz-question" tabindex="-1">'+esc(step.question)+'</h2><p class="quiz-hint">'+esc(step.hint)+'</p>'
- +'<div class="quiz-options">'+option('',step.any,'')+step.values.map(v=>option(v,step.format?step.format(v):v,step.detail?step.detail(v):'')).join('')+'</div>'
+ +'<div class="quiz-options">'+option('',step.any)+step.values.map(v=>option(v,step.format?step.format(v):v)).join('')+'</div>'
  +'<div class="quiz-nav">'+(quizState.step>0?'<button type="button" class="btn out" data-quiz-back>'+icon('arrow-left')+' Voltar</button>':'<span></span>')+'<span class="quiz-nav-hint">Toque em uma opção para continuar</span></div>'}
 function quizControlsHTML(){const steps=quizQuestions();
  const summary=steps.map(s=>s.label+': '+quizAnswerLabel(s,quizState.answers[s.key]||'')).join(' · ');

@@ -38,6 +38,9 @@ test('comparar: botão sem estado grudado, barra flutuante e página própria',a
  const styles=await readFile(new URL('../scripts/cart-compare.mjs',import.meta.url),'utf8');
  assert.ok(styles.includes('body:has(#compare-float) #toast'));
  assert.ok(styles.includes('#toast{z-index:90}'));
+ // Adicionar ao carrinho em uma linha, mesma altura do icone Comparar.
+ assert.ok(styles.includes('white-space:nowrap!important'));
+ assert.ok(styles.includes('.card-actions .btn{min-height:44px'));
 });
 
 test('hero mobile: altura do enquadramento original, sem espremer a foto',async()=>{

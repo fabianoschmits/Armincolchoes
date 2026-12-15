@@ -119,8 +119,10 @@ export const cartCompareStyles=`
 .card-actions,.detail-actions{display:flex;gap:8px;align-items:stretch}
 .card-actions{margin-top:auto;padding-top:10px}
 .detail-actions{margin-top:15px}
-.card-actions .btn,.detail-actions .btn{flex:1;width:auto;margin:0}
-.compare-add{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;min-height:44px;padding:0;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--navy);font:inherit;cursor:pointer}
+.card-actions .btn,.detail-actions .btn{flex:1;width:auto;margin:0;white-space:nowrap!important}
+.card-actions .btn{min-height:44px;padding:8px 4px;font-size:11px}
+.detail-actions .btn{min-height:48px}
+.compare-add{display:inline-flex;align-items:center;justify-content:center;flex:none;width:42px;min-height:44px;padding:0;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--navy);font:inherit;cursor:pointer}
 .compare-add:hover{border-color:var(--navy)}
 .compare-add svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor}
 #toast{z-index:90}
