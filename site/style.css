@@ -404,3 +404,16 @@ html[data-christmas="on"] footer .footer{padding-top:88px}
 
 /* Sem texto de crediario/parcelas nos cards (pedido Fabiano 15/12) */
 .product .install:empty,.detail .install:empty{display:none}
+
+/* Carrossel alinhado ao container do conteudo (pedido Fabiano 15/12):
+   em telas largas ele nao estica de ponta a ponta; acompanha a mesma
+   largura do restante do site (.wrap), com cantos arredondados como
+   os banners. No celular continua de ponta a ponta. */
+@media(min-width:651px){
+ .herocarousel{width:min(1280px,calc(100% - 88px));margin:18px auto 0;border-radius:10px;overflow:hidden}
+ .herocarousel .hero .copy{padding-left:56px}
+}
+@media(min-width:651px) and (max-width:900px){
+ .herocarousel{width:calc(100% - 40px)}
+ .herocarousel .hero .copy{padding-left:36px}
+}
