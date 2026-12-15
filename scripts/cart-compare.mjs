@@ -35,7 +35,24 @@ function comparison(){
   +'<a class="textlink" href="#/catalogo"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#arrow-left"/></svg> Voltar ao catálogo</a></div>';
 }
 
-export const cartCompareHelpers=[comparebar,addToCompare,comparison].map(fn=>fn.toString()).join('\n');
+// Carrossel: título/descrição grandes encolhem a fonte até caber na altura
+// fixa do slide, sem aumentar o carrossel e sem cortar conteúdo.
+function fitHeroText(){
+ const copy=document.querySelector('.herocarousel .hero .copy');if(!copy)return;
+ if(!fitHeroText.installed){fitHeroText.installed=true;let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(fitHeroText,150);});if(document.fonts?.ready)document.fonts.ready.then(()=>fitHeroText());}
+ const h1=copy.querySelector('h1'),p=copy.querySelector('p');if(!h1)return;
+ h1.style.fontSize='';if(p)p.style.fontSize='';
+ const baseH1=parseFloat(getComputedStyle(h1).fontSize),baseP=p?parseFloat(getComputedStyle(p).fontSize):0;
+ const fits=()=>copy.scrollHeight<=copy.clientHeight+1&&h1.scrollWidth<=h1.clientWidth+1;
+ let scale=1;
+ while(!fits()&&scale>0.6){
+  scale-=0.04;
+  h1.style.fontSize=Math.max(19,baseH1*scale)+'px';
+  if(p)p.style.fontSize=Math.max(12,baseP*Math.max(scale,0.8))+'px';
+ }
+}
+
+export const cartCompareHelpers=[comparebar,addToCompare,comparison,fitHeroText].map(fn=>fn.toString()).join('\n');
 
 const TEXT_REPLACEMENTS=[
  ['Adicionar à seleção','Adicionar ao carrinho'],
@@ -78,6 +95,13 @@ export function cartCompareSource(source){
  source=source.replace(change,'');
  // Sincronização entre abas: sem checkbox para marcar, só a barra.
  source=source.replace("document.querySelectorAll('[data-compare]').forEach(b=>{b.checked=compare.includes(b.dataset.compare)});",'comparebar();');
+ // Ajuste de fonte do carrossel a cada render e a cada troca de slide.
+ const renderHook='count();comparebar();updateCartControls();';
+ must(renderHook,'render comparebar');
+ source=source.replace(renderHook,renderHook+'fitHeroText();');
+ const slideHook="b.setAttribute('aria-current',String(j===slideIndex)));scheduleSlide()}";
+ must(slideHook,'showSlide');
+ source=source.replace(slideHook,"b.setAttribute('aria-current',String(j===slideIndex)));fitHeroText();scheduleSlide()}");
  return source;
 }
 

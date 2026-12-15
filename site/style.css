@@ -283,8 +283,9 @@ html[data-christmas="on"] .consent-banner{border-top:4px solid #14532d}
 
 /* Carrossel sem pulo: altura fixa e espacos reservados em todos os slides */
 .herocarousel .hero{height:510px;min-height:510px;max-height:510px}
-.herocarousel .hero .copy{display:flex;flex-direction:column;justify-content:center;height:100%;box-sizing:border-box}
-.herocarousel .hero h1{min-height:2.24em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.herocarousel .hero .copy{display:flex;flex-direction:column;justify-content:center;height:100%;min-height:0;box-sizing:border-box}
+.herocarousel .hero .copy>*{flex-shrink:0}
+.herocarousel .hero h1{min-height:2.24em}
 .offerhero .old{min-height:1.5em;line-height:1.5}
 .offerhero .old.is-empty{visibility:hidden}
 .offerhero .offerprice{min-height:1.2em;line-height:1.2;white-space:nowrap}

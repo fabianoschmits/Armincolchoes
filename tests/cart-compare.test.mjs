@@ -37,3 +37,11 @@ test('hero mobile: altura do enquadramento original, sem espremer a foto',async(
  assert.match(css,/\.herocarousel \.hero\{height:546px;min-height:546px;max-height:546px;grid-template-rows:minmax\(316px,1fr\) 230px\}/);
  assert.match(css,/\.herocarousel \.hero\{height:510px/);
 });
+
+test('carrossel: fonte encolhe para caber, sem cortar título',async()=>{
+ const out=await generated();
+ assert.ok(out.includes('function fitHeroText'));
+ assert.ok(out.includes('fitHeroText();scheduleSlide()'));
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.herocarousel \.hero h1\{min-height:2\.24em\}/);
+});
