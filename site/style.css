@@ -231,3 +231,10 @@ html[data-christmas="on"] footer h2:after{content:'';position:absolute;right:0;t
 @media (prefers-reduced-motion:reduce){
  html[data-christmas="on"] body:after{animation:none}
 }
+
+/* Barra superior sempre visivel: fixa no topo junto do cabecalho ao rolar. */
+:root{--topline-h:33px}
+.topline{position:sticky;top:0;z-index:21}
+header{top:var(--topline-h)}
+html[data-christmas="on"]{--topline-h:51px}
+@media(max-width:650px){:root{--topline-h:24px}html[data-christmas="on"]{--topline-h:39px}#mobilepanel{top:calc(var(--topline-h) + 102px)}}
