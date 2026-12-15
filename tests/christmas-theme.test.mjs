@@ -10,6 +10,13 @@ test('christmas overlay validates in store settings model, default off',()=>{
  assert.equal(validateStoreSettings({max_installments:12,theme_christmas:true}).theme_christmas,true);
  assert.equal(validateStoreSettings({max_installments:12,theme_christmas:'desligado'}).theme_christmas,false);
  assert.equal(validateStoreSettings({max_installments:12,theme_christmas:'sim'}).theme_christmas,false);
+ // Tema comemorativo extensivel: padrao nenhum, natal sobreposto.
+ assert.equal(validateStoreSettings({max_installments:12}).theme_celebration,'nenhum');
+ assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'natal'}).theme_celebration,'natal');
+ assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'natal'}).theme_christmas,true);
+ assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'nenhum',theme_christmas:true}).theme_christmas,false);
+ assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'pascoa'}).theme_celebration,'nenhum');
+ assert.equal(validateStoreSettings({max_installments:12,theme_christmas:true}).theme_celebration,'natal');
 });
 
 test('serialized helpers toggle christmas overlay over both base themes',async()=>{
@@ -26,11 +33,12 @@ test('serialized helpers toggle christmas overlay over both base themes',async()
  assert.equal(root.dataset.theme,undefined);
  assert.equal(root.dataset.christmas,'on');
  assert.equal(JSON.parse(storage['armin-theme']).christmas,true);
+ assert.equal(root.dataset.celebration,'natal');
  ctx.storeSettings.theme='azul-posts';
  vm.runInContext('applyStoreTheme()',ctx);
  assert.equal(root.dataset.theme,'azul-posts');
  assert.equal(root.dataset.christmas,'on');
- ctx.storeSettings.theme_christmas=false;
+ ctx.storeSettings.theme_celebration='nenhum';ctx.storeSettings.theme_christmas=false;
  vm.runInContext('applyStoreTheme()',ctx);
  assert.equal(root.dataset.christmas,undefined);
  assert.equal(JSON.parse(storage['armin-theme']).christmas,false);
@@ -41,17 +49,22 @@ test('christmas decorations, admin selector, anti-flash and migration are presen
   readFile(new URL('../site/style.css',import.meta.url),'utf8'),
   readFile(new URL('../site/index.html',import.meta.url),'utf8'),
   readFile(new URL('../admin/commercial.js',import.meta.url),'utf8'),
-  readFile(new URL('../supabase/migrations/20261215000200_store_theme_christmas.sql',import.meta.url),'utf8')]);
+  readFile(new URL('../supabase/migrations/20261215000300_store_theme_celebration.sql',import.meta.url),'utf8')]);
  assert.match(css,/html\[data-christmas="on"\] \.topline:after/);
  assert.match(css,/html\[data-christmas="on"\] \.logo:before/);
  assert.match(css,/html\[data-christmas="on"\] body:after/);
  assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\]/);
  assert.match(css,/pointer-events:none/);
  assert.match(index,/t\.christmas===true/);
- assert.match(admin,/Tema de Natal \(sobreposto\)/);
- assert.match(admin,/name="theme_christmas"/);
- assert.match(migration,/theme_christmas boolean not null default false/);
- assert.match(migration,/theme,theme_background,theme_christmas/);
+ assert.match(admin,/Tema principal/);
+ assert.match(admin,/\['atual','Padrão'\],\['azul-posts','Tema azul'\]/);
+ assert.match(admin,/Tema comemorativo \(sobreposto\)/);
+ assert.match(admin,/name="theme_celebration"/);
+ assert.match(admin,/Padrão — sem tema comemorativo/);
+ assert.doesNotMatch(admin,/Instagram/);
+ assert.match(migration,/theme_celebration text not null default 'nenhum'/);
+ assert.match(migration,/check\(theme_celebration in \('nenhum','natal'\)\)/);
+ assert.match(migration,/theme_celebration=case when theme_christmas then 'natal' else 'nenhum' end/);
 });
 
 test('christmas decorations reach cards, titles, banners and footer without blocking',async()=>{

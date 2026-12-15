@@ -72,11 +72,14 @@ A verificação de integridade registra as alterações autorizadas e preserva o
 
 Marcas, fotografias, fontes e materiais de terceiros permanecem sujeitos aos direitos de seus respectivos titulares. Este README apresenta o produto; não é um guia de instalação ou distribuição.
 
-## Tema de Natal (overlay)
+## Temas: principal e comemorativo
 
-Camada decorativa de Natal por cima do tema principal (atual ou azul dos
-posts), ligada/desligada pelo admin em Configurações da loja e desligada por
-padrão. Festões verdes com pisca-pisca usam a biblioteca
+Em Configurações da loja, o admin escolhe o tema principal (Padrão ou Tema
+azul, este com fundo fixo ou variando sutilmente) e, separado, o tema
+comemorativo sobreposto (`theme_celebration`: `nenhum` é o padrão sem
+decoração; `natal` é a comemoração atual). O comemorativo fica por cima de
+qualquer tema principal, sem substituí-lo, e novas comemorações (fim de ano,
+Páscoa etc.) entram como novos valores dessa mesma opção. Festões verdes com pisca-pisca usam a biblioteca
 [christmas-lights](https://github.com/ZachrissonDev/christmas-lights)
 (MIT, © czachrisson), vendorizada em `site/natal/christmas-lights.js` com a
 licença em `site/natal/LICENSE-christmas-lights.txt`; guirlanda, ramo,
