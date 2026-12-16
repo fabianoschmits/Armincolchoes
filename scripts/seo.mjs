@@ -149,6 +149,7 @@ const card = (p) => `<article class="card"><a href="/produto/${productSlug(p)}">
 
 const sortProducts = (list) => [...list].sort((a, b) =>
   (hasPrice(a) ? 0 : 1) - (hasPrice(b) ? 0 : 1) ||
+  (a.cat === 'Camas box' ? 0 : 1) - (b.cat === 'Camas box' ? 0 : 1) ||
   String(a.brand).localeCompare(String(b.brand), 'pt-BR') ||
   String(a.name).localeCompare(String(b.name), 'pt-BR'));
 

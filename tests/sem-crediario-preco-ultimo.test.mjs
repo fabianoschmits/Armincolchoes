@@ -24,10 +24,10 @@ test('consultar preco sempre por ultimo, ordem escolhida preservada entre precif
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
  assert.match(generated,/function priceLast\(list\)/);
- assert.match(generated,/list=priceLast\(list\);return list\.length/,'grid (catalogo, busca, home, quiz, marcas) particiona');
+ assert.match(generated,/list=priceLast\(preferComplete\?completeFirst\(list\):list\);return list\.length/,'grid (catalogo, busca, home, quiz, marcas) particiona');
  assert.match(generated,/Number\(\!\(Number\(a\.price\)>1\)\)-Number\(\!\(Number\(b\.price\)>1\)\)\|\|a\.carouselPosition-b\.carouselPosition/,'carrossel');
  assert.match(generated,/p\.size\+' · '\+productDimensions\(p\)\+' cm/,'medidas no card');
- assert.match(generated,/priceLast\(products\.filter\(p=>!arminOrder\.has\(p\.id\)\)/,'novidades');
+ assert.match(generated,/priceLast\(completeFirst\(products\.filter\(p=>!arminOrder\.has\(p\.id\)\)/,'novidades');
  // familia: representante com preco vence o consultar preco
  const fam=groupedProducts([
   {id:'a',groupId:'g1',available:true,price:0,priceOnRequest:true},
