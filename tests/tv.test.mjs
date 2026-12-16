@@ -29,11 +29,21 @@ test('TV: admin gerencia selecao, ordem e tempo',()=>{
 test('TV: temas azul/padrao, comemorativo fixo, 10x menor',()=>{
   assert.match(tv,/data-tv-theme="padrao"/);assert.match(tv,/Playfair Display/);
   assert.match(tv,/data-tv-celebration="natal"/);assert.match(tv,/class="celebration"/);
-  assert.match(tv,/\.installments\{margin-top:1\.2vh;font-size:clamp\(18px,1\.9vw,36px\)/);
+  assert.match(tv,/\.installments\{margin-top:1vh;font-size:clamp\(15px,min\(1\.9vw,4\.2vh\),36px\)/);
 });
-test('TV Natal: faixas reservadas sem texto por baixo, pisca aleatorio individual',()=>{
-  assert.match(tv,/data-tv-celebration="natal"\] \.stage\{padding-top:8\.2vh;padding-bottom:6\.4vh\}/);
-  assert.match(tv,/\.celebration\{[^}]*z-index:1/);
-  assert.match(tv,/className='bulb'/);assert.match(tv,/Math\.random\(\)\*1\.7/);
-  assert.match(tv,/@keyframes twinkle/);
+test('TV Natal: faixas reservadas sem texto por baixo, pisca de antes forte aleatorio',()=>{
+  assert.match(tv,/--lights-h:clamp\(40px,8\.6vh,92px\);--garland-h:clamp\(30px,6\.6vh,70px\)/);
+  assert.match(tv,/data-tv-celebration="natal"\] \.stage\{padding-top:calc\(var\(--lights-h\) \+ \.6vh\);padding-bottom:calc\(var\(--garland-h\) \+ \.6vh\)\}/);
+  assert.match(tv,/\.celebration \.lights\{[^}]*height:var\(--lights-h\)/);
+  assert.match(tv,/\.celebration \.garland\{[^}]*height:var\(--garland-h\)/);
+  assert.doesNotMatch(tv,/min-height:(48|34)px/);
+  assert.match(tv,/pisca-tv\.svg/);assert.match(tv,/className='glow'/);
+  assert.match(tv,/@keyframes piscaGlow/);
+});
+test('TV horizontal: preenche a tela, sem branco lateral, preco visivel',()=>{
+  assert.match(tv,/viewport-fit=cover/);
+  assert.match(tv,/\.stage\{[^}]*width:100dvw/);
+  assert.match(tv,/env\(safe-area-inset-left\)/);
+  assert.match(tv,/max-height:620px/);
+  assert.match(tv,/data-tv-celebration="natal"\] \.progress\{bottom:var\(--garland-h\)\}/);
 });
