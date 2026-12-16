@@ -5,6 +5,30 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/produto/:slug",
+      "destination": "/api/seo?type=produto&slug=:slug"
+    },
+    {
+      "source": "/marca/:slug",
+      "destination": "/api/seo?type=marca&slug=:slug"
+    },
+    {
+      "source": "/categoria/:slug",
+      "destination": "/api/seo?type=categoria&slug=:slug"
+    },
+    {
+      "source": "/catalogo-completo",
+      "destination": "/api/seo?type=catalogo"
+    },
+    {
+      "source": "/perguntas-frequentes",
+      "destination": "/api/seo?type=faq"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo?type=sitemap"
+    },
+    {
       "source": "/p/:id",
       "destination": "/api/share-product?id=:id"
     }
@@ -20,7 +44,43 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api/team",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/staff-login",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/share-product",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/product-image",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/api/catalog-events",
       "headers": [
         {
           "key": "X-Robots-Tag",

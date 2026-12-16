@@ -1,7 +1,8 @@
-// SEO/IA: páginas estáticas legíveis por robôs e IAs, geradas no build a
-// partir do catálogo real (Supabase catalog_showcase). Sem as variáveis do
-// Supabase (build local), usa o snapshot scripts/seo-catalog.json — atualize
-// o snapshot quando o catálogo mudar muito; em produção o build busca ao vivo.
+// SEO/IA: páginas legíveis por robôs e IAs servidas dinamicamente por
+// api/seo.mjs, lendo o catálogo real (Supabase catalog_showcase) ao vivo a
+// cada requisição — edição/exclusão no painel reflete sem deploy. O build
+// só gera o robots.txt; o snapshot scripts/seo-catalog.json serve apenas
+// para testes locais do gerador.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -44,7 +45,10 @@ const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const measures = (p) => [p.width_cm, p.length_cm, p.height_cm].filter(Boolean).length >= 2
   ? `${p.width_cm} × ${p.length_cm}${p.height_cm ? ` × ${p.height_cm}` : ''} cm` : null;
 const waLink = (text) => `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(text)}`;
-const absImg = (p) => (typeof p.img === 'string' && p.img.startsWith('/') ? ORIGIN + p.img : `${ORIGIN}/og-image.png`);
+export const productImages = (p) => [...new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])]
+  .filter((v) => typeof v === 'string' && v))];
+const absUrl = (v) => (v.startsWith('/') ? ORIGIN + v : v);
+const absImg = (p) => { const [first] = productImages(p); return first ? absUrl(first) : `${ORIGIN}/og-image.png`; };
 
 export function storeJsonLd() {
   return {
@@ -85,7 +89,7 @@ export function productJsonLd(p) {
     '@type': 'Product',
     name: [p.brand, p.name, p.size].filter(Boolean).join(' '),
     description: cleanDesc(p.description) || `${p.name} da ${p.brand} na Eletro Armin, em Venâncio Aires/RS.`,
-    image: absImg(p),
+    image: productImages(p).length ? productImages(p).map(absUrl) : [`${ORIGIN}/og-image.png`],
     url,
     sku: p.sku || undefined,
     category: p.cat || undefined,
@@ -115,7 +119,7 @@ main{max-width:1080px;margin:0 auto;padding:18px 20px 40px}h1{font-family:Georgi
 .cta.wa{background:#128c4a}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
 .card{background:#fff;border:1px solid #e7dfd2;border-radius:14px;padding:14px}.card img{width:100%;height:170px;object-fit:cover;border-radius:10px;background:#f1eadd}.card h3{margin:10px 0 4px;font-size:16px}.card .price{font-size:19px}
 table{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:9px 14px;border-bottom:1px solid #eee5d5;text-align:left}
-.hero img{max-width:640px;width:100%;border-radius:16px}footer{background:#1b2f6b;color:#dbe4f5;padding:26px 20px;margin-top:30px}
+.hero img{max-width:640px;width:100%;border-radius:16px}.gallery{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.gallery img{width:180px;height:140px;object-fit:cover;border-radius:12px;background:#f1eadd}footer{background:#1b2f6b;color:#dbe4f5;padding:26px 20px;margin-top:30px}
 footer a{color:#fff}.wrap{max-width:1080px;margin:0 auto}details{background:#fff;border:1px solid #e7dfd2;border-radius:12px;padding:14px 18px;margin:10px 0}
 summary{font-weight:700;color:#1b2f6b;cursor:pointer}`;
 
@@ -153,48 +157,47 @@ const sortProducts = (list) => [...list].sort((a, b) =>
   String(a.brand).localeCompare(String(b.brand), 'pt-BR') ||
   String(a.name).localeCompare(String(b.name), 'pt-BR'));
 
-export async function fetchCatalog(root, env = process.env) {
+
+const CATALOG_SELECT = 'id,name,brand,cat,size,comfort,description,width_cm,length_cm,height_cm,color,available,price,old,img,images,sku';
+
+// Busca ao vivo no Supabase. Lança erro se não conseguir: a página dinâmica
+// responde 503 em vez de servir catálogo velho (produto excluído não pode
+// continuar no ar por fallback).
+export async function fetchCatalogLive(env = process.env, fetchFn = fetch) {
   const url = env.SUPABASE_URL, key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
-  if (url && key) {
-    try {
-      const res = await fetch(`${url}/rest/v1/catalog_showcase?select=id,name,brand,cat,size,comfort,description,width_cm,length_cm,height_cm,color,available,price,old,img,images,sku&order=brand.asc,name.asc`,
-        { headers: { apikey: key, Authorization: `Bearer ${key}` } });
-      if (res.ok) {
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows.length) return { products: rows, source: 'supabase' };
-      }
-      console.warn('SEO: Supabase respondeu sem produtos, usando snapshot.');
-    } catch (e) { console.warn('SEO: falha ao buscar catálogo, usando snapshot.', e.message); }
-  }
-  const snapshot = JSON.parse(await readFile(path.join(root, 'scripts/seo-catalog.json'), 'utf8'));
-  return { products: snapshot, source: 'snapshot' };
+  if (!url || !key) throw new Error('Supabase não configurado');
+  const res = await fetchFn(`${url}/rest/v1/catalog_showcase?select=${CATALOG_SELECT}&order=brand.asc,name.asc`,
+    { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+  if (!res.ok) throw new Error(`Supabase respondeu ${res.status}`);
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error('Catálogo inválido');
+  return sortProducts(rows);
 }
 
-export async function generateSeo({ root, dist, env = process.env } = {}) {
-  const { products, source } = await fetchCatalog(root, env);
-  const sorted = sortProducts(products);
-  const urls = [`${ORIGIN}/`, `${ORIGIN}/catalogo-completo`, `${ORIGIN}/perguntas-frequentes`];
-  const write = async (rel, html) => {
-    const file = path.join(dist, rel);
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, html);
-  };
+export async function fetchCatalog(root, env = process.env) {
+  try {
+    return { products: await fetchCatalogLive(env), source: 'supabase' };
+  } catch (e) { console.warn('SEO: falha ao buscar catálogo, usando snapshot.', e.message); }
+  const snapshot = JSON.parse(await readFile(path.join(root, 'scripts/seo-catalog.json'), 'utf8'));
+  return { products: sortProducts(snapshot), source: 'snapshot' };
+}
 
-  for (const p of sorted) {
-    const slug = productSlug(p);
-    urls.push(`${ORIGIN}/produto/${slug}`);
-    const title = `${p.brand} ${p.name}${p.size ? ` ${p.size}` : ''} | Eletro Armin Venâncio Aires`;
-    const desc = `${p.brand} ${p.name}${p.size ? ` tamanho ${p.size}` : ''}${measures(p) ? ` (${measures(p)})` : ''} na Eletro Armin, Venâncio Aires/RS. ${hasPrice(p) ? `${priceLabel(p)} de referência.` : 'Consulte o preço com o vendedor.'} Peça pelo WhatsApp (51) 99345-8009.`;
-    const specs = [['Marca', p.brand], ['Categoria', p.cat], ['Tamanho', p.size], ['Medidas', measures(p)],
-      ['Conforto', p.comfort], ['Cor', p.color], ['Código de referência', p.sku]]
-      .filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
-    const related = sorted.filter((o) => o.brand === p.brand && o.id !== p.id).slice(0, 4);
-    await write(`produto/${slug}.html`, page({
-      title, description: desc, canonical: `${ORIGIN}/produto/${slug}`, ogType: 'product',
-      image: absImg(p), jsonLd: productJsonLd(p),
-      crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › <a href="/marca/${slugify(p.brand)}">${esc(p.brand)}</a> › ${esc(p.name)}`,
-      body: `<h1>${esc(p.brand)} ${esc(p.name)}${p.size ? ` — ${esc(p.size)}` : ''}</h1>
-<div class="hero"><img src="${esc(p.img || '/og-image.png')}" alt="${esc(title)}"></div>
+export function renderProductPage(p, sorted) {
+  const slug = productSlug(p);
+  const title = `${p.brand} ${p.name}${p.size ? ` ${p.size}` : ''} | Eletro Armin Venâncio Aires`;
+  const desc = `${p.brand} ${p.name}${p.size ? ` tamanho ${p.size}` : ''}${measures(p) ? ` (${measures(p)})` : ''} na Eletro Armin, Venâncio Aires/RS. ${hasPrice(p) ? `${priceLabel(p)} de referência.` : 'Consulte o preço com o vendedor.'} Peça pelo WhatsApp (51) 99345-8009.`;
+  const specs = [['Marca', p.brand], ['Categoria', p.cat], ['Tamanho', p.size], ['Medidas', measures(p)],
+    ['Conforto', p.comfort], ['Cor', p.color], ['Código de referência', p.sku]]
+    .filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  const related = sorted.filter((o) => o.brand === p.brand && o.id !== p.id).slice(0, 4);
+  const images = productImages(p);
+  return page({
+    title, description: desc, canonical: `${ORIGIN}/produto/${slug}`, ogType: 'product',
+    image: absImg(p), jsonLd: productJsonLd(p),
+    crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › <a href="/marca/${slugify(p.brand)}">${esc(p.brand)}</a> › ${esc(p.name)}`,
+    body: `<h1>${esc(p.brand)} ${esc(p.name)}${p.size ? ` — ${esc(p.size)}` : ''}</h1>
+<div class="hero"><img src="${esc(images[0] || '/og-image.png')}" alt="${esc(title)}"></div>
+${images.length > 1 ? `<div class="gallery">${images.slice(1).map((src) => `<img src="${esc(src)}" alt="${esc(title)}" loading="lazy">`).join('')}</div>` : ''}
 <p class="price">${priceLabel(p)}</p>
 <p class="note">${hasPrice(p) ? 'Preço de referência do catálogo, sujeito à confirmação do vendedor.' : 'Este produto ainda não tem preço publicado: consulte o valor com o vendedor.'} Disponibilidade em estoque a confirmar.</p>
 <p>${esc(cleanDesc(p.description))}</p>
@@ -202,39 +205,45 @@ export async function generateSeo({ root, dist, env = process.env } = {}) {
 <p><a class="cta wa" href="${waLink(`Olá! Tenho interesse no ${p.brand} ${p.name}${p.size ? ` ${p.size}` : ''}${p.sku ? ` (cód. ${p.sku})` : ''} que vi no site.`)}">Pedir pelo WhatsApp</a>
 <a class="cta" href="/#/produto/${encodeURIComponent(p.id)}">Ver no catálogo interativo</a></p>
 ${related.length ? `<h2>Outros modelos ${esc(p.brand)}</h2><div class="grid">${related.map(card).join('')}</div>` : ''}`,
-    }));
-  }
+  });
+}
 
-  const byBrand = new Map(), byCat = new Map();
+const groupBy = (sorted, key) => {
+  const map = new Map();
   for (const p of sorted) {
-    if (!byBrand.has(p.brand)) byBrand.set(p.brand, []);
-    byBrand.get(p.brand).push(p);
-    if (p.cat) { if (!byCat.has(p.cat)) byCat.set(p.cat, []); byCat.get(p.cat).push(p); }
+    const value = p[key];
+    if (!value) continue;
+    if (!map.has(value)) map.set(value, []);
+    map.get(value).push(p);
   }
-  for (const [brand, list] of byBrand) {
-    urls.push(`${ORIGIN}/marca/${slugify(brand)}`);
-    await write(`marca/${slugify(brand)}.html`, page({
-      title: `Colchões ${brand} em Venâncio Aires | Eletro Armin`,
-      description: `Modelos ${brand} do catálogo da Eletro Armin em Venâncio Aires/RS: ${list.length} produtos com tamanhos e preços de referência. Peça pelo WhatsApp (51) 99345-8009.`,
-      canonical: `${ORIGIN}/marca/${slugify(brand)}`,
-      jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Colchões ${brand}`, url: `${ORIGIN}/marca/${slugify(brand)}`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
-      crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › ${esc(brand)}`,
-      body: `<h1>Colchões e camas ${esc(brand)}</h1><p>${list.length} produtos ${esc(brand)} no catálogo da Eletro Armin, em Venâncio Aires/RS. Preços de referência, sujeitos à confirmação do vendedor.</p><div class="grid">${list.map(card).join('')}</div>`,
-    }));
-  }
-  for (const [cat, list] of byCat) {
-    urls.push(`${ORIGIN}/categoria/${slugify(cat)}`);
-    await write(`categoria/${slugify(cat)}.html`, page({
-      title: `${cat} em Venâncio Aires | Eletro Armin`,
-      description: `${cat} no catálogo da Eletro Armin em Venâncio Aires/RS: ${list.length} produtos das marcas ${STORE.brands.join(', ')}. Peça pelo WhatsApp (51) 99345-8009.`,
-      canonical: `${ORIGIN}/categoria/${slugify(cat)}`,
-      jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat, url: `${ORIGIN}/categoria/${slugify(cat)}`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
-      crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › ${esc(cat)}`,
-      body: `<h1>${esc(cat)}</h1><p>${list.length} produtos nesta categoria. Preços de referência, sujeitos à confirmação do vendedor.</p><div class="grid">${list.map(card).join('')}</div>`,
-    }));
-  }
+  return map;
+};
 
-  await write('catalogo-completo.html', page({
+export function renderBrandPage(brand, list) {
+  return page({
+    title: `Colchões ${brand} em Venâncio Aires | Eletro Armin`,
+    description: `Modelos ${brand} do catálogo da Eletro Armin em Venâncio Aires/RS: ${list.length} produtos com tamanhos e preços de referência. Peça pelo WhatsApp (51) 99345-8009.`,
+    canonical: `${ORIGIN}/marca/${slugify(brand)}`,
+    jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Colchões ${brand}`, url: `${ORIGIN}/marca/${slugify(brand)}`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
+    crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › ${esc(brand)}`,
+    body: `<h1>Colchões e camas ${esc(brand)}</h1><p>${list.length} produtos ${esc(brand)} no catálogo da Eletro Armin, em Venâncio Aires/RS. Preços de referência, sujeitos à confirmação do vendedor.</p><div class="grid">${list.map(card).join('')}</div>`,
+  });
+}
+
+export function renderCategoryPage(cat, list) {
+  return page({
+    title: `${cat} em Venâncio Aires | Eletro Armin`,
+    description: `${cat} no catálogo da Eletro Armin em Venâncio Aires/RS: ${list.length} produtos das marcas ${STORE.brands.join(', ')}. Peça pelo WhatsApp (51) 99345-8009.`,
+    canonical: `${ORIGIN}/categoria/${slugify(cat)}`,
+    jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat, url: `${ORIGIN}/categoria/${slugify(cat)}`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
+    crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › ${esc(cat)}`,
+    body: `<h1>${esc(cat)}</h1><p>${list.length} produtos nesta categoria. Preços de referência, sujeitos à confirmação do vendedor.</p><div class="grid">${list.map(card).join('')}</div>`,
+  });
+}
+
+export function renderCatalogPage(sorted) {
+  const byBrand = groupBy(sorted, 'brand'), byCat = groupBy(sorted, 'cat');
+  return page({
     title: 'Catálogo completo de colchões | Eletro Armin Venâncio Aires',
     description: `Todos os ${sorted.length} produtos do catálogo da Eletro Armin em Venâncio Aires/RS: colchões, camas box, bases e acessórios ${STORE.brands.join(', ')}.`,
     canonical: `${ORIGIN}/catalogo-completo`,
@@ -243,9 +252,11 @@ ${related.length ? `<h2>Outros modelos ${esc(p.brand)}</h2><div class="grid">${r
     body: `<h1>Catálogo completo</h1><p>${sorted.length} produtos · marcas: ${[...byBrand.keys()].map((b) => `<a href="/marca/${slugify(b)}">${esc(b)}</a>`).join(' · ')}</p>
 <p>Categorias: ${[...byCat.keys()].map((c) => `<a href="/categoria/${slugify(c)}">${esc(c)}</a>`).join(' · ')}</p>
 <div class="grid">${sorted.map(card).join('')}</div>`,
-  }));
+  });
+}
 
-  await write('perguntas-frequentes.html', page({
+export function renderFaqPage() {
+  return page({
     title: 'Perguntas frequentes | Eletro Armin Colchões',
     description: 'Onde fica a Eletro Armin, como comprar pelo WhatsApp, marcas, tamanhos, preços, pagamento, entrega e cuidados com o colchão.',
     canonical: `${ORIGIN}/perguntas-frequentes`,
@@ -253,13 +264,56 @@ ${related.length ? `<h2>Outros modelos ${esc(p.brand)}</h2><div class="grid">${r
     crumbs: `<a href="/">Início</a> › Perguntas frequentes`,
     body: `<h1>Perguntas frequentes</h1>${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
 <p><a class="cta wa" href="${waLink('Olá! Vim pelo site da Eletro Armin e quero atendimento.')}">Falar com um vendedor</a></p>`,
-  }));
+  });
+}
 
+export function catalogUrls(sorted) {
+  const urls = [`${ORIGIN}/`, `${ORIGIN}/catalogo-completo`, `${ORIGIN}/perguntas-frequentes`];
+  for (const p of sorted) urls.push(`${ORIGIN}/produto/${productSlug(p)}`);
+  for (const brand of groupBy(sorted, 'brand').keys()) urls.push(`${ORIGIN}/marca/${slugify(brand)}`);
+  for (const cat of groupBy(sorted, 'cat').keys()) urls.push(`${ORIGIN}/categoria/${slugify(cat)}`);
+  return urls;
+}
+
+export function renderSitemap(sorted) {
   const today = new Date().toISOString().slice(0, 10);
-  await writeFile(path.join(dist, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    urls.map((u) => `<url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n') + '\n</urlset>\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    catalogUrls(sorted).map((u) => `<url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n') + '\n</urlset>\n';
+}
+
+export function renderNotFoundPage() {
+  return `<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Página não encontrada | Eletro Armin</title><meta name="robots" content="noindex,nofollow"><style>${CSS}</style></head>\n<body><header><a href="/">Eletro Armin Colchões</a></header><main><h1>Página não encontrada</h1>\n<p>Este produto ou página não está mais no catálogo.</p>\n<p><a class="cta" href="/catalogo-completo">Ver o catálogo completo</a></p></main></body></html>`;
+}
+
+// Resolve uma rota SEO dinâmica contra o catálogo ao vivo.
+// Retorna { status, contentType, body }.
+export function renderSeoRoute(type, slug, sorted) {
+  const html = (body, status = 200) => ({ status, contentType: 'text/html; charset=utf-8', body });
+  if (type === 'produto') {
+    const p = sorted.find((item) => productSlug(item) === slug);
+    return p ? html(renderProductPage(p, sorted)) : html(renderNotFoundPage(), 404);
+  }
+  if (type === 'marca') {
+    const entry = [...groupBy(sorted, 'brand')].find(([brand]) => slugify(brand) === slug);
+    return entry ? html(renderBrandPage(entry[0], entry[1])) : html(renderNotFoundPage(), 404);
+  }
+  if (type === 'categoria') {
+    const entry = [...groupBy(sorted, 'cat')].find(([cat]) => slugify(cat) === slug);
+    return entry ? html(renderCategoryPage(entry[0], entry[1])) : html(renderNotFoundPage(), 404);
+  }
+  if (type === 'catalogo') return html(renderCatalogPage(sorted));
+  if (type === 'faq') return html(renderFaqPage());
+  if (type === 'sitemap') return { status: 200, contentType: 'application/xml; charset=utf-8', body: renderSitemap(sorted) };
+  return html(renderNotFoundPage(), 404);
+}
+
+// Build: só o robots.txt é estático. Produto/marca/categoria/catálogo/FAQ/
+// sitemap são servidos por api/seo.mjs lendo o banco ao vivo (rewrites no
+// vercel.json), então nenhum arquivo estático pode sombrear essas rotas.
+export async function generateSeo({ root, dist, env = process.env } = {}) {
+  const { products, source } = await fetchCatalog(root, env);
+  await mkdir(dist, { recursive: true });
   await writeFile(path.join(dist, 'robots.txt'),
     `User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-  return { products: sorted.length, urls: urls.length, source };
+  return { products: products.length, urls: catalogUrls(products).length, source };
 }

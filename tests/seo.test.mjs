@@ -4,7 +4,8 @@ import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateSeo, productJsonLd, productSlug, priceLabel, FAQ } from '../scripts/seo.mjs';
+import { generateSeo, productJsonLd, productSlug, priceLabel, renderSeoRoute, FAQ } from '../scripts/seo.mjs';
+import { createSeoHandler } from '../api/seo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -28,23 +29,69 @@ test('FAQ não promete parcelamento, frete nem prazo', () => {
   assert.doesNotMatch(text, /12x|sem juros|frete grátis|entrega em \d/);
 });
 
-test('build SEO gera páginas, sitemap e robots a partir do snapshot', async () => {
+test('build SEO gera só robots; páginas são dinâmicas', async () => {
   const dist = await mkdtemp(path.join(os.tmpdir(), 'armin-seo-'));
   const result = await generateSeo({ root, dist, env: {} });
   assert.ok(result.products >= 90, `produtos: ${result.products}`);
   const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
   assert.match(robots, /Sitemap: https:\/\/armincolchoes\.vercel\.app\/sitemap\.xml/);
   assert.match(robots, /Disallow: \/painel/);
-  const sitemap = await readFile(path.join(dist, 'sitemap.xml'), 'utf8');
-  assert.equal((sitemap.match(/<url>/g) || []).length, result.urls);
-  assert.doesNotMatch(sitemap, /painel|#/);
-  const products = await readdir(path.join(dist, 'produto'));
-  assert.equal(products.length, result.products);
-  const faq = await readFile(path.join(dist, 'perguntas-frequentes.html'), 'utf8');
-  assert.match(faq, /FAQPage/);
-  const catalog = await readFile(path.join(dist, 'catalogo-completo.html'), 'utf8');
-  assert.match(catalog, /\/produto\//);
-  assert.doesNotMatch(catalog, /Crediário|entrada \+/);
+  // Nenhum arquivo estático pode sombrear as rotas dinâmicas.
+  const files = await readdir(dist);
+  assert.deepEqual(files.sort(), ['robots.txt']);
+  const vercel = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
+  for (const source of ['/produto/:slug', '/marca/:slug', '/categoria/:slug', '/catalogo-completo', '/perguntas-frequentes', '/sitemap.xml']) {
+    assert.ok(vercel.rewrites.some((r) => r.source === source && r.destination.startsWith('/api/seo')), source);
+  }
+  assert.ok(!vercel.headers.some((h) => h.source === '/api/(.*)'), 'api/seo não pode herdar noindex');
+});
+
+const liveProducts = [
+  { id: 'real-2', sku: '2', brand: 'Anjos', name: 'Orthosono D33', size: 'Casal', cat: 'Colchões', price: 999.9, available: true, img: '/a.svg', images: ['/a.svg', '/b.svg'] },
+  { id: 'real-3', sku: '3', brand: 'Gazin', name: 'Opala', size: 'Queen', cat: 'Camas box', price: 2000, available: true, img: '/c.svg', images: [] },
+];
+
+test('rota dinâmica reflete preço e fotos do banco ao vivo', () => {
+  const { status, body } = renderSeoRoute('produto', 'anjos-orthosono-d33-casal-2', liveProducts);
+  assert.equal(status, 200);
+  assert.match(body, /999,90/);
+  assert.match(body, /"price":"999.90"/);
+  assert.match(body, /\/b\.svg/);
+  const edited = [{ ...liveProducts[0], price: 1234.56, images: ['/nova.svg'], img: '/nova.svg' }, liveProducts[1]];
+  const after = renderSeoRoute('produto', 'anjos-orthosono-d33-casal-2', edited);
+  assert.match(after.body, /1\.234,56/);
+  assert.doesNotMatch(after.body, /\/b\.svg/);
+});
+
+test('produto excluído responde 404 e some do sitemap', () => {
+  const gone = renderSeoRoute('produto', 'anjos-orthosono-d33-casal-2', [liveProducts[1]]);
+  assert.equal(gone.status, 404);
+  assert.match(gone.body, /noindex/);
+  const sitemap = renderSeoRoute('sitemap', '', [liveProducts[1]]);
+  assert.equal(sitemap.status, 200);
+  assert.doesNotMatch(sitemap.body, /orthosono/);
+  assert.match(sitemap.body, /gazin-opala-queen-3/);
+  assert.equal(renderSeoRoute('marca', 'anjos', [liveProducts[1]]).status, 404);
+  assert.equal(renderSeoRoute('catalogo', '', liveProducts).status, 200);
+  assert.match(renderSeoRoute('faq', '', liveProducts).body, /FAQPage/);
+});
+
+test('handler dinâmico: 503 sem banco, nunca catálogo velho', async () => {
+  const run = async (handler, url) => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(body) { this.body = body; } };
+    await handler({ method: 'GET', url, query: Object.fromEntries(new URL(url, 'http://x').searchParams) }, res);
+    return res;
+  };
+  const ok = createSeoHandler({ fetchCatalogFn: async () => liveProducts });
+  const page = await run(ok, '/api/seo?type=produto&slug=anjos-orthosono-d33-casal-2');
+  assert.equal(page.statusCode, 200);
+  assert.match(page.headers['Cache-Control'], /s-maxage=60/);
+  const missing = await run(ok, '/api/seo?type=produto&slug=nao-existe-9');
+  assert.equal(missing.statusCode, 404);
+  const down = createSeoHandler({ fetchCatalogFn: async () => { throw new Error('down'); } });
+  const res503 = await run(down, '/api/seo?type=sitemap');
+  assert.equal(res503.statusCode, 503);
+  assert.equal(res503.headers['Cache-Control'], 'no-store');
 });
 
 test('home pública é indexável e painel continua noindex', async () => {
