@@ -88,12 +88,11 @@ html[data-tv-theme="padrao"] #fullscreen{background:#182e46}
 html[data-tv-celebration="natal"] .celebration{display:block}
 html[data-tv-celebration="natal"] .stage{padding-top:8.2vh;padding-bottom:6.4vh}
 html[data-tv-celebration="natal"] .photo{max-height:72vh}
-.celebration .lights{position:absolute;top:0;left:0;right:0;height:7.6vh;min-height:48px}
-.celebration .lights::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;background:linear-gradient(180deg,#14532d,#1b6b3a);box-shadow:0 3px 10px rgba(0,0,0,.28)}
-.celebration .bulb{position:absolute;top:12px;width:1.15vh;height:1.15vh;min-width:9px;min-height:9px;border-radius:50%;transform:translateX(-50%);animation:twinkle 1.6s steps(1,end) infinite}
-.celebration .bulb::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:var(--drop,10px);background:rgba(20,60,35,.75);transform:translateX(-50%)}
-@keyframes twinkle{0%,55%{opacity:1;filter:brightness(1.55)}56%,100%{opacity:.08;filter:brightness(.5)}}
-.celebration .wreath{position:absolute;top:.4vh;left:50%;transform:translateX(-50%);width:6.4vh;height:6.4vh;background:url(/natal/guirlanda.svg) no-repeat center/contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.celebration .lights{position:absolute;top:0;left:0;right:0;height:7.6vh;min-height:48px;background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+/* Brilho colorido na frente do pisca de sempre: acende e apaga de uma vez
+   (sem fade), trechos com ritmo proprio para piscar aleatorio e mais forte. */
+.celebration .lights .glow{position:absolute;inset:0;background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:brightness(1.45) saturate(1.5) drop-shadow(0 0 6px rgba(255,214,10,.95)) drop-shadow(0 0 14px rgba(239,35,60,.8)) drop-shadow(0 0 22px rgba(46,196,182,.65));animation:piscaGlow 1.4s steps(1,end) infinite}
+@keyframes piscaGlow{0%,58%{opacity:1}59%,100%{opacity:0}}
 .celebration .garland{position:absolute;left:0;right:0;bottom:0;height:5.6vh;min-height:34px;background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.95}
 .celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
 @keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
@@ -109,7 +108,7 @@ html[data-tv-celebration="natal"] .photo{max-height:72vh}
   </header>
   <main id="main"><div class="message">Carregando a vitrine…</div></main>
 </div>
-<div class="celebration" aria-hidden="true"><div class="snow"></div><div class="lights"></div><div class="wreath"></div><div class="garland"></div></div>
+<div class="celebration" aria-hidden="true"><div class="snow"></div><div class="lights"></div><div class="garland"></div></div>
 <div class="progress" id="progress"></div>
 <button id="fullscreen" type="button">⛶ Tela cheia</button>
 <script>
@@ -245,22 +244,17 @@ document.addEventListener('keydown',function(e){
 var idleTimer=null;
 function wake(){document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(function(){document.body.classList.add('idle')},3500)}
 ['mousemove','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true})});
-/* Pisca-pisca: lampadas individuais, cada uma com ritmo e atraso proprios (aleatorio). */
+/* Pisca-pisca de sempre (pisca-tv.svg): trechos de brilho na frente,
+   cada um com ritmo e atraso proprios, acendendo e apagando sem fade. */
 (function(){
   var box=document.querySelector('.celebration .lights');if(!box)return;
-  var colors=['#ff3b30','#ffd60a','#32d74b','#0a84ff','#ff9f0a','#ff6482','#64d2ff'];
-  var n=Math.max(28,Math.round(window.innerWidth/46));
+  var n=10;
   for(var i=0;i<n;i++){
-    var b=document.createElement('span');b.className='bulb';
-    var c=colors[Math.floor(Math.random()*colors.length)];
-    b.style.left=((i+.5)/n*100)+'%';
-    b.style.top=(16+Math.random()*26)+'px';
-    b.style.setProperty('--drop',(6+Math.random()*22)+'px');
-    b.style.background='radial-gradient(circle at 35% 35%,#fff 0%,'+c+' 45%,'+c+' 100%)';
-    b.style.boxShadow='0 0 14px 5px '+c+',0 0 34px 12px '+c+'66';
-    b.style.animationDuration=(0.7+Math.random()*1.7).toFixed(2)+'s';
-    b.style.animationDelay=(-Math.random()*2.4).toFixed(2)+'s';
-    box.appendChild(b);
+    var g=document.createElement('span');g.className='glow';
+    g.style.clipPath='inset(0 '+((n-i-1)/n*100)+'% 0 '+(i/n*100)+'%)';
+    g.style.animationDuration=(0.7+Math.random()*1.6).toFixed(2)+'s';
+    g.style.animationDelay=(-Math.random()*2.3).toFixed(2)+'s';
+    box.appendChild(g);
   }
 })();
 wake();
