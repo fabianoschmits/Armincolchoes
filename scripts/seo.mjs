@@ -44,8 +44,10 @@ export const installmentLabel = (p) => hasPrice(p)
   ? `ou 10x de ${(Number(p.price) / 10).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} sem juros` : '';
 const cleanDesc = (v) => String(v ?? '').replace(/\s*Valor a combinar com o vendedor\.?/gi, '').replace(/Crediário:[^.]*\.?/gi, '').trim();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const measures = (p) => [p.width_cm, p.length_cm, p.height_cm].filter(Boolean).length >= 2
-  ? `${p.width_cm} × ${p.length_cm}${p.height_cm ? ` × ${p.height_cm}` : ''} cm` : null;
+// Medidas só com largura e comprimento reais; altura entra quando existe.
+// Nunca interpolar medida ausente (ex.: "158 × null × 19 cm").
+const measures = (p) => Number(p.width_cm) > 0 && Number(p.length_cm) > 0
+  ? `${p.width_cm} × ${p.length_cm}${Number(p.height_cm) > 0 ? ` × ${p.height_cm}` : ''} cm` : null;
 const waLink = (text) => `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(text)}`;
 export const productImages = (p) => [...new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])]
   .filter((v) => typeof v === 'string' && v))];

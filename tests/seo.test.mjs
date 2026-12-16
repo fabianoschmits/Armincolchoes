@@ -105,3 +105,15 @@ test('home pública é indexável e painel continua noindex', async () => {
   const vercel = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
   assert.ok(!vercel.headers.some((h) => h.source === '/(.*)'));
 });
+
+test('medida ausente nunca vira null na página do produto', () => {
+  const semComprimento = { id: 'real-20631', sku: '20631', brand: 'King Koil', name: 'Base Box Victória A-19', size: 'Queen', cat: 'Bases', price: 1985, available: true, width_cm: 158, length_cm: null, height_cm: 19, img: '/x.svg', images: [] };
+  const pagina = renderSeoRoute('produto', 'king-koil-base-box-victoria-a-19-queen-20631', [semComprimento]);
+  assert.equal(pagina.status, 200);
+  assert.doesNotMatch(pagina.body, /× null|null ×/);
+  const completa = renderSeoRoute('produto', 'king-koil-base-box-victoria-a-19-queen-20631', [{ ...semComprimento, length_cm: 198 }]);
+  assert.match(completa.body, /158 × 198 × 19 cm/);
+  const semAltura = renderSeoRoute('produto', 'king-koil-base-box-victoria-a-19-queen-20631', [{ ...semComprimento, length_cm: 198, height_cm: null }]);
+  assert.match(semAltura.body, /158 × 198 cm/);
+  assert.doesNotMatch(semAltura.body, /× null|null ×/);
+});
