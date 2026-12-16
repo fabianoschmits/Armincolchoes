@@ -39,6 +39,7 @@ h1{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:cl
 .price{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:clamp(52px,6.4vw,124px);line-height:1;letter-spacing:-.01em;white-space:nowrap}
 .promo .price{color:var(--red);font-size:clamp(62px,7.6vw,148px)}
 .promo .pricebox{background:rgba(255,255,255,.72);border:2px solid rgba(227,6,19,.28);border-radius:24px;padding:2.2vh 1.6vw;box-shadow:0 22px 48px rgba(27,47,107,.18)}
+.installments{margin-top:1.2vh;font-size:clamp(24px,2.6vw,50px);font-weight:800;color:#0b4da2}.installments strong{color:var(--navy)}
 .save{display:inline-block;margin-top:1.4vh;background:var(--navy);color:#fff;font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(17px,1.8vw,34px);padding:.42em .8em;border-radius:999px}
 .save strong{color:#ffd7da}
 .price small{font-size:.42em;font-weight:800;vertical-align:.55em;margin-right:.12em}
@@ -153,7 +154,7 @@ function render(p){
   var priceHtml;
   if(p.price>1){var parts=priceParts(p.price);
     priceHtml=(p.old>0?'<div class="old">de <s>'+esc(brl(p.old))+'</s></div>':'')+
-      '<div class="price"><small>R$</small>'+esc(parts.int)+'<small>,'+esc(parts.cents)+'</small></div>'+(p.old>0?'<div class="save">Você economiza <strong>'+esc(brl(p.old-p.price))+'</strong></div>':'');
+      '<div class="price"><small>R$</small>'+esc(parts.int)+'<small>,'+esc(parts.cents)+'</small></div><div class="installments">ou <strong>10x de '+esc(brl(p.price/10))+'</strong></div>'+(p.old>0?'<div class="save">Você economiza <strong>'+esc(brl(p.old-p.price))+'</strong></div>':'');
   }else priceHtml='<div class="price consultar">Consultar preço</div>';
   main.innerHTML='<section class="photo slide"><img src="'+esc(p.img)+'" alt="'+esc(p.brand+' '+p.name)+'">'+
     (off>0?'<div class="badge">Oferta · -'+off+'%</div>':'')+'</section>'+
