@@ -102,7 +102,9 @@ function brl(v){return Number(v).toLocaleString('pt-BR',{style:'currency',curren
 function priceParts(v){var s=brl(v).replace(/^R\$\s*/,'');var p=s.split(',');return{int:p[0],cents:p[1]||'00'}}
 function validImage(v){
   if(typeof v!=='string')return null;
-  if(/^\/(?:catalogo\/[A-Za-z0-9_-]+\.svg|produtos-reais\/[a-z0-9/_-]+\.svg|fallback\.svg)$/.test(v))return v;
+  /* Sem foto cadastrada (fallback/mock de cama) nao aparece na TV. */
+  if(v==='/fallback.svg'||/^\/catalogo\//.test(v))return null;
+  if(/^\/produtos-reais\/[a-z0-9/_-]+\.svg$/.test(v))return v;
   if(/^\/api\/product-image\?product=[A-Za-z0-9_-]{1,100}&v=[0-9a-f-]{36}&image=[0-5]$/i.test(v))return v;
   try{var u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch(e){return null}
 }
@@ -114,10 +116,12 @@ function normalize(rows){
     var price=Number(r.price),starts=Date.parse(r.offer_starts_at||r.offer_start),ends=Date.parse(r.offer_ends_at||r.offer_end);
     var validOffer=(!isFinite(starts)||starts<=now)&&(!isFinite(ends)||ends>=now);
     var images=(Array.isArray(r.images)?r.images:[]).map(validImage).filter(Boolean);
+    var img=images[0]||validImage(r.img);
+    if(!img)return null;
     return{id:String(r.id),name:r.name,brand:r.brand||'',size:r.size||'',width:Number(r.width_cm)||null,length:Number(r.length_cm)||null,
       price:isFinite(price)&&price>1?price:0,old:validOffer&&Number(r.old)>price?Number(r.old):0,
-      featured:r.featured===true,img:images[0]||validImage(r.img)||'/fallback.svg'};
-  }).sort(function(a,b){
+      featured:r.featured===true,img:img};
+  }).filter(Boolean).sort(function(a,b){
     return Number(!(a.price>1))-Number(!(b.price>1))||Number(!(a.old>0))-Number(!(b.old>0))||Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name,'pt-BR');
   });
 }

@@ -16,6 +16,10 @@ test('TV: promocao riscada com destaque e animacoes variadas',()=>{
   assert.match(tv,/<s>/);assert.match(tv,/Você economiza/);assert.match(tv,/\.promo \.price/);
   for(const n of [0,1,2,3,4])assert.match(tv,new RegExp('anim-'+n));
 });
+test('TV: sem foto cadastrada (fallback/mock) nao aparece',()=>{
+  assert.match(tv,/v==='\/fallback\.svg'/);assert.match(tv,/if\(!img\)return null/);
+  assert.doesNotMatch(tv,/img:images\[0\]\|\|validImage\(r\.img\)\|\|'\/fallback\.svg'/);
+});
 test('TV: config publica injetada no build',()=>{assert.match(build,/ARMIN_TV_CONFIG/)});
 
 test('TV: admin gerencia selecao, ordem e tempo',()=>{
