@@ -91,7 +91,7 @@ html[data-tv-celebration="natal"] .photo{max-height:72vh}
 .celebration .lights{position:absolute;top:0;left:0;right:0;height:7.6vh;min-height:48px;background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
 /* Brilho colorido na frente do pisca de sempre: acende e apaga de uma vez
    (sem fade), trechos com ritmo proprio para piscar aleatorio e mais forte. */
-.celebration .lights .glow{position:absolute;inset:0;background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:brightness(1.45) saturate(1.5) drop-shadow(0 0 6px rgba(255,214,10,.95)) drop-shadow(0 0 14px rgba(239,35,60,.8)) drop-shadow(0 0 22px rgba(46,196,182,.65));animation:piscaGlow 1.4s steps(1,end) infinite}
+.celebration .lights .glow{position:absolute;inset:0;background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:brightness(1.4) saturate(1.45) drop-shadow(0 0 5px rgba(255,214,10,.9)) drop-shadow(0 0 11px rgba(239,35,60,.7)) drop-shadow(0 0 17px rgba(46,196,182,.55));animation:piscaGlow 1.4s steps(1,end) infinite}
 @keyframes piscaGlow{0%,58%{opacity:1}59%,100%{opacity:0}}
 .celebration .garland{position:absolute;left:0;right:0;bottom:0;height:5.6vh;min-height:34px;background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.95}
 .celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
@@ -251,7 +251,9 @@ function wake(){document.body.classList.remove('idle');clearTimeout(idleTimer);i
   var n=10;
   for(var i=0;i<n;i++){
     var g=document.createElement('span');g.className='glow';
-    g.style.clipPath='inset(0 '+((n-i-1)/n*100)+'% 0 '+(i/n*100)+'%)';
+    var a=i/n*100,b=(i+1)/n*100,f=4;
+    var mask='linear-gradient(90deg,transparent '+Math.max(0,a-f)+'%,#000 '+(a+f)+'%,#000 '+(b-f)+'%,transparent '+Math.min(100,b+f)+'%)';
+    g.style.webkitMaskImage=mask;g.style.maskImage=mask;
     g.style.animationDuration=(0.7+Math.random()*1.6).toFixed(2)+'s';
     g.style.animationDelay=(-Math.random()*2.3).toFixed(2)+'s';
     box.appendChild(g);
