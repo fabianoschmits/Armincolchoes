@@ -138,7 +138,10 @@ ${body}
 installStorefrontUsability();
 installCommercialCatalog();
 let catalogRefreshing=false;
-window.addEventListener('focus',async()=>{if(previewMode||catalogRefreshing||document.getElementById('checkout')||document.activeElement?.matches?.('input,select,textarea'))return;catalogRefreshing=true;try{const rows=await loadCatalog();await loadCommercialMetadata();rememberNavigation();products.splice(0,products.length,...rows);publicCollections.clear();cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}});
+async function refreshCatalog(){if(previewMode||catalogRefreshing||document.hidden||document.getElementById('checkout')||document.activeElement?.matches?.('input,select,textarea'))return;catalogRefreshing=true;try{const rows=await loadCatalog();await loadCommercialMetadata();rememberNavigation();products.splice(0,products.length,...rows);publicCollections.clear();cleanCart();render(false);restoreNavigation();initCarousel();}catch{/* Keep the last successful public response until retry. */}finally{catalogRefreshing=false;}}
+window.addEventListener('focus',refreshCatalog);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCatalog();});
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshCatalog();});
 })();
 `;
 }
