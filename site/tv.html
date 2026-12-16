@@ -18,7 +18,8 @@ body.idle{cursor:none}
 .stage{position:relative;height:100dvh;display:flex;flex-direction:column;padding:1.6vh 2vw}
 header{display:flex;align-items:center;justify-content:space-between;gap:2vw;z-index:3}
 header img{height:6.5vh;max-height:72px;width:auto}
-.headline{font-family:Archivo,sans-serif;font-style:italic;font-weight:800;color:var(--blue);font-size:clamp(18px,2.6vw,44px);letter-spacing:.01em;text-align:right}
+.headline{font-family:Archivo,sans-serif;font-style:italic;font-weight:800;color:var(--blue);font-size:clamp(18px,2.6vw,44px);letter-spacing:.01em;text-align:right;transition:opacity .45s ease,transform .45s ease}
+.headline.swap{opacity:0;transform:translateY(10px)}
 .headline strong{color:var(--red);font-style:normal;text-transform:uppercase}
 main{flex:1;display:grid;grid-template-columns:1.65fr 1fr;gap:2.2vw;align-items:center;min-height:0;z-index:2}
 .photo{position:relative;height:100%;max-height:80vh;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(27,47,107,.28)}
@@ -61,14 +62,14 @@ h1{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:cl
 body.idle #fullscreen{opacity:0;pointer-events:none}
 .message{grid-column:1/-1;text-align:center;font-family:Archivo,sans-serif;font-weight:800;color:var(--navy);font-size:clamp(28px,3.4vw,60px)}
 @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;gap:2vh}.photo{max-height:none}.price{font-size:clamp(48px,11vw,110px)}h1{font-size:clamp(30px,7vw,64px)}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
 <body>
 <div class="stage">
   <header>
     <img src="/eletro-armin-texto.png" alt="Eletro Armin — desde 1986">
-    <div class="headline">A qualidade é o nosso<br><strong>melhor produto</strong></div>
+    <div class="headline" id="headline"><span id="headline-text">A qualidade é o nosso</span><br><strong id="headline-strong">melhor produto</strong></div>
   </header>
   <main id="main"><div class="message">Carregando a vitrine…</div></main>
 </div>
@@ -81,6 +82,21 @@ var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=60000,tvSettings={tv_mode:'todo
 var config=window.ARMIN_TV_CONFIG||null;
 var products=[],index=0,timer=null,priceTimer=null,startedAt=0,raf=null;
 var main=document.getElementById('main'),progress=document.getElementById('progress');
+var HEADLINES=[['A qualidade é o nosso','melhor produto'],['Seu descanso merece','mais conforto'],['Dormir bem é','viver melhor'],['Conforto para','todas as noites'],['O descanso que','você merece']];
+var headline=document.getElementById('headline'),headlineText=document.getElementById('headline-text'),headlineStrong=document.getElementById('headline-strong');
+var slideCount=0,headlineIndex=0,headlineTimer=null;
+function rotateHeadline(){
+  var next=Math.floor(slideCount/2)%HEADLINES.length;
+  if(next===headlineIndex)return;
+  headlineIndex=next;
+  headline.classList.add('swap');
+  clearTimeout(headlineTimer);
+  headlineTimer=setTimeout(function(){
+    headlineText.textContent=HEADLINES[headlineIndex][0];
+    headlineStrong.textContent=HEADLINES[headlineIndex][1];
+    headline.classList.remove('swap');
+  },450);
+}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function brl(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
 function priceParts(v){var s=brl(v).replace(/^R\$\s*/,'');var p=s.split(',');return{int:p[0],cents:p[1]||'00'}}
@@ -153,6 +169,7 @@ function tick(){
 function show(i){
   if(!products.length){main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';return}
   index=((i%products.length)+products.length)%products.length;
+  rotateHeadline();slideCount++;
   main.className='anim-'+(index%5);
   render(products[index]);
   startedAt=performance.now();cancelAnimationFrame(raf);tick();
