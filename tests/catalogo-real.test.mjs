@@ -12,7 +12,7 @@ test('real catalog migration: 91 SKUs, A1 prices, W/S/P terms without values, de
  assert.ok(!data.some(p=>['21691','21692','21928','19250','21616','19542','21587'].includes(p.sku)),'refused refs excluded');
  const manifest=JSON.parse(await readFile(new URL('../site/produtos-reais/manifest.json',import.meta.url),'utf8'));
  const fotos=[...new Set(Object.values(manifest.galeria_por_sku).flat())];
- assert.equal(fotos.length,88); // 80 anteriores -1 detalhe compartilhado +9 padronizadas Bold
+ assert.equal(fotos.length,241); // 162 padronizadas (81 SKUs x quarto+fundo) + 79 fotos reais de detalhe
  assert.equal(Object.values(manifest.galeria_por_sku).filter(g=>g.length).length,81);
  for(const url of fotos){const file=await readFile(new URL('../site'+url,import.meta.url),'utf8');assert.match(file,/data:image\/jpeg;base64,/);}
  const rows=data.map(p=>({id:p.id,name:p.name,brand:p.brand,cat:p.category,type:p.technology,size:p.size,comfort:p.comfort,available:true,price:p.price,payment_terms:p.payment_terms,img:p.images[0]||'/fallback.svg',images:p.images}));
