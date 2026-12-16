@@ -5,10 +5,10 @@ import {buildStorefront} from '../scripts/storefront.mjs';
 import {groupedProducts} from '../scripts/public-commercial.mjs';
 import {createWhatsAppOrder} from '../scripts/whatsapp-order.mjs';
 
-test('sem crediario: paymentPlan vazio e nenhum texto de entrada+parcelas no gerado',async()=>{
+test('10x sem juros unico: sem entrada+parcelas no gerado',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
- assert.match(generated,/function paymentPlan\(\)\{return ''\}/);
+ assert.match(generated,/function paymentPlan\(p\)\{return p&&!p\.priceOnRequest&&Number\(p\.price\)>1\?'ou 10x de '\+brl\(p\.price\/10\)\+' sem juros':''\}/);
  assert.doesNotMatch(generated,/credi[aá]rio|entrada \+|paymentTerms\|\|/i);
  for(const file of ['../scripts/whatsapp-checkout.mjs','../scripts/whatsapp-order.mjs','../admin/painel-admin.js','../site/painel.js']){
   const text=await readFile(new URL(file,import.meta.url),'utf8');

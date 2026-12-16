@@ -24,9 +24,10 @@ test('produto com preço gera Offer BRL com disponibilidade real', () => {
   assert.equal(productSlug(p), 'anjos-orthosono-d33-casal-2');
 });
 
-test('FAQ não promete parcelamento, frete nem prazo', () => {
+test('FAQ promete só 10x sem juros, sem frete nem prazo', () => {
   const text = FAQ.flat().join(' ').toLowerCase();
-  assert.doesNotMatch(text, /12x|sem juros|frete grátis|entrega em \d/);
+  assert.match(text, /10x sem juros/);
+  assert.doesNotMatch(text, /12x|entrada \+|frete grátis|entrega em \d/);
 });
 
 test('build SEO gera só robots; páginas são dinâmicas', async () => {

@@ -71,7 +71,7 @@ function cartpage(){
 }
 function checkout(){
  if(!Object.keys(cart).length)return cartpage();
- const settings=typeof storeSettings==='undefined'?{max_installments:12,surcharge_notice:'Em mais de 6 vezes pode haver acréscimo no valor. Confirme as condições com o vendedor.'}:storeSettings;
+ const settings=typeof storeSettings==='undefined'?{max_installments:10,surcharge_notice:''}:storeSettings;
  return '<div class="wrap section"><h1 style="margin-bottom:25px">Solicitar orçamento</h1><div class="layout2"><form id="checkout" class="panel" autocomplete="on">'
   +'<h2>Seu orçamento pelo WhatsApp</h2><p>Escolha o vendedor e sua preferência de pagamento para solicitar um orçamento.</p>'
   +'<label class="field">Seu nome<input type="text" autocomplete="name" maxlength="100" placeholder="Como podemos chamar você?" name="name"></label>'
@@ -115,7 +115,7 @@ export async function prepareWhatsAppOrder(form){
   if(snapshot()!==initial)throw new Error('Seu carrinho mudou. Confira os dados e tente enviar novamente.');
   const seller=rows.find(row=>row.id===data.get('seller'));
   if(!seller)throw new Error('Este vendedor está indisponível. Escolha outro vendedor.');
-  const settings=typeof storeSettings==='undefined'?{max_installments:12,surcharge_notice:''}:storeSettings;
+  const settings=typeof storeSettings==='undefined'?{max_installments:10,surcharge_notice:''}:storeSettings;
   const freight=data.get('delivery')==='ship'&&typeof deliveryEstimate==='function'?deliveryEstimate(data.get('city'),data.get('area')||'urban'):null;
   const url=createWhatsAppOrder({phone:seller.phone,sellerName:seller.name,name:data.get('name'),items:items.map(([id,quantity])=>({product:latest.find(p=>p.id===id),quantity})),payment:data.get('payment'),installments:1,delivery:data.get('delivery'),city:data.get('city'),address:data.get('address'),area:data.get('area')||'urban',freight,maxInstallments:settings.max_installments,surchargeNotice:settings.surcharge_notice});
   result.innerHTML='<p tabindex="-1">Abrindo o WhatsApp de <strong>'+esc(seller.name)+'</strong>…</p><a class="btn out small" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>';
@@ -124,7 +124,7 @@ export async function prepareWhatsAppOrder(form){
  }catch(error){if(form.isConnected&&form.arminOrderRequest===request)result.textContent=error.message;}
  finally{if(form.isConnected&&form.arminOrderRequest===request)button.disabled=false;}
 }
-function help(){const settings=typeof storeSettings==='undefined'?{max_installments:12,surcharge_notice:'Em mais de 6 vezes pode haver acréscimo.',pickup_info:'Combine a retirada com o vendedor.',commercial_terms:'Valores e disponibilidade sujeitos à confirmação.',delivery_info:'Frete e prazo a confirmar com o vendedor.'}:storeSettings;return '<div class="wrap info"><h1>Como podemos ajudar?</h1><section class="delivery-coverage-help" aria-labelledby="delivery-title"><h2 id="delivery-title">Entrega e fretes</h2>'+deliveryCoverageMarkup()+'</section>'+[['Solicitar orçamento','Adicione os produtos ao seu carrinho e escolha um vendedor. O contato pelo WhatsApp permite confirmar valores e disponibilidade; não realiza compra ou reserva.'],['Retirada na loja',settings.pickup_info],['Entrega',settings.delivery_info],['Condições comerciais',settings.commercial_terms],['Preferências de pagamento','Pix, dinheiro ou cartão. Valores e condições a combinar com o vendedor.'],['Garantia e trocas','Consulte as condições do produto e confirme a política comercial com a loja.']].filter(([,value])=>value).map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+(typeof privacyMarkup==='function'?privacyMarkup():'')+'</div>';}
+function help(){const settings=typeof storeSettings==='undefined'?{max_installments:10,surcharge_notice:'',pickup_info:'Combine a retirada com o vendedor.',commercial_terms:'Valores e disponibilidade sujeitos à confirmação.',delivery_info:'Frete e prazo a confirmar com o vendedor.'}:storeSettings;return '<div class="wrap info"><h1>Como podemos ajudar?</h1><section class="delivery-coverage-help" aria-labelledby="delivery-title"><h2 id="delivery-title">Entrega e fretes</h2>'+deliveryCoverageMarkup()+'</section>'+[['Solicitar orçamento','Adicione os produtos ao seu carrinho e escolha um vendedor. O contato pelo WhatsApp permite confirmar valores e disponibilidade; não realiza compra ou reserva.'],['Retirada na loja',settings.pickup_info],['Entrega',settings.delivery_info],['Condições comerciais',settings.commercial_terms],['Preferências de pagamento','Pix, dinheiro ou cartão em até 10x sem juros. Valor final a confirmar com o vendedor.'],['Garantia e trocas','Consulte as condições do produto e confirme a política comercial com a loja.']].filter(([,value])=>value).map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+(typeof privacyMarkup==='function'?privacyMarkup():'')+'</div>';}
 function orderpage(){return '<div class="wrap info"><h1>Atendimento</h1><p>Seu orçamento é combinado diretamente com o vendedor pelo WhatsApp. Consulte a conversa para confirmar disponibilidade, valores e condições. Os produtos do seu carrinho permanecem neste navegador.</p><a class="btn" href="#/carrinho">Ver minha seleção</a></div>';}
 
 export function whatsappCheckoutSource(source){

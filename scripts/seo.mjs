@@ -25,7 +25,7 @@ export const FAQ = [
   ['Quais marcas a Eletro Armin trabalha?', 'O catálogo atual tem colchões, camas box, bases e acessórios das marcas Anjos, Gazin, Inducol, King Koil, Pikolin e Probom.'],
   ['Quais tamanhos de colchão vocês têm?', 'Solteiro (88 × 188 cm), Casal (138 × 188 cm), Queen (158 × 198 cm) e King (193 × 203 cm), conforme o modelo. As medidas exatas, incluindo a altura, aparecem na página de cada produto.'],
   ['O preço do site é o preço final?', 'Os preços do catálogo são referência e estão sujeitos à confirmação do vendedor, assim como a disponibilidade em estoque. Produtos exibidos como "Consultar preço" ainda não têm preço publicado: solicite o valor pelo WhatsApp, telefone ou na loja.'],
-  ['Quais são as condições de pagamento?', 'As condições de pagamento são combinadas com o vendedor pelo WhatsApp, telefone ou na loja.'],
+  ['Quais são as condições de pagamento?', 'Os produtos podem ser parcelados em até 10x sem juros. O valor final e a forma de pagamento são confirmados com o vendedor pelo WhatsApp, telefone ou na loja.'],
   ['Vocês entregam? Qual é o prazo e o frete?', 'Entrega, retirada, prazos e valores são combinados com o vendedor no momento do orçamento, conforme a cidade e o produto.'],
   ['Como escolho o colchão certo para mim?', 'Use o questionário "Encontre seu colchão" no site, que indica modelos compatíveis pelo tamanho, conforto, tecnologia, tipo, marca e orçamento. Você também pode comparar até 3 modelos lado a lado ou falar com um vendedor pelo WhatsApp.'],
   ['Como cuido do meu colchão?', 'Gire o colchão trocando a posição da cabeça com a dos pés conforme o manual, use protetor adequado, mantenha o quarto arejado e use uma base firme e compatível. Veja a página de Boas práticas no site para o guia completo.'],
@@ -40,6 +40,8 @@ export const hasPrice = (p) => Number.isFinite(Number(p.price)) && Number(p.pric
 export const priceLabel = (p) => hasPrice(p)
   ? Number(p.price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
   : 'Consultar preço';
+export const installmentLabel = (p) => hasPrice(p)
+  ? `ou 10x de ${(Number(p.price) / 10).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} sem juros` : '';
 const cleanDesc = (v) => String(v ?? '').replace(/\s*Valor a combinar com o vendedor\.?/gi, '').replace(/Crediário:[^.]*\.?/gi, '').trim();
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const measures = (p) => [p.width_cm, p.length_cm, p.height_cm].filter(Boolean).length >= 2
@@ -149,7 +151,7 @@ ${esc(STORE.address.street)}, ${esc(STORE.address.city)}/${esc(STORE.address.reg
 const card = (p) => `<article class="card"><a href="/produto/${productSlug(p)}"><img src="${esc(p.img || '/og-image.png')}" alt="${esc([p.brand, p.name, p.size].filter(Boolean).join(' '))}" loading="lazy"></a>
 <h3><a href="/produto/${productSlug(p)}">${esc(p.brand)} ${esc(p.name)}</a></h3>
 <p class="note">${esc([p.size, measures(p)].filter(Boolean).join(' · '))}</p>
-<p class="price">${priceLabel(p)}</p></article>`;
+<p class="price">${priceLabel(p)}</p>${installmentLabel(p) ? `<p class="note">${installmentLabel(p)}</p>` : ''}</article>`;
 
 const sortProducts = (list) => [...list].sort((a, b) =>
   (hasPrice(a) ? 0 : 1) - (hasPrice(b) ? 0 : 1) ||
@@ -185,7 +187,7 @@ export async function fetchCatalog(root, env = process.env) {
 export function renderProductPage(p, sorted) {
   const slug = productSlug(p);
   const title = `${p.brand} ${p.name}${p.size ? ` ${p.size}` : ''} | Eletro Armin Venâncio Aires`;
-  const desc = `${p.brand} ${p.name}${p.size ? ` tamanho ${p.size}` : ''}${measures(p) ? ` (${measures(p)})` : ''} na Eletro Armin, Venâncio Aires/RS. ${hasPrice(p) ? `${priceLabel(p)} de referência.` : 'Consulte o preço com o vendedor.'} Peça pelo WhatsApp (51) 99345-8009.`;
+  const desc = `${p.brand} ${p.name}${p.size ? ` tamanho ${p.size}` : ''}${measures(p) ? ` (${measures(p)})` : ''} na Eletro Armin, Venâncio Aires/RS. ${hasPrice(p) ? `${priceLabel(p)} de referência, ${installmentLabel(p)}.` : 'Consulte o preço com o vendedor.'} Peça pelo WhatsApp (51) 99345-8009.`;
   const specs = [['Marca', p.brand], ['Categoria', p.cat], ['Tamanho', p.size], ['Medidas', measures(p)],
     ['Conforto', p.comfort], ['Cor', p.color], ['Código de referência', p.sku]]
     .filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
@@ -199,6 +201,7 @@ export function renderProductPage(p, sorted) {
 <div class="hero"><img src="${esc(images[0] || '/og-image.png')}" alt="${esc(title)}"></div>
 ${images.length > 1 ? `<div class="gallery">${images.slice(1).map((src) => `<img src="${esc(src)}" alt="${esc(title)}" loading="lazy">`).join('')}</div>` : ''}
 <p class="price">${priceLabel(p)}</p>
+${installmentLabel(p) ? `<p class="note">${installmentLabel(p)}</p>` : ''}
 <p class="note">${hasPrice(p) ? 'Preço de referência do catálogo, sujeito à confirmação do vendedor.' : 'Este produto ainda não tem preço publicado: consulte o valor com o vendedor.'} Disponibilidade em estoque a confirmar.</p>
 <p>${esc(cleanDesc(p.description))}</p>
 <table>${specs}</table>

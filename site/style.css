@@ -402,7 +402,7 @@ html[data-christmas="on"] footer .footer{padding-top:88px}
 .product figure img,.product .product-gallery img{padding:0!important;object-fit:cover!important;object-position:center;mix-blend-mode:normal}
 .offerhero .hero-photo img,.detail-image img,.product-gallery img{padding:0!important;object-fit:cover!important;object-position:center;mix-blend-mode:normal}
 
-/* Sem texto de crediario/parcelas nos cards (pedido Fabiano 15/12) */
+/* Parcelamento unico 10x sem juros (Fabiano 16/12); vazio = consultar preco */
 .product .install:empty,.detail .install:empty{display:none}
 
 /* Carrossel alinhado ao container do conteudo (pedido Fabiano 15/12):
