@@ -78,5 +78,7 @@ export function validateStoreSettings(data={}){
  const tvIds=Array.isArray(data.tv_product_ids)?data.tv_product_ids:[];
  if(tvIds.length>100||tvIds.some(id=>typeof id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(id)))throw invalid('Seleção da TV inválida.');
  result.tv_product_ids=[...new Set(tvIds)];
- result.tv_seconds=number(data.tv_seconds??9,4,60,true);return result;
+ result.tv_seconds=number(data.tv_seconds??9,4,60,true);
+ result.tv_theme=data.tv_theme==='padrao'?'padrao':'azul';
+ result.tv_celebration=['nenhum','natal'].includes(data.tv_celebration)?data.tv_celebration:'nenhum';return result;
 }

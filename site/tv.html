@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800&family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--navy:#1b2f6b;--blue:#0b4da2;--red:#e30613;--ice:#e3f0fb;--ink:#16213d}
@@ -39,7 +39,7 @@ h1{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:cl
 .price{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:clamp(52px,6.4vw,124px);line-height:1;letter-spacing:-.01em;white-space:nowrap}
 .promo .price{color:var(--red);font-size:clamp(62px,7.6vw,148px)}
 .promo .pricebox{background:rgba(255,255,255,.72);border:2px solid rgba(227,6,19,.28);border-radius:24px;padding:2.2vh 1.6vw;box-shadow:0 22px 48px rgba(27,47,107,.18)}
-.installments{margin-top:1.2vh;font-size:clamp(24px,2.6vw,50px);font-weight:800;color:#0b4da2}.installments strong{color:var(--navy)}
+.installments{margin-top:1.2vh;font-size:clamp(18px,1.9vw,36px);font-weight:800;color:#0b4da2}.installments strong{color:var(--navy)}
 .save{display:inline-block;margin-top:1.4vh;background:var(--navy);color:#fff;font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(17px,1.8vw,34px);padding:.42em .8em;border-radius:999px}
 .save strong{color:#ffd7da}
 .price small{font-size:.42em;font-weight:800;vertical-align:.55em;margin-right:.12em}
@@ -62,6 +62,34 @@ h1{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:cl
 #fullscreen{position:fixed;right:22px;bottom:22px;z-index:10;border:0;border-radius:999px;background:var(--navy);color:#fff;font:700 17px "DM Sans",sans-serif;padding:14px 22px;cursor:pointer;box-shadow:0 14px 34px rgba(27,47,107,.4);transition:opacity .4s}
 body.idle #fullscreen{opacity:0;pointer-events:none}
 .message{grid-column:1/-1;text-align:center;font-family:Archivo,sans-serif;font-weight:800;color:var(--navy);font-size:clamp(28px,3.4vw,60px)}
+
+/* Tema padrao: cores do site, requintado (creme, marinho, dourado, Playfair). */
+html[data-tv-theme="padrao"]{--navy:#182e46;--blue:#82694e;--red:#a52b26;--ink:#28221e}
+html[data-tv-theme="padrao"] body{background:linear-gradient(135deg,#faf7f0 0%,#f3ecdf 55%,#e9ddcc 100%)}
+html[data-tv-theme="padrao"] body::before{background-image:radial-gradient(rgba(130,105,78,.12) 1.2px,transparent 1.3px)}
+html[data-tv-theme="padrao"] .headline{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:600;color:#5d4c36}
+html[data-tv-theme="padrao"] .headline strong{color:var(--red);text-transform:none;font-weight:700}
+html[data-tv-theme="padrao"] .photo{border-radius:14px;box-shadow:0 30px 70px rgba(60,45,25,.30);outline:1px solid rgba(146,116,79,.45);outline-offset:-1px}
+html[data-tv-theme="padrao"] .brand{font-family:"DM Sans",sans-serif;font-style:normal;font-weight:700;letter-spacing:.22em;color:#82694e;font-size:clamp(16px,1.7vw,32px)}
+html[data-tv-theme="padrao"] .brand::after{background:linear-gradient(90deg,#92744f,#c9a86a);height:3px;width:96px}
+html[data-tv-theme="padrao"] h1{font-family:"Playfair Display",Georgia,serif;font-weight:600;letter-spacing:-.01em}
+html[data-tv-theme="padrao"] .meta{color:#72685f}
+html[data-tv-theme="padrao"] .price{font-family:"Playfair Display",Georgia,serif;font-weight:700}
+html[data-tv-theme="padrao"] .promo .price{color:var(--red)}
+html[data-tv-theme="padrao"] .promo .pricebox{background:rgba(255,253,249,.82);border:1px solid rgba(146,116,79,.55)}
+html[data-tv-theme="padrao"] .installments{color:#82694e}
+html[data-tv-theme="padrao"] .installments strong{color:var(--navy)}
+html[data-tv-theme="padrao"] .save{background:#182e46}
+html[data-tv-theme="padrao"] .badge{background:var(--red)}
+html[data-tv-theme="padrao"] #fullscreen{background:#182e46}
+/* Comemorativo: moldura fixa sobre a tela toda, sempre visivel, fora das fotos. */
+.celebration{position:fixed;inset:0;z-index:6;pointer-events:none;display:none}
+html[data-tv-celebration="natal"] .celebration{display:block}
+.celebration .lights{position:absolute;top:0;left:0;right:0;height:7vh;min-height:44px;background:url(/natal/pisca.svg) repeat-x top center/auto 100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.celebration .wreath{position:absolute;top:5.5vh;right:1.2vw;width:11vh;height:11vh;background:url(/natal/guirlanda.svg) no-repeat center/contain}
+.celebration .garland{position:absolute;left:0;right:0;bottom:0;height:5vh;min-height:30px;background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.92}
+.celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.9) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.65) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.55}
+@keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
 @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;gap:2vh}.photo{max-height:none}.price{font-size:clamp(48px,11vw,110px)}h1{font-size:clamp(30px,7vw,64px)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
@@ -74,12 +102,13 @@ body.idle #fullscreen{opacity:0;pointer-events:none}
   </header>
   <main id="main"><div class="message">Carregando a vitrine…</div></main>
 </div>
+<div class="celebration" aria-hidden="true"><div class="snow"></div><div class="lights"></div><div class="wreath"></div><div class="garland"></div></div>
 <div class="progress" id="progress"></div>
 <button id="fullscreen" type="button">⛶ Tela cheia</button>
 <script>
 (function(){
 "use strict";
-var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=60000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9};
+var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=60000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum'};
 var config=window.ARMIN_TV_CONFIG||null;
 var products=[],index=0,timer=null,priceTimer=null,startedAt=0,raf=null;
 var main=document.getElementById('main'),progress=document.getElementById('progress');
@@ -138,11 +167,11 @@ async function fetchCatalog(){
   var headers={apikey:config.supabasePublishableKey};
   var results=await Promise.allSettled([
     fetch(config.supabaseUrl+'/rest/v1/catalog_showcase?select=*&limit=1000',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)}),
-    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
+    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
   ]);
   if(results[1].status==='fulfilled'&&results[1].value.ok){
     var rows=await results[1].value.json(),row=Array.isArray(rows)?rows[0]:null;
-    if(row){tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;}
+    if(row){tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;document.documentElement.dataset.tvTheme=row.tv_theme==='padrao'?'padrao':'azul';document.documentElement.dataset.tvCelebration=row.tv_celebration==='natal'?'natal':'nenhum';}
   }
   if(results[0].status!=='fulfilled'||!results[0].value.ok)throw new Error('catálogo indisponível');
   return applyTvSettings(await results[0].value.json());

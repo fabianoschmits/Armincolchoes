@@ -23,6 +23,11 @@ test('TV: sem foto cadastrada (fallback/mock) nao aparece',()=>{
 test('TV: config publica injetada no build',()=>{assert.match(build,/ARMIN_TV_CONFIG/)});
 
 test('TV: admin gerencia selecao, ordem e tempo',()=>{
-  assert.match(tv,/store_settings_public\?select=tv_mode,tv_product_ids,tv_seconds/);
+  assert.match(tv,/store_settings_public\?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration/);
   assert.match(tv,/tv_mode!=='selecionados'/);
+});
+test('TV: temas azul/padrao, comemorativo fixo, 10x menor',()=>{
+  assert.match(tv,/data-tv-theme="padrao"/);assert.match(tv,/Playfair Display/);
+  assert.match(tv,/data-tv-celebration="natal"/);assert.match(tv,/class="celebration"/);
+  assert.match(tv,/\.installments\{margin-top:1\.2vh;font-size:clamp\(18px,1\.9vw,36px\)/);
 });
