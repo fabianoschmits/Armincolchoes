@@ -90,9 +90,9 @@ html[data-tv-celebration="natal"] .stage{padding-top:8.2vh;padding-bottom:6.4vh}
 html[data-tv-celebration="natal"] .photo{max-height:72vh}
 .celebration .lights{position:absolute;top:0;left:0;right:0;height:7.6vh;min-height:48px}
 .celebration .lights::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;background:linear-gradient(180deg,#14532d,#1b6b3a);box-shadow:0 3px 10px rgba(0,0,0,.28)}
-.celebration .bulb{position:absolute;top:12px;width:1.15vh;height:1.15vh;min-width:9px;min-height:9px;border-radius:50%;transform:translateX(-50%);animation:twinkle 1.6s ease-in-out infinite alternate}
+.celebration .bulb{position:absolute;top:12px;width:1.15vh;height:1.15vh;min-width:9px;min-height:9px;border-radius:50%;transform:translateX(-50%);animation:twinkle 1.6s steps(1,end) infinite}
 .celebration .bulb::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:var(--drop,10px);background:rgba(20,60,35,.75);transform:translateX(-50%)}
-@keyframes twinkle{from{opacity:.25;filter:brightness(.75)}to{opacity:1;filter:brightness(1.55)}}
+@keyframes twinkle{0%,55%{opacity:1;filter:brightness(1.55)}56%,100%{opacity:.08;filter:brightness(.5)}}
 .celebration .wreath{position:absolute;top:.4vh;left:50%;transform:translateX(-50%);width:6.4vh;height:6.4vh;background:url(/natal/guirlanda.svg) no-repeat center/contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
 .celebration .garland{position:absolute;left:0;right:0;bottom:0;height:5.6vh;min-height:34px;background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.95}
 .celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
