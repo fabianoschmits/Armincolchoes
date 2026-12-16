@@ -277,7 +277,13 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
       await requireIdentity();const generation=authGeneration;
       if(!['pause','draft','delete','restore','remove'].includes(action)||!Array.isArray(targets)||!targets.length||targets.length>100||new Set(targets.map(p=>p.id)).size!==targets.length||targets.some(p=>!productIdValid(p.id)||typeof p.updatedAt!=='string'||!Number.isFinite(Date.parse(p.updatedAt))))throw failure('VALIDATION');
       const response=await client.rpc('staff_transition_listings',{p_targets:targets.map(p=>({id:p.id,updatedAt:p.updatedAt})),p_action:action});
-      assertCurrent(generation);if(response.error)throw response.error;return response.data;
+      assertCurrent(generation);if(response.error)throw response.error;
+      if(action!=='remove')return response.data;
+      const paths=Array.isArray(response.data?.storagePaths)?response.data.storagePaths.filter(path=>typeof path==='string'&&targets.some(p=>path.startsWith(p.id+'/'))):[];
+      let photosFailed=false;
+      for(let i=0;i<paths.length;i+=100){const removed=await client.storage.from('armin-drafts').remove(paths.slice(i,i+100));if(removed.error)photosFailed=true;}
+      for(const reference of signedImages.keys())if(targets.some(p=>reference.startsWith(`storage://armin-drafts/${p.id}/`)))signedImages.delete(reference);
+      return {ids:response.data?.ids??targets.map(p=>p.id),photosRemoved:paths.length,photosFailed};
     });},
 
     saveListing(product,{publish=false}={}) {
