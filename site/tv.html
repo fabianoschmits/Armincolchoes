@@ -96,6 +96,7 @@ html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh
 @keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
 @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.05fr .95fr;gap:1.6vh}.photo{max-height:none}.price{font-size:clamp(42px,min(11vw,9vh),110px)}.promo .price{font-size:clamp(46px,min(12vw,10vh),120px)}h1{font-size:clamp(28px,min(7vw,5.4vh),64px)}.pricebox{margin-top:2vh}}
 @media (min-aspect-ratio:1/1) and (max-height:620px){main{grid-template-columns:1.5fr 1fr;gap:2vw;padding-top:.6vh}header img{height:min(56px,10vh)}.headline{font-size:clamp(15px,min(2.4vw,6vh),34px)}h1{font-size:clamp(24px,min(3.8vw,8.5vh),64px);margin-top:1vh}.meta{margin-top:.8vh}.price{font-size:clamp(38px,min(5.6vw,13vh),100px)}.promo .price{font-size:clamp(42px,min(6.4vw,15vh),120px)}.pricebox{margin-top:1.6vh}.promo .pricebox{padding:1.2vh 1.4vw}.brand::after{margin-top:6px}.save{display:none}}
+body.preview #fullscreen{display:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -115,7 +116,8 @@ html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh
 "use strict";
 var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=60000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum'};
 var config=window.ARMIN_TV_CONFIG||null;
-var products=[],index=0,timer=null,priceTimer=null,startedAt=0,raf=null;
+var products=[],rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null;
+var PREVIEW=new URLSearchParams(location.search).get('preview')==='1';if(PREVIEW)document.body.classList.add('preview');
 var main=document.getElementById('main'),progress=document.getElementById('progress');
 var HEADLINES=[['A qualidade é o nosso','melhor produto'],['Seu descanso merece','mais conforto'],['Dormir bem é','viver melhor'],['Conforto para','todas as noites'],['O descanso que','você merece']];
 var headline=document.getElementById('headline'),headlineText=document.getElementById('headline-text'),headlineStrong=document.getElementById('headline-strong');
@@ -167,6 +169,11 @@ function applyTvSettings(rows){
   var picked=tvSettings.tv_product_ids.map(function(id){return byId[String(id)]}).filter(Boolean);
   return picked.length?picked:all;
 }
+function applySettings(row){
+  tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;
+  document.documentElement.dataset.tvTheme=row.tv_theme==='padrao'?'padrao':'azul';
+  document.documentElement.dataset.tvCelebration=row.tv_celebration==='natal'?'natal':'nenhum';
+}
 async function fetchCatalog(){
   if(!config)throw new Error('sem configuração');
   var headers={apikey:config.supabasePublishableKey};
@@ -176,10 +183,10 @@ async function fetchCatalog(){
   ]);
   if(results[1].status==='fulfilled'&&results[1].value.ok){
     var rows=await results[1].value.json(),row=Array.isArray(rows)?rows[0]:null;
-    if(row){tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;document.documentElement.dataset.tvTheme=row.tv_theme==='padrao'?'padrao':'azul';document.documentElement.dataset.tvCelebration=row.tv_celebration==='natal'?'natal':'nenhum';}
+    if(row&&!previewSettings)applySettings(row);
   }
   if(results[0].status!=='fulfilled'||!results[0].value.ok)throw new Error('catálogo indisponível');
-  return applyTvSettings(await results[0].value.json());
+  rawRows=await results[0].value.json();return applyTvSettings(rawRows);
 }
 function render(p){
   var dims=p.width&&p.length?p.width+' × '+p.length+' cm':'';
@@ -258,6 +265,19 @@ function wake(){document.body.classList.remove('idle');clearTimeout(idleTimer);i
     box.appendChild(g);
   }
 })();
+if(PREVIEW){
+  window.addEventListener('message',function(e){
+    if(e.origin!==location.origin||!e.data||e.data.type!=='armin-tv-preview')return;
+    var d=e.data.settings||{};
+    previewSettings={tv_mode:d.tv_mode==='selecionados'?'selecionados':'todos',
+      tv_product_ids:Array.isArray(d.tv_product_ids)?d.tv_product_ids.map(String).slice(0,200):[],
+      tv_seconds:Number(d.tv_seconds)||9,tv_theme:d.tv_theme==='padrao'?'padrao':'azul',
+      tv_celebration:d.tv_celebration==='natal'?'natal':'nenhum'};
+    applySettings(previewSettings);
+    if(rawRows){products=applyTvSettings(rawRows);show(0);}
+  });
+  if(window.parent!==window)window.parent.postMessage({type:'armin-tv-preview-ready'},location.origin);
+}
 wake();
 refresh(true);
 setInterval(function(){refresh(false)},REFRESH_MS);

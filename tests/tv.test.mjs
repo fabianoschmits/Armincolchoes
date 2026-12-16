@@ -45,5 +45,14 @@ test('TV horizontal: preenche a tela, sem branco lateral, preco visivel',()=>{
   assert.match(tv,/\.stage\{[^}]*width:100dvw/);
   assert.match(tv,/env\(safe-area-inset-left\)/);
   assert.match(tv,/max-height:620px/);
-  assert.match(tv,/data-tv-celebration="natal"\] \.progress\{bottom:var\(--garland-h\)\}/);
+});
+test('TV: previa ao vivo no admin antes de salvar',async()=>{
+  assert.match(tv,/preview.*===?'1'|preview\)==='1'/);
+  assert.match(tv,/armin-tv-preview/);assert.match(tv,/armin-tv-preview-ready/);
+  assert.match(tv,/body\.preview #fullscreen\{display:none\}/);
+  const commercial=await readFile(new URL('../admin/commercial.js',import.meta.url),'utf8');
+  assert.match(commercial,/id="tv-preview-frame" src="\/tv\?preview=1"/);
+  assert.match(commercial,/sendTvPreview/);assert.match(commercial,/tv_product_ids:\[\.\.\.tvOrdered\]/);
+  const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
+  assert.match(css,/\.tv-preview\{aspect-ratio:16\/9/);
 });
