@@ -783,3 +783,14 @@ html{touch-action:manipulation}
 @media(max-width:800px){
  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}
 }
+
+/* Carrossel de fotos no card da lista de anuncios */
+.card-carousel{position:relative;overflow:hidden}
+.card-track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.card-track::-webkit-scrollbar{display:none}
+.card-slide{flex:0 0 100%;scroll-snap-align:start;display:block;height:100%}
+.card-slide img{width:100%;height:100%;padding:18px;object-fit:contain;pointer-events:none}
+.card-photo-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.92);color:#1b2f6b;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;z-index:3;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.card-photo-nav.prev{left:8px}.card-photo-nav.next{right:8px}
+.card-photo-count{position:absolute;right:10px;bottom:10px;background:rgba(27,47,107,.82);color:#fff;font-size:11px;padding:3px 8px;border-radius:999px;z-index:3}
+@media(max-width:420px){.card-slide img{padding:12px}.card-photo-nav{width:38px;height:38px}}
