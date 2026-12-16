@@ -3,6 +3,7 @@ import {parseMoney,formatMoneyInput} from './money.js';
 import {formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 import {productShareData,shareProductPhoto} from './share.js';
 import {collectionLocalDate,collectionDateLimits,filterCommercialRecords} from './commercial-model.js';
+import {panelSkeleton} from './skeletons.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const currency=value=>value==null?'Consulte o vendedor':Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -137,7 +138,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  async function render(next){
   route=next;const serial=++request,userId=getIdentity()?.id;
   if(adminRoutes.has(route)&&!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Esta seção é exclusiva dos administradores.</p></section>';return;}
-  main.innerHTML='<section class="card" role="status">Carregando '+esc(labels[route])+'…</section>';
+  if(!['marcas','categorias'].includes(route)){main.innerHTML=panelSkeleton(route,'Carregando '+labels[route]+'…');main.setAttribute?.('aria-busy','true');}
   try{
    let html='';
    if(route==='marcas'||route==='categorias')html=taxonomyPage(route);

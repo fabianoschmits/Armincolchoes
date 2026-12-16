@@ -10,6 +10,7 @@ import {listingSection,matchesListingSection,listingLabels,listingActions,action
 import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
 import {createEditorDraftMemory,createEditorSectionMemory,revealEditorControl,validateEditorForm,jumpToEditorSection} from './editor-state.js';
 import {installPanelAccessibility} from './interactions.js';
+import {panelSkeleton,skeletonTeam} from './skeletons.js';
 
 const $ = selector => document.querySelector(selector);
 const main = $('#main');
@@ -178,7 +179,8 @@ function renderLogin(message = '') {
 }
 
 function renderLoading(message = 'Carregando anúncios…') {
-  main.innerHTML = '<section class="card admin-loading" role="status"><p>' + esc(message) + '</p></section>';
+  const route=(location.hash||'#/inicio').replace(/^#\//,'').split('/')[0];
+  main.innerHTML = panelSkeleton(route, message);
   main.setAttribute('aria-busy', 'true');
 }
 
