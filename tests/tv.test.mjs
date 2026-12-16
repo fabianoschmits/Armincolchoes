@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const tv=await readFile(new URL('../site/tv.html',import.meta.url),'utf8');
+const build=await readFile(new URL('../scripts/build.mjs',import.meta.url),'utf8');
+const index=await readFile(new URL('../site/index.html',import.meta.url),'utf8');
+test('TV: sem link no site, noindex, tela cheia',()=>{
+  assert.match(tv,/noindex,nofollow/);assert.match(tv,/requestFullscreen/);
+  assert.doesNotMatch(index,/href="\/tv"/);
+});
+test('TV: so conjuntos completos, atualiza sozinha sem recarregar',()=>{
+  assert.match(tv,/r\.cat==='Camas box'/);assert.match(tv,/REFRESH_MS=60000/);
+  assert.match(tv,/setInterval/);assert.doesNotMatch(tv,/location\.reload/);
+});
+test('TV: promocao riscada com destaque e animacoes variadas',()=>{
+  assert.match(tv,/<s>/);assert.match(tv,/Você economiza/);assert.match(tv,/\.promo \.price/);
+  for(const n of [0,1,2,3,4])assert.match(tv,new RegExp('anim-'+n));
+});
+test('TV: config publica injetada no build',()=>{assert.match(build,/ARMIN_TV_CONFIG/)});
+
+test('TV: admin gerencia selecao, ordem e tempo',()=>{
+  assert.match(tv,/store_settings_public\?select=tv_mode,tv_product_ids,tv_seconds/);
+  assert.match(tv,/tv_mode!=='selecionados'/);
+});

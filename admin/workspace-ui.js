@@ -126,7 +126,7 @@ function routeParts(route){
 export function routeTitle(route){
  const [key,detail]=routeParts(route);
  if(key==='equipe'&&detail==='novo')return 'Criar conta de vendedor';
- if(key==='configuracoes')return {loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas'}[detail]||TITLES.configuracoes;
+ if(key==='configuracoes')return {loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas',tv:'Configurações · TV da vitrine'}[detail]||TITLES.configuracoes;
  return Object.hasOwn(TITLES,key)?TITLES[key]:TITLES.inicio;
 }
 

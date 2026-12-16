@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Eletro Armin — Vitrine</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#1b2f6b;--blue:#0b4da2;--red:#e30613;--ice:#e3f0fb;--ink:#16213d}
+html,body{height:100%;overflow:hidden;background:linear-gradient(135deg,#eef6fd 0%,#d7eafa 55%,#bcdcf5 100%);font-family:"DM Sans",system-ui,sans-serif;color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(27,47,107,.10) 1.4px,transparent 1.5px);background-size:26px 26px;pointer-events:none}
+body.idle{cursor:none}
+.stage{position:relative;height:100dvh;display:flex;flex-direction:column;padding:3.2vh 4vw 2.4vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:2vw;z-index:3}
+header img{height:7.5vh;max-height:84px;width:auto}
+.headline{font-family:Archivo,sans-serif;font-style:italic;font-weight:800;color:var(--blue);font-size:clamp(18px,2.6vw,44px);letter-spacing:.01em;text-align:right}
+.headline strong{color:var(--red);font-style:normal;text-transform:uppercase}
+main{flex:1;display:grid;grid-template-columns:1.55fr 1fr;gap:3vw;align-items:center;min-height:0;z-index:2}
+.photo{position:relative;height:100%;max-height:72vh;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(27,47,107,.28)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;animation:kenburns 9s ease-out both}
+@keyframes kenburns{from{transform:scale(1.06)}to{transform:scale(1)}}
+.badge{position:absolute;top:24px;left:24px;background:var(--red);color:#fff;font-family:Archivo,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.06em;font-size:clamp(16px,1.7vw,30px);padding:.45em .8em;border-radius:999px;box-shadow:0 10px 26px rgba(227,6,19,.4)}
+.info{min-width:0}
+.brand{font-family:Archivo,sans-serif;font-style:italic;font-weight:700;color:var(--blue);font-size:clamp(20px,2.2vw,40px);text-transform:uppercase;letter-spacing:.08em}
+.brand::after{content:"";display:block;width:72px;height:5px;background:var(--red);border-radius:3px;margin-top:14px}
+h1{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:clamp(34px,4.3vw,82px);line-height:1.04;margin-top:2.2vh;text-wrap:balance}
+.meta{margin-top:2vh;font-size:clamp(18px,2vw,36px);font-weight:500;color:#3c4a6b}
+.pricebox{margin-top:4.5vh;opacity:0;transform:translateY(34px) scale(.96)}
+.pricebox.show{animation:pricein .7s cubic-bezier(.2,1.4,.3,1) both}
+@keyframes pricein{to{opacity:1;transform:none}}
+.old{font-size:clamp(20px,2.3vw,42px);color:#5a6a8c}
+.old s{text-decoration-color:var(--red);text-decoration-thickness:3px}
+.price{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:clamp(52px,6.4vw,124px);line-height:1;letter-spacing:-.01em;white-space:nowrap}
+.promo .price{color:var(--red);font-size:clamp(62px,7.6vw,148px)}
+.promo .pricebox{background:rgba(255,255,255,.72);border:2px solid rgba(227,6,19,.28);border-radius:24px;padding:2.2vh 1.6vw;box-shadow:0 22px 48px rgba(27,47,107,.18)}
+.save{display:inline-block;margin-top:1.4vh;background:var(--navy);color:#fff;font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(17px,1.8vw,34px);padding:.42em .8em;border-radius:999px}
+.save strong{color:#ffd7da}
+.price small{font-size:.42em;font-weight:800;vertical-align:.55em;margin-right:.12em}
+.consultar{font-size:clamp(40px,4.6vw,88px);white-space:normal}
+footer{display:flex;align-items:center;justify-content:space-between;gap:2vw;z-index:3;font-size:clamp(15px,1.5vw,27px);font-weight:700;color:var(--navy)}
+footer .slogan{font-style:italic;color:var(--blue);font-family:Archivo,sans-serif}
+.progress{position:fixed;left:0;bottom:0;height:8px;background:var(--red);width:0;z-index:5}
+.anim-0 .slide{animation:fromright .85s cubic-bezier(.25,.9,.3,1) both}
+.anim-1 .slide{animation:fromleft .85s cubic-bezier(.25,.9,.3,1) both}
+.anim-2 .slide{animation:risein .9s cubic-bezier(.25,.9,.3,1) both}
+.anim-3 .photo{animation:zoomin 1s cubic-bezier(.25,.9,.3,1) both}.anim-3 .info{animation:fromright .85s .15s cubic-bezier(.25,.9,.3,1) both}
+.anim-4 .photo{animation:wipein 1s cubic-bezier(.4,0,.2,1) both}.anim-4 .info{animation:risein .85s .2s cubic-bezier(.25,.9,.3,1) both}
+@keyframes fromright{from{opacity:0;transform:translateX(80px)}to{opacity:1;transform:none}}
+@keyframes fromleft{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}
+@keyframes risein{from{opacity:0;transform:translateY(56px)}to{opacity:1;transform:none}}
+@keyframes zoomin{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes wipein{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.anim-1 .pricebox.show{animation:stamp .65s cubic-bezier(.2,1.6,.3,1) both}
+.anim-3 .pricebox.show{animation:priceleft .7s cubic-bezier(.25,.9,.3,1) both}
+@keyframes stamp{from{opacity:0;transform:scale(1.35) rotate(-2deg)}to{opacity:1;transform:none}}
+@keyframes priceleft{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
+#fullscreen{position:fixed;right:22px;bottom:22px;z-index:10;border:0;border-radius:999px;background:var(--navy);color:#fff;font:700 17px "DM Sans",sans-serif;padding:14px 22px;cursor:pointer;box-shadow:0 14px 34px rgba(27,47,107,.4);transition:opacity .4s}
+body.idle #fullscreen{opacity:0;pointer-events:none}
+.message{grid-column:1/-1;text-align:center;font-family:Archivo,sans-serif;font-weight:800;color:var(--navy);font-size:clamp(28px,3.4vw,60px)}
+@media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;gap:2vh}.photo{max-height:none}.price{font-size:clamp(48px,11vw,110px)}h1{font-size:clamp(30px,7vw,64px)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <header>
+    <img src="/eletro-armin-texto.png" alt="Eletro Armin — desde 1986">
+    <div class="headline">Conjuntos completos<br><strong>para o seu descanso</strong></div>
+  </header>
+  <main id="main"><div class="message">Carregando a vitrine…</div></main>
+  <footer>
+    <span>Rua Osvaldo Aranha, 555 — Centro · Venâncio Aires/RS</span>
+    <span class="slogan">A qualidade é o nosso melhor produto</span>
+    <span>WhatsApp (51) 99345-8009 · 3741-1802</span>
+  </footer>
+</div>
+<div class="progress" id="progress"></div>
+<button id="fullscreen" type="button">⛶ Tela cheia</button>
+<script>
+(function(){
+"use strict";
+var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=60000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9};
+var config=window.ARMIN_TV_CONFIG||null;
+var products=[],index=0,timer=null,priceTimer=null,startedAt=0,raf=null;
+var main=document.getElementById('main'),progress=document.getElementById('progress');
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function brl(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function priceParts(v){var s=brl(v).replace(/^R\$\s*/,'');var p=s.split(',');return{int:p[0],cents:p[1]||'00'}}
+function validImage(v){
+  if(typeof v!=='string')return null;
+  if(/^\/(?:catalogo\/[A-Za-z0-9_-]+\.svg|produtos-reais\/[a-z0-9/_-]+\.svg|fallback\.svg)$/.test(v))return v;
+  if(/^\/api\/product-image\?product=[A-Za-z0-9_-]{1,100}&v=[0-9a-f-]{36}&image=[0-5]$/i.test(v))return v;
+  try{var u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch(e){return null}
+}
+function normalize(rows){
+  var now=Date.now();
+  return (Array.isArray(rows)?rows:[]).filter(function(r){
+    return r&&r.available===true&&r.cat==='Camas box'&&typeof r.name==='string'&&r.name.trim();
+  }).map(function(r){
+    var price=Number(r.price),starts=Date.parse(r.offer_starts_at||r.offer_start),ends=Date.parse(r.offer_ends_at||r.offer_end);
+    var validOffer=(!isFinite(starts)||starts<=now)&&(!isFinite(ends)||ends>=now);
+    var images=(Array.isArray(r.images)?r.images:[]).map(validImage).filter(Boolean);
+    return{id:String(r.id),name:r.name,brand:r.brand||'',size:r.size||'',width:Number(r.width_cm)||null,length:Number(r.length_cm)||null,
+      price:isFinite(price)&&price>1?price:0,old:validOffer&&Number(r.old)>price?Number(r.old):0,
+      featured:r.featured===true,img:images[0]||validImage(r.img)||'/fallback.svg'};
+  }).sort(function(a,b){
+    return Number(!(a.price>1))-Number(!(b.price>1))||Number(!(a.old>0))-Number(!(b.old>0))||Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name,'pt-BR');
+  });
+}
+function applyTvSettings(rows){
+  var all=normalize(rows);
+  if(tvSettings.tv_mode!=='selecionados'||!Array.isArray(tvSettings.tv_product_ids)||!tvSettings.tv_product_ids.length)return all;
+  var byId={};all.forEach(function(p){byId[p.id]=p});
+  var picked=tvSettings.tv_product_ids.map(function(id){return byId[String(id)]}).filter(Boolean);
+  return picked.length?picked:all;
+}
+async function fetchCatalog(){
+  if(!config)throw new Error('sem configuração');
+  var headers={apikey:config.supabasePublishableKey};
+  var results=await Promise.allSettled([
+    fetch(config.supabaseUrl+'/rest/v1/catalog_showcase?select=*&limit=1000',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)}),
+    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
+  ]);
+  if(results[1].status==='fulfilled'&&results[1].value.ok){
+    var rows=await results[1].value.json(),row=Array.isArray(rows)?rows[0]:null;
+    if(row){tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;}
+  }
+  if(results[0].status!=='fulfilled'||!results[0].value.ok)throw new Error('catálogo indisponível');
+  return applyTvSettings(await results[0].value.json());
+}
+function render(p){
+  var dims=p.width&&p.length?p.width+' × '+p.length+' cm':'';
+  var meta=[p.size,dims].filter(Boolean).join(' · ');
+  var off=p.old>0&&p.price>0?Math.round((1-p.price/p.old)*100):0;
+  var priceHtml;
+  if(p.price>1){var parts=priceParts(p.price);
+    priceHtml=(p.old>0?'<div class="old">de <s>'+esc(brl(p.old))+'</s></div>':'')+
+      '<div class="price"><small>R$</small>'+esc(parts.int)+'<small>,'+esc(parts.cents)+'</small></div>'+(p.old>0?'<div class="save">Você economiza <strong>'+esc(brl(p.old-p.price))+'</strong></div>':'');
+  }else priceHtml='<div class="price consultar">Consultar preço</div>';
+  main.innerHTML='<section class="photo slide"><img src="'+esc(p.img)+'" alt="'+esc(p.brand+' '+p.name)+'">'+
+    (off>0?'<div class="badge">Oferta · -'+off+'%</div>':'')+'</section>'+
+    '<section class="info slide'+(off>0?' promo':'')+'"><div class="brand">'+esc(p.brand)+'</div><h1>'+esc(p.name)+'</h1>'+
+    (meta?'<div class="meta">'+esc(meta)+'</div>':'')+
+    '<div class="pricebox" id="pricebox">'+priceHtml+'</div></section>';
+  clearTimeout(priceTimer);
+  priceTimer=setTimeout(function(){var box=document.getElementById('pricebox');if(box)box.classList.add('show')},PRICE_DELAY_MS);
+  var next=products[(index+1)%products.length];
+  if(next&&next.img!==p.img){var pre=new Image();pre.src=next.img}
+}
+function tick(){
+  var elapsed=performance.now()-startedAt;
+  progress.style.width=Math.min(100,elapsed/SLIDE_MS*100)+'%';
+  if(elapsed<SLIDE_MS)raf=requestAnimationFrame(tick);
+}
+function show(i){
+  if(!products.length){main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';return}
+  index=((i%products.length)+products.length)%products.length;
+  main.className='anim-'+(index%5);
+  render(products[index]);
+  startedAt=performance.now();cancelAnimationFrame(raf);tick();
+  clearTimeout(timer);timer=setTimeout(function(){show(index+1)},SLIDE_MS);
+}
+async function refresh(first){
+  try{
+    var fresh=await fetchCatalog();
+    if(!fresh.length){if(first)show(0);return}
+    var currentId=products[index]&&products[index].id;
+    var changed=JSON.stringify(fresh)!==JSON.stringify(products);
+    products=fresh;
+    if(first||!currentId){show(0);return}
+    if(changed){
+      var pos=products.findIndex(function(p){return p.id===currentId});
+      if(pos>=0){index=pos;render(products[index])}else show(Math.min(index,products.length-1));
+    }
+  }catch(e){if(first)main.innerHTML='<div class="message">Vitrine temporariamente indisponível.<br>Tentando novamente…</div>'}
+}
+document.getElementById('fullscreen').addEventListener('click',async function(){
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+    if(navigator.wakeLock)await navigator.wakeLock.request('screen').catch(function(){});
+  }catch(e){}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key===' ')show(index+1);
+  if(e.key==='ArrowLeft')show(index-1);
+  if(e.key.toLowerCase()==='f')document.getElementById('fullscreen').click();
+});
+var idleTimer=null;
+function wake(){document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(function(){document.body.classList.add('idle')},3500)}
+['mousemove','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true})});
+wake();
+refresh(true);
+setInterval(function(){refresh(false)},REFRESH_MS);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh(false)});
+})();
+</script>
+</body>
+</html>

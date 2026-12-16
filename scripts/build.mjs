@@ -26,6 +26,9 @@ if(config.adminMode==='supabase'){
 }
 const shareOrigin=process.env.VERCEL_PROJECT_PRODUCTION_URL?'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL:'https://armincolchoes.vercel.app';
 for(const name of ['index.html','painel.html']){const file=path.join(root,'dist',name);let html=liveStorefrontHtml(await readFile(file,'utf8'));if(name==='index.html')html=storefrontUsabilityHtml(html);html=brandAssetsHtml(html,{origin:shareOrigin});await writeFile(file,mobileViewportHtml(html));}
+const tvFile=path.join(root,'dist/tv.html');
+try{const tvConfig=storefront?{supabaseUrl:storefront.supabaseUrl,supabasePublishableKey:storefront.supabasePublishableKey}:null;
+await writeFile(tvFile,(await readFile(tvFile,'utf8')).replace('</head>','<script>window.ARMIN_TV_CONFIG='+JSON.stringify(tvConfig).replace(/</g,'\\u003c')+';</script></head>'));}catch(error){if(error.code!=='ENOENT')throw error;}
 const seo=await generateSeo({root,dist:path.join(root,'dist')});
 console.log('SEO: '+seo.products+' produtos, '+seo.urls+' URLs no sitemap (fonte: '+seo.source+').');
 console.log('Build concluído: dist/ (somente arquivos públicos; painel '+config.adminMode+').');
