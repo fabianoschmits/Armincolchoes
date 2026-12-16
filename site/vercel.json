@@ -1,1 +1,1 @@
-{"cleanUrls":true,"headers":[{"source":"/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}]}
+{"cleanUrls":true,"headers":[{"source":"/painel(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]},{"source":"/api/(.*)","headers":[{"key":"X-Robots-Tag","value":"noindex, nofollow"}]}]}

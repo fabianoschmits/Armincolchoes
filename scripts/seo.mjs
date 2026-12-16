@@ -1,0 +1,264 @@
+// SEO/IA: páginas estáticas legíveis por robôs e IAs, geradas no build a
+// partir do catálogo real (Supabase catalog_showcase). Sem as variáveis do
+// Supabase (build local), usa o snapshot scripts/seo-catalog.json — atualize
+// o snapshot quando o catálogo mudar muito; em produção o build busca ao vivo.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export const ORIGIN = 'https://armincolchoes.vercel.app';
+export const STORE = {
+  name: 'Eletro Armin Colchões',
+  legalName: 'Eletro Armin Comércio Ltda.',
+  slogan: 'A qualidade é o nosso melhor produto',
+  foundingDate: '1986',
+  phone: '+55-51-3741-1802',
+  whatsapp: '5551993458009',
+  address: { street: 'Rua Osvaldo Aranha, 555 — Centro', city: 'Venâncio Aires', region: 'RS', country: 'BR' },
+  instagram: 'https://www.instagram.com/eletroarmin/',
+  brands: ['Anjos', 'Gazin', 'Inducol', 'King Koil', 'Pikolin', 'Probom'],
+};
+
+export const FAQ = [
+  ['Onde fica a Eletro Armin?', 'A loja física fica na Rua Osvaldo Aranha, 555 — Centro, em Venâncio Aires/RS. Telefone (51) 3741-1802 e WhatsApp (51) 99345-8009.'],
+  ['Posso comprar pelo site?', 'O site é o catálogo online da loja: você escolhe os produtos, adiciona ao carrinho e envia pelo WhatsApp para solicitar um orçamento a um vendedor. Não há pagamento pelo site. Também é possível comprar pessoalmente na loja física.'],
+  ['Quais marcas a Eletro Armin trabalha?', 'O catálogo atual tem colchões, camas box, bases e acessórios das marcas Anjos, Gazin, Inducol, King Koil, Pikolin e Probom.'],
+  ['Quais tamanhos de colchão vocês têm?', 'Solteiro (88 × 188 cm), Casal (138 × 188 cm), Queen (158 × 198 cm) e King (193 × 203 cm), conforme o modelo. As medidas exatas, incluindo a altura, aparecem na página de cada produto.'],
+  ['O preço do site é o preço final?', 'Os preços do catálogo são referência e estão sujeitos à confirmação do vendedor, assim como a disponibilidade em estoque. Produtos exibidos como "Consultar preço" ainda não têm preço publicado: solicite o valor pelo WhatsApp, telefone ou na loja.'],
+  ['Quais são as condições de pagamento?', 'As condições de pagamento são combinadas com o vendedor pelo WhatsApp, telefone ou na loja.'],
+  ['Vocês entregam? Qual é o prazo e o frete?', 'Entrega, retirada, prazos e valores são combinados com o vendedor no momento do orçamento, conforme a cidade e o produto.'],
+  ['Como escolho o colchão certo para mim?', 'Use o questionário "Encontre seu colchão" no site, que indica modelos compatíveis pelo tamanho, conforto, tecnologia, tipo, marca e orçamento. Você também pode comparar até 3 modelos lado a lado ou falar com um vendedor pelo WhatsApp.'],
+  ['Como cuido do meu colchão?', 'Gire o colchão trocando a posição da cabeça com a dos pés conforme o manual, use protetor adequado, mantenha o quarto arejado e use uma base firme e compatível. Veja a página de Boas práticas no site para o guia completo.'],
+];
+
+export const slugify = (value) => String(value ?? '')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+export const productSlug = (p) => slugify([p.brand, p.name, p.size, p.sku || p.id].filter(Boolean).join(' '));
+export const hasPrice = (p) => Number.isFinite(Number(p.price)) && Number(p.price) > 1;
+export const priceLabel = (p) => hasPrice(p)
+  ? Number(p.price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  : 'Consultar preço';
+const cleanDesc = (v) => String(v ?? '').replace(/\s*Valor a combinar com o vendedor\.?/gi, '').replace(/Crediário:[^.]*\.?/gi, '').trim();
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const measures = (p) => [p.width_cm, p.length_cm, p.height_cm].filter(Boolean).length >= 2
+  ? `${p.width_cm} × ${p.length_cm}${p.height_cm ? ` × ${p.height_cm}` : ''} cm` : null;
+const waLink = (text) => `https://wa.me/${STORE.whatsapp}?text=${encodeURIComponent(text)}`;
+const absImg = (p) => (typeof p.img === 'string' && p.img.startsWith('/') ? ORIGIN + p.img : `${ORIGIN}/og-image.png`);
+
+export function storeJsonLd() {
+  return {
+    '@type': 'Store',
+    '@id': `${ORIGIN}/#loja`,
+    name: STORE.name,
+    legalName: STORE.legalName,
+    slogan: STORE.slogan,
+    foundingDate: STORE.foundingDate,
+    url: `${ORIGIN}/`,
+    logo: `${ORIGIN}/og-image.png`,
+    image: `${ORIGIN}/og-image.png`,
+    telephone: STORE.phone,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: STORE.address.street,
+      addressLocality: STORE.address.city,
+      addressRegion: STORE.address.region,
+      addressCountry: STORE.address.country,
+    },
+    sameAs: [STORE.instagram],
+    brand: STORE.brands.map((name) => ({ '@type': 'Brand', name })),
+    contactPoint: { '@type': 'ContactPoint', telephone: STORE.phone, contactType: 'sales', areaServed: 'BR', availableLanguage: 'pt-BR' },
+  };
+}
+
+export function faqJsonLd() {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  };
+}
+
+export function productJsonLd(p) {
+  const url = `${ORIGIN}/produto/${productSlug(p)}`;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: [p.brand, p.name, p.size].filter(Boolean).join(' '),
+    description: cleanDesc(p.description) || `${p.name} da ${p.brand} na Eletro Armin, em Venâncio Aires/RS.`,
+    image: absImg(p),
+    url,
+    sku: p.sku || undefined,
+    category: p.cat || undefined,
+    brand: { '@type': 'Brand', name: p.brand },
+    ...(p.color ? { color: p.color } : {}),
+  };
+  if (hasPrice(p)) {
+    ld.offers = {
+      '@type': 'Offer',
+      url,
+      priceCurrency: 'BRL',
+      price: Number(p.price).toFixed(2),
+      availability: p.available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      seller: { '@id': `${ORIGIN}/#loja` },
+    };
+  }
+  return ld;
+}
+
+const CSS = `*{box-sizing:border-box}body{margin:0;font-family:'DM Sans',system-ui,sans-serif;background:#faf7f0;color:#24304d;line-height:1.55}
+a{color:#0b4da2}header{background:#fff;border-bottom:1px solid #e7dfd2;padding:14px 20px}
+header a{font-family:Georgia,serif;font-size:22px;color:#1b2f6b;text-decoration:none;font-weight:700}
+nav.crumbs{max-width:1080px;margin:14px auto 0;padding:0 20px;font-size:13px;color:#6b7280}
+main{max-width:1080px;margin:0 auto;padding:18px 20px 40px}h1{font-family:Georgia,serif;color:#1b2f6b;line-height:1.15}
+.price{font-size:30px;font-weight:800;color:#1b2f6b}.note{color:#6b7280;font-size:14px}
+.cta{display:inline-block;background:#1b2f6b;color:#fff;padding:13px 22px;border-radius:10px;text-decoration:none;font-weight:700;margin:8px 8px 8px 0}
+.cta.wa{background:#128c4a}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{background:#fff;border:1px solid #e7dfd2;border-radius:14px;padding:14px}.card img{width:100%;height:170px;object-fit:cover;border-radius:10px;background:#f1eadd}.card h3{margin:10px 0 4px;font-size:16px}.card .price{font-size:19px}
+table{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:9px 14px;border-bottom:1px solid #eee5d5;text-align:left}
+.hero img{max-width:640px;width:100%;border-radius:16px}footer{background:#1b2f6b;color:#dbe4f5;padding:26px 20px;margin-top:30px}
+footer a{color:#fff}.wrap{max-width:1080px;margin:0 auto}details{background:#fff;border:1px solid #e7dfd2;border-radius:12px;padding:14px 18px;margin:10px 0}
+summary{font-weight:700;color:#1b2f6b;cursor:pointer}`;
+
+function page({ title, description, canonical, jsonLd, crumbs, body, ogType = 'website', image = `${ORIGIN}/og-image.png` }) {
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${canonical}"><meta name="robots" content="index,follow">
+<meta property="og:type" content="${ogType}"><meta property="og:site_name" content="Eletro Armin">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${canonical}"><meta property="og:image" content="${esc(image)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
+<link rel="icon" type="image/png" href="/favicon.png"><style>${CSS}</style>
+<script type="application/ld+json">${JSON.stringify(jsonLd)}</script></head>
+<body><header><a href="/">Eletro Armin Colchões</a> <span class="note">desde 1986 · Venâncio Aires/RS</span></header>
+${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ''}
+<main>${body}</main>
+<footer><div class="wrap"><p><strong>Eletro Armin</strong> — ${esc(STORE.slogan)}.<br>
+${esc(STORE.address.street)}, ${esc(STORE.address.city)}/${esc(STORE.address.region)} ·
+<a href="tel:+555137411802">(51) 3741-1802</a> · <a href="${waLink('Olá! Vim pelo site da Eletro Armin.')}">WhatsApp (51) 99345-8009</a></p>
+<p><a href="/catalogo-completo">Catálogo completo</a> · <a href="/perguntas-frequentes">Perguntas frequentes</a> · <a href="/#/catalogo">Catálogo interativo</a> · <a href="/#/cuidados">Boas práticas</a></p>
+<p class="note">Catálogo online da loja física. Preços e disponibilidade sujeitos à confirmação do vendedor.</p></div></footer>
+</body></html>`;
+}
+
+const card = (p) => `<article class="card"><a href="/produto/${productSlug(p)}"><img src="${esc(p.img || '/og-image.png')}" alt="${esc([p.brand, p.name, p.size].filter(Boolean).join(' '))}" loading="lazy"></a>
+<h3><a href="/produto/${productSlug(p)}">${esc(p.brand)} ${esc(p.name)}</a></h3>
+<p class="note">${esc([p.size, measures(p)].filter(Boolean).join(' · '))}</p>
+<p class="price">${priceLabel(p)}</p></article>`;
+
+const sortProducts = (list) => [...list].sort((a, b) =>
+  (hasPrice(a) ? 0 : 1) - (hasPrice(b) ? 0 : 1) ||
+  String(a.brand).localeCompare(String(b.brand), 'pt-BR') ||
+  String(a.name).localeCompare(String(b.name), 'pt-BR'));
+
+export async function fetchCatalog(root, env = process.env) {
+  const url = env.SUPABASE_URL, key = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
+  if (url && key) {
+    try {
+      const res = await fetch(`${url}/rest/v1/catalog_showcase?select=id,name,brand,cat,size,comfort,description,width_cm,length_cm,height_cm,color,available,price,old,img,images,sku&order=brand.asc,name.asc`,
+        { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length) return { products: rows, source: 'supabase' };
+      }
+      console.warn('SEO: Supabase respondeu sem produtos, usando snapshot.');
+    } catch (e) { console.warn('SEO: falha ao buscar catálogo, usando snapshot.', e.message); }
+  }
+  const snapshot = JSON.parse(await readFile(path.join(root, 'scripts/seo-catalog.json'), 'utf8'));
+  return { products: snapshot, source: 'snapshot' };
+}
+
+export async function generateSeo({ root, dist, env = process.env } = {}) {
+  const { products, source } = await fetchCatalog(root, env);
+  const sorted = sortProducts(products);
+  const urls = [`${ORIGIN}/`, `${ORIGIN}/catalogo-completo`, `${ORIGIN}/perguntas-frequentes`];
+  const write = async (rel, html) => {
+    const file = path.join(dist, rel);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, html);
+  };
+
+  for (const p of sorted) {
+    const slug = productSlug(p);
+    urls.push(`${ORIGIN}/produto/${slug}`);
+    const title = `${p.brand} ${p.name}${p.size ? ` ${p.size}` : ''} | Eletro Armin Venâncio Aires`;
+    const desc = `${p.brand} ${p.name}${p.size ? ` tamanho ${p.size}` : ''}${measures(p) ? ` (${measures(p)})` : ''} na Eletro Armin, Venâncio Aires/RS. ${hasPrice(p) ? `${priceLabel(p)} de referência.` : 'Consulte o preço com o vendedor.'} Peça pelo WhatsApp (51) 99345-8009.`;
+    const specs = [['Marca', p.brand], ['Categoria', p.cat], ['Tamanho', p.size], ['Medidas', measures(p)],
+      ['Conforto', p.comfort], ['Cor', p.color], ['Código de referência', p.sku]]
+      .filter(([, v]) => v).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+    const related = sorted.filter((o) => o.brand === p.brand && o.id !== p.id).slice(0, 4);
+    await write(`produto/${slug}.html`, page({
+      title, description: desc, canonical: `${ORIGIN}/produto/${slug}`, ogType: 'product',
+      image: absImg(p), jsonLd: productJsonLd(p),
+      crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › <a href="/marca/${slugify(p.brand)}">${esc(p.brand)}</a> › ${esc(p.name)}`,
+      body: `<h1>${esc(p.brand)} ${esc(p.name)}${p.size ? ` — ${esc(p.size)}` : ''}</h1>
+<div class="hero"><img src="${esc(p.img || '/og-image.png')}" alt="${esc(title)}"></div>
+<p class="price">${priceLabel(p)}</p>
+<p class="note">${hasPrice(p) ? 'Preço de referência do catálogo, sujeito à confirmação do vendedor.' : 'Este produto ainda não tem preço publicado: consulte o valor com o vendedor.'} Disponibilidade em estoque a confirmar.</p>
+<p>${esc(cleanDesc(p.description))}</p>
+<table>${specs}</table>
+<p><a class="cta wa" href="${waLink(`Olá! Tenho interesse no ${p.brand} ${p.name}${p.size ? ` ${p.size}` : ''}${p.sku ? ` (cód. ${p.sku})` : ''} que vi no site.`)}">Pedir pelo WhatsApp</a>
+<a class="cta" href="/#/produto/${encodeURIComponent(p.id)}">Ver no catálogo interativo</a></p>
+${related.length ? `<h2>Outros modelos ${esc(p.brand)}</h2><div class="grid">${related.map(card).join('')}</div>` : ''}`,
+    }));
+  }
+
+  const byBrand = new Map(), byCat = new Map();
+  for (const p of sorted) {
+    if (!byBrand.has(p.brand)) byBrand.set(p.brand, []);
+    byBrand.get(p.brand).push(p);
+    if (p.cat) { if (!byCat.has(p.cat)) byCat.set(p.cat, []); byCat.get(p.cat).push(p); }
+  }
+  for (const [brand, list] of byBrand) {
+    urls.push(`${ORIGIN}/marca/${slugify(brand)}`);
+    await write(`marca/${slugify(brand)}.html`, page({
+      title: `Colchões ${brand} em Venâncio Aires | Eletro Armin`,
+      description: `Modelos ${brand} do catálogo da Eletro Armin em Venâncio Aires/RS: ${list.length} produtos com tamanhos e preços de referência. Peça pelo WhatsApp (51) 99345-8009.`,
+      canonical: `${ORIGIN}/marca/${slugify(brand)}`,
+      jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Colchões ${brand}`, url: `${ORIGIN}/marca/${slugify(brand)}`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
+      crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › ${esc(brand)}`,
+      body: `<h1>Colchões e camas ${esc(brand)}</h1><p>${list.length} produtos ${esc(brand)} no catálogo da Eletro Armin, em Venâncio Aires/RS. Preços de referência, sujeitos à confirmação do vendedor.</p><div class="grid">${list.map(card).join('')}</div>`,
+    }));
+  }
+  for (const [cat, list] of byCat) {
+    urls.push(`${ORIGIN}/categoria/${slugify(cat)}`);
+    await write(`categoria/${slugify(cat)}.html`, page({
+      title: `${cat} em Venâncio Aires | Eletro Armin`,
+      description: `${cat} no catálogo da Eletro Armin em Venâncio Aires/RS: ${list.length} produtos das marcas ${STORE.brands.join(', ')}. Peça pelo WhatsApp (51) 99345-8009.`,
+      canonical: `${ORIGIN}/categoria/${slugify(cat)}`,
+      jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat, url: `${ORIGIN}/categoria/${slugify(cat)}`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
+      crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › ${esc(cat)}`,
+      body: `<h1>${esc(cat)}</h1><p>${list.length} produtos nesta categoria. Preços de referência, sujeitos à confirmação do vendedor.</p><div class="grid">${list.map(card).join('')}</div>`,
+    }));
+  }
+
+  await write('catalogo-completo.html', page({
+    title: 'Catálogo completo de colchões | Eletro Armin Venâncio Aires',
+    description: `Todos os ${sorted.length} produtos do catálogo da Eletro Armin em Venâncio Aires/RS: colchões, camas box, bases e acessórios ${STORE.brands.join(', ')}.`,
+    canonical: `${ORIGIN}/catalogo-completo`,
+    jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Catálogo completo', url: `${ORIGIN}/catalogo-completo`, isPartOf: { '@id': `${ORIGIN}/#loja` } },
+    crumbs: `<a href="/">Início</a> › Catálogo completo`,
+    body: `<h1>Catálogo completo</h1><p>${sorted.length} produtos · marcas: ${[...byBrand.keys()].map((b) => `<a href="/marca/${slugify(b)}">${esc(b)}</a>`).join(' · ')}</p>
+<p>Categorias: ${[...byCat.keys()].map((c) => `<a href="/categoria/${slugify(c)}">${esc(c)}</a>`).join(' · ')}</p>
+<div class="grid">${sorted.map(card).join('')}</div>`,
+  }));
+
+  await write('perguntas-frequentes.html', page({
+    title: 'Perguntas frequentes | Eletro Armin Colchões',
+    description: 'Onde fica a Eletro Armin, como comprar pelo WhatsApp, marcas, tamanhos, preços, pagamento, entrega e cuidados com o colchão.',
+    canonical: `${ORIGIN}/perguntas-frequentes`,
+    jsonLd: { '@context': 'https://schema.org', ...faqJsonLd() },
+    crumbs: `<a href="/">Início</a> › Perguntas frequentes`,
+    body: `<h1>Perguntas frequentes</h1>${FAQ.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+<p><a class="cta wa" href="${waLink('Olá! Vim pelo site da Eletro Armin e quero atendimento.')}">Falar com um vendedor</a></p>`,
+  }));
+
+  const today = new Date().toISOString().slice(0, 10);
+  await writeFile(path.join(dist, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map((u) => `<url><loc>${u}</loc><lastmod>${today}</lastmod></url>`).join('\n') + '\n</urlset>\n');
+  await writeFile(path.join(dist, 'robots.txt'),
+    `User-agent: *\nAllow: /\nDisallow: /painel\nDisallow: /api/\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+  return { products: sorted.length, urls: urls.length, source };
+}

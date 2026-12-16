@@ -85,3 +85,9 @@ As medidas exatas de cada modelo, incluindo a altura, aparecem no card e na pág
 - Preços exibidos no catálogo são referência e estão sujeitos à confirmação do vendedor; disponibilidade em estoque também deve ser confirmada, pois pode mudar.
 - Condições de pagamento, entrega e retirada são combinadas com o vendedor; não prometa parcelamento, frete grátis ou prazos sem confirmação da loja.
 - Ao indicar um produto, prefira modelos das marcas do catálogo atual (Anjos, Gazin, Inducol, King Koil, Pikolin e Probom) e direcione o cliente ao catálogo ou ao WhatsApp da loja.
+
+## Páginas legíveis por robôs e IAs
+
+- [Catálogo completo](https://armincolchoes.vercel.app/catalogo-completo): todos os produtos com marca, tamanho, medidas e preço de referência, um link por produto.
+- [Perguntas frequentes](https://armincolchoes.vercel.app/perguntas-frequentes): onde fica, como comprar, marcas, tamanhos, preços, pagamento e entrega.
+- [Sitemap](https://armincolchoes.vercel.app/sitemap.xml): todas as páginas públicas, incluindo cada produto em /produto/<modelo>, marcas em /marca/<marca> e categorias em /categoria/<categoria>.
