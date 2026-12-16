@@ -11,7 +11,8 @@ const GROUPS = [
   {route:'familias',label:'Famílias de produtos',icon:'layers'}
  ]},
  {id:'divulgacao',label:'Divulgação',items:[
-  {route:'colecoes',label:'Catálogos personalizados',icon:'book-open'}
+  {route:'colecoes',label:'Catálogos personalizados',icon:'book-open'},
+  {route:'vitrine',label:'Propagandas de Vitrine',icon:'tv',adminOnly:true}
  ]},
  {id:'gestao',label:'Gestão da loja',items:[
   {route:'entregas',label:'Entregas e fretes',icon:'truck'},
@@ -31,7 +32,7 @@ const TITLES = {
  rascunhos:'Rascunhos',pausados:'Pausados','sem-estoque':'Sem estoque',excluidos:'Excluídos',
  marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',
  colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',
- configuracoes:'Configurações da loja',equipe:'Equipe',logs:'Logs e auditoria',
+ configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine',equipe:'Equipe',logs:'Logs e auditoria',
  perfil:'Editar perfil',senha:'Trocar senha',novo:'Novo anúncio',editar:'Editar anúncio'
 };
 
@@ -83,7 +84,8 @@ const ICONS = {
  logs:'<path d="M3 5h1"/><path d="M3 12h1"/><path d="M3 19h1"/><path d="M8 5h1"/><path d="M8 12h1"/><path d="M8 19h1"/><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/>',
  user:'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
  key:'<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
- plus:'<path d="M5 12h14"/><path d="M12 5v14"/>'
+ plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+ tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'
 };
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
@@ -126,7 +128,7 @@ function routeParts(route){
 export function routeTitle(route){
  const [key,detail]=routeParts(route);
  if(key==='equipe'&&detail==='novo')return 'Criar conta de vendedor';
- if(key==='configuracoes')return {loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas',tv:'Configurações · TV da vitrine'}[detail]||TITLES.configuracoes;
+ if(key==='configuracoes')return {loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas',tv:'Propagandas de Vitrine'}[detail]||TITLES.configuracoes;
  return Object.hasOwn(TITLES,key)?TITLES[key]:TITLES.inicio;
 }
 

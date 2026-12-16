@@ -120,7 +120,7 @@ export function panelSkeleton(route, message) {
   if (listTitles[route]) return status + skeletonAdsList(route, listTitles[route]);
   if (route === 'editar' || route === 'novo') return status + skeletonEditor();
   if (route === 'estatisticas') return status + skeletonStats();
-  if (route === 'configuracoes') return status + skeletonSettings();
+  if (route === 'configuracoes' || route === 'vitrine') return status + skeletonSettings();
   if (route === 'equipe') return status + head('Equipe', 'Consulte os contatos e gerencie quem pode acessar o painel.', true) +
     '<section class="card team-directory"><div class="listheading"><h2>Contas da equipe</h2></div>' + skeletonTeam() + '</section>';
   if (route === 'logs') return status + head('Logs e auditoria', 'Alterações no catálogo, configurações e registros de conexão da equipe.') + skeletonAudit();
