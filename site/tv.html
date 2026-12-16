@@ -15,7 +15,7 @@
 html,body{height:100%;overflow:hidden;background:linear-gradient(135deg,#eef6fd 0%,#d7eafa 55%,#bcdcf5 100%);font-family:"DM Sans",system-ui,sans-serif;color:var(--ink)}
 body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(27,47,107,.10) 1.4px,transparent 1.5px);background-size:26px 26px;pointer-events:none}
 body.idle{cursor:none}
-.stage{position:relative;height:100dvh;display:flex;flex-direction:column;padding:1.6vh 2vw}
+.stage{position:relative;z-index:2;height:100dvh;display:flex;flex-direction:column;padding:1.6vh 2vw}
 header{display:flex;align-items:center;justify-content:space-between;gap:2vw;z-index:3}
 header img{height:6.5vh;max-height:72px;width:auto}
 .headline{font-family:Archivo,sans-serif;font-style:italic;font-weight:800;color:var(--blue);font-size:clamp(18px,2.6vw,44px);letter-spacing:.01em;text-align:right;transition:opacity .45s ease,transform .45s ease}
@@ -82,13 +82,20 @@ html[data-tv-theme="padrao"] .installments strong{color:var(--navy)}
 html[data-tv-theme="padrao"] .save{background:#182e46}
 html[data-tv-theme="padrao"] .badge{background:var(--red)}
 html[data-tv-theme="padrao"] #fullscreen{background:#182e46}
-/* Comemorativo: moldura fixa sobre a tela toda, sempre visivel, fora das fotos. */
-.celebration{position:fixed;inset:0;z-index:6;pointer-events:none;display:none}
+/* Comemorativo: faixas proprias reservadas (topo/rodape), nunca sobre textos ou fotos.
+   O conteudo encolhe para caber entre as faixas; neve fica atras de tudo. */
+.celebration{position:fixed;inset:0;z-index:1;pointer-events:none;display:none}
 html[data-tv-celebration="natal"] .celebration{display:block}
-.celebration .lights{position:absolute;top:0;left:0;right:0;height:7vh;min-height:44px;background:url(/natal/pisca.svg) repeat-x top center/auto 100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
-.celebration .wreath{position:absolute;top:5.5vh;right:1.2vw;width:11vh;height:11vh;background:url(/natal/guirlanda.svg) no-repeat center/contain}
-.celebration .garland{position:absolute;left:0;right:0;bottom:0;height:5vh;min-height:30px;background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.92}
-.celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.9) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.65) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.55}
+html[data-tv-celebration="natal"] .stage{padding-top:8.2vh;padding-bottom:6.4vh}
+html[data-tv-celebration="natal"] .photo{max-height:72vh}
+.celebration .lights{position:absolute;top:0;left:0;right:0;height:7.6vh;min-height:48px}
+.celebration .lights::before{content:"";position:absolute;top:0;left:0;right:0;height:14px;background:linear-gradient(180deg,#14532d,#1b6b3a);box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.celebration .bulb{position:absolute;top:12px;width:1.15vh;height:1.15vh;min-width:9px;min-height:9px;border-radius:50%;transform:translateX(-50%);animation:twinkle 1.6s ease-in-out infinite alternate}
+.celebration .bulb::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:var(--drop,10px);background:rgba(20,60,35,.75);transform:translateX(-50%)}
+@keyframes twinkle{from{opacity:.25;filter:brightness(.75)}to{opacity:1;filter:brightness(1.55)}}
+.celebration .wreath{position:absolute;top:.4vh;left:50%;transform:translateX(-50%);width:6.4vh;height:6.4vh;background:url(/natal/guirlanda.svg) no-repeat center/contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+.celebration .garland{position:absolute;left:0;right:0;bottom:0;height:5.6vh;min-height:34px;background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.95}
+.celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
 @keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
 @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.2fr 1fr;gap:2vh}.photo{max-height:none}.price{font-size:clamp(48px,11vw,110px)}h1{font-size:clamp(30px,7vw,64px)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
@@ -238,6 +245,24 @@ document.addEventListener('keydown',function(e){
 var idleTimer=null;
 function wake(){document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(function(){document.body.classList.add('idle')},3500)}
 ['mousemove','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true})});
+/* Pisca-pisca: lampadas individuais, cada uma com ritmo e atraso proprios (aleatorio). */
+(function(){
+  var box=document.querySelector('.celebration .lights');if(!box)return;
+  var colors=['#ff3b30','#ffd60a','#32d74b','#0a84ff','#ff9f0a','#ff6482','#64d2ff'];
+  var n=Math.max(28,Math.round(window.innerWidth/46));
+  for(var i=0;i<n;i++){
+    var b=document.createElement('span');b.className='bulb';
+    var c=colors[Math.floor(Math.random()*colors.length)];
+    b.style.left=((i+.5)/n*100)+'%';
+    b.style.top=(16+Math.random()*26)+'px';
+    b.style.setProperty('--drop',(6+Math.random()*22)+'px');
+    b.style.background='radial-gradient(circle at 35% 35%,#fff 0%,'+c+' 45%,'+c+' 100%)';
+    b.style.boxShadow='0 0 14px 5px '+c+',0 0 34px 12px '+c+'66';
+    b.style.animationDuration=(0.7+Math.random()*1.7).toFixed(2)+'s';
+    b.style.animationDelay=(-Math.random()*2.4).toFixed(2)+'s';
+    box.appendChild(b);
+  }
+})();
 wake();
 refresh(true);
 setInterval(function(){refresh(false)},REFRESH_MS);

@@ -31,3 +31,9 @@ test('TV: temas azul/padrao, comemorativo fixo, 10x menor',()=>{
   assert.match(tv,/data-tv-celebration="natal"/);assert.match(tv,/class="celebration"/);
   assert.match(tv,/\.installments\{margin-top:1\.2vh;font-size:clamp\(18px,1\.9vw,36px\)/);
 });
+test('TV Natal: faixas reservadas sem texto por baixo, pisca aleatorio individual',()=>{
+  assert.match(tv,/data-tv-celebration="natal"\] \.stage\{padding-top:8\.2vh;padding-bottom:6\.4vh\}/);
+  assert.match(tv,/\.celebration\{[^}]*z-index:1/);
+  assert.match(tv,/className='bulb'/);assert.match(tv,/Math\.random\(\)\*1\.7/);
+  assert.match(tv,/@keyframes twinkle/);
+});
