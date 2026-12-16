@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800&family=DM+Sans:wght@400;500;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--navy:#1b2f6b;--blue:#0b4da2;--red:#e30613;--ice:#e3f0fb;--ink:#16213d;--lights-h:clamp(40px,8.6vh,92px);--garland-h:clamp(30px,6.6vh,70px)}
+:root{--navy:#1b2f6b;--blue:#0b4da2;--red:#e30613;--ice:#e3f0fb;--ink:#16213d;--lights-h:clamp(40px,8.6vh,92px)}
 html{background:#d7eafa}html,body{height:100%;width:100%;overflow:hidden;background:linear-gradient(135deg,#eef6fd 0%,#d7eafa 55%,#bcdcf5 100%);font-family:"DM Sans",system-ui,sans-serif;color:var(--ink)}
 body::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(27,47,107,.10) 1.4px,transparent 1.5px);background-size:26px 26px;pointer-events:none}
 body.idle{cursor:none}
@@ -82,18 +82,16 @@ html[data-tv-theme="padrao"] .installments strong{color:var(--navy)}
 html[data-tv-theme="padrao"] .save{background:#182e46}
 html[data-tv-theme="padrao"] .badge{background:var(--red)}
 html[data-tv-theme="padrao"] #fullscreen{background:#182e46}
-/* Comemorativo: faixas proprias reservadas (topo/rodape), nunca sobre textos ou fotos.
+/* Comemorativo: faixa propria reservada no topo, nunca sobre textos ou fotos.
    O conteudo encolhe para caber entre as faixas; neve fica atras de tudo. */
 .celebration{position:fixed;inset:0;z-index:1;pointer-events:none;display:none}
 html[data-tv-celebration="natal"] .celebration{display:block}
-html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh);padding-bottom:calc(var(--garland-h) + .6vh)}
-html[data-tv-celebration="natal"] .progress{bottom:var(--garland-h)}
+html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh)}
 .celebration .lights{position:absolute;top:0;left:0;right:0;height:var(--lights-h);background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
 /* Brilho colorido na frente do pisca de sempre: acende e apaga de uma vez
    (sem fade), trechos com ritmo proprio para piscar aleatorio e mais forte. */
-.celebration .lights .glow{position:absolute;inset:0;background:url(/natal/pisca-tv.svg) repeat-x top center/auto 100%;filter:brightness(1.4) saturate(1.45) drop-shadow(0 0 5px rgba(255,214,10,.9)) drop-shadow(0 0 11px rgba(239,35,60,.7)) drop-shadow(0 0 17px rgba(46,196,182,.55));animation:piscaGlow 1.4s steps(1,end) infinite}
+.celebration .lights .glow{position:absolute;top:0;left:0;right:0;height:calc(var(--lights-h) + 44px);background:url(/natal/pisca-tv.svg) repeat-x top center/auto var(--lights-h);filter:brightness(1.4) saturate(1.45) drop-shadow(0 0 5px rgba(255,214,10,.9)) drop-shadow(0 0 11px rgba(239,35,60,.7)) drop-shadow(0 0 17px rgba(46,196,182,.55));animation:piscaGlow 1.4s steps(1,end) infinite}
 @keyframes piscaGlow{0%,58%{opacity:1}59%,100%{opacity:0}}
-.celebration .garland{position:absolute;left:0;right:0;bottom:0;height:var(--garland-h);background:url(/natal/festao.svg) repeat-x bottom center/auto 100%;opacity:.95}
 .celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
 @keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
 @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.05fr .95fr;gap:1.6vh}.photo{max-height:none}.price{font-size:clamp(42px,min(11vw,9vh),110px)}.promo .price{font-size:clamp(46px,min(12vw,10vh),120px)}h1{font-size:clamp(28px,min(7vw,5.4vh),64px)}.pricebox{margin-top:2vh}}
@@ -109,7 +107,7 @@ html[data-tv-celebration="natal"] .progress{bottom:var(--garland-h)}
   </header>
   <main id="main"><div class="message">Carregando a vitrine…</div></main>
 </div>
-<div class="celebration" aria-hidden="true"><div class="snow"></div><div class="lights"></div><div class="garland"></div></div>
+<div class="celebration" aria-hidden="true"><div class="snow"></div><div class="lights"></div></div>
 <div class="progress" id="progress"></div>
 <button id="fullscreen" type="button">⛶ Tela cheia</button>
 <script>

@@ -32,10 +32,10 @@ test('TV: temas azul/padrao, comemorativo fixo, 10x menor',()=>{
   assert.match(tv,/\.installments\{margin-top:1vh;font-size:clamp\(15px,min\(1\.9vw,4\.2vh\),36px\)/);
 });
 test('TV Natal: faixas reservadas sem texto por baixo, pisca de antes forte aleatorio',()=>{
-  assert.match(tv,/--lights-h:clamp\(40px,8\.6vh,92px\);--garland-h:clamp\(30px,6\.6vh,70px\)/);
-  assert.match(tv,/data-tv-celebration="natal"\] \.stage\{padding-top:calc\(var\(--lights-h\) \+ \.6vh\);padding-bottom:calc\(var\(--garland-h\) \+ \.6vh\)\}/);
+  assert.match(tv,/--lights-h:clamp\(40px,8\.6vh,92px\)/);assert.doesNotMatch(tv,/garland|festao/);
+  assert.match(tv,/data-tv-celebration="natal"\] \.stage\{padding-top:calc\(var\(--lights-h\) \+ \.6vh\)\}/);
   assert.match(tv,/\.celebration \.lights\{[^}]*height:var\(--lights-h\)/);
-  assert.match(tv,/\.celebration \.garland\{[^}]*height:var\(--garland-h\)/);
+  assert.match(tv,/\.glow\{[^}]*height:calc\(var\(--lights-h\) \+ 44px\)[^}]*auto var\(--lights-h\)/);
   assert.doesNotMatch(tv,/min-height:(48|34)px/);
   assert.match(tv,/pisca-tv\.svg/);assert.match(tv,/className='glow'/);
   assert.match(tv,/@keyframes piscaGlow/);
