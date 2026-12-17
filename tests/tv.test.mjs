@@ -56,6 +56,13 @@ test('TV: previa ao vivo no admin antes de salvar',async()=>{
   const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
   assert.match(css,/\.tv-preview\{aspect-ratio:16\/9/);
 });
+test('TV layout: frase maior no meio, logo maior sobre a foto com sombra',()=>{
+  assert.match(tv,/header\{position:relative;display:grid;grid-template-columns:auto 1fr/);
+  assert.match(tv,/header img\{height:min\(104px,12\.5vh\)[^}]*transform:translateY\(3\.8vh\)[^}]*drop-shadow/);
+  assert.match(tv,/\.headline\{justify-self:center;transform:translateX\(-3vw\)[^}]*font-size:clamp\(20px,min\(3\.4vw,7\.4vh\),58px\)[^}]*text-align:center/);
+  assert.doesNotMatch(tv,/\.headline\{[^}]*text-align:right/);
+  assert.match(tv,/\.badge\{position:absolute;bottom:24px;left:24px/);
+});
 test('TV: fila nova entra na troca, sem interromper o atual nem recarregar',()=>{
   assert.match(tv,/pendingProducts=fresh/);
   assert.match(tv,/if\(pendingProducts\)\{[\s\S]*?products=pendingProducts/);
