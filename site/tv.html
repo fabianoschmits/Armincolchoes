@@ -116,9 +116,9 @@ body.preview #fullscreen{display:none}
 <script>
 (function(){
 "use strict";
-var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=60000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum'};
+var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=30000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum'};
 var config=window.ARMIN_TV_CONFIG||null;
-var products=[],rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null;
+var products=[],pendingProducts=null,rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null,refreshTimer=null,refreshing=false,failures=0,wakeLock=null;
 var PREVIEW=new URLSearchParams(location.search).get('preview')==='1';if(PREVIEW)document.body.classList.add('preview');
 var main=document.getElementById('main'),progress=document.getElementById('progress');
 var HEADLINES=[['A qualidade é o nosso','melhor produto'],['Seu descanso merece','mais conforto'],['Dormir bem é','viver melhor'],['Conforto para','todas as noites'],['O descanso que','você merece']];
@@ -215,7 +215,17 @@ function tick(){
   if(elapsed<SLIDE_MS)raf=requestAnimationFrame(tick);
 }
 function show(i){
-  if(!products.length){main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';return}
+  /* Fila nova (precos/produtos/selecao) so entra na troca do anuncio:
+     o atual termina o tempo dele sem interrupcao nem recarregar a pagina. */
+  if(pendingProducts){
+    var currentId=products[index]&&products[index].id;
+    products=pendingProducts;pendingProducts=null;
+    if(products.length){
+      var pos=products.findIndex(function(p){return p.id===currentId});
+      i=pos>=0?pos+1:Math.min(Math.max(i,0),products.length-1);
+    }
+  }
+  if(!products.length){main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';progress.style.width='0';return}
   index=((i%products.length)+products.length)%products.length;
   rotateHeadline();slideCount++;
   main.className='anim-'+(index%5);
@@ -223,25 +233,35 @@ function show(i){
   startedAt=performance.now();cancelAnimationFrame(raf);tick();
   clearTimeout(timer);timer=setTimeout(function(){show(index+1)},SLIDE_MS);
 }
+function scheduleRefresh(ms){clearTimeout(refreshTimer);refreshTimer=setTimeout(function(){refresh(false)},ms)}
 async function refresh(first){
+  if(refreshing)return;refreshing=true;
   try{
     var fresh=await fetchCatalog();
-    if(!fresh.length){if(first)show(0);return}
-    var currentId=products[index]&&products[index].id;
-    var changed=JSON.stringify(fresh)!==JSON.stringify(products);
-    products=fresh;
-    if(first||!currentId){show(0);return}
-    if(changed){
-      var pos=products.findIndex(function(p){return p.id===currentId});
-      if(pos>=0){index=pos;render(products[index])}else show(Math.min(index,products.length-1));
+    failures=0;
+    if(first||!products.length){products=fresh;pendingProducts=null;show(0)}
+    else if(JSON.stringify(fresh)!==JSON.stringify(pendingProducts||products)){
+      pendingProducts=fresh;
+      /* Pre-carrega as fotos da fila nova para a troca ser limpa. */
+      fresh.slice(0,6).forEach(function(p){var pre=new Image();pre.src=p.img});
     }
-  }catch(e){if(first)main.innerHTML='<div class="message">Vitrine temporariamente indisponível.<br>Tentando novamente…</div>'}
+    scheduleRefresh(REFRESH_MS);
+  }catch(e){
+    /* Rede caiu: mantem a fila atual rodando e tenta de novo com espera
+       crescente (5s..60s), sem travar nem mostrar erro na vitrine. */
+    failures++;
+    if(first&&!products.length)main.innerHTML='<div class="message">Vitrine temporariamente indisponível.<br>Tentando novamente…</div>';
+    scheduleRefresh(Math.min(60000,5000*Math.pow(2,Math.min(failures-1,4))));
+  }finally{refreshing=false}
+}
+async function keepAwake(){
+  try{if(navigator.wakeLock&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',function(){wakeLock=null})}}catch(e){}
 }
 document.getElementById('fullscreen').addEventListener('click',async function(){
   try{
     if(document.fullscreenElement)await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
-    if(navigator.wakeLock)await navigator.wakeLock.request('screen').catch(function(){});
+    keepAwake();
   }catch(e){}
 });
 document.addEventListener('keydown',function(e){
@@ -280,10 +300,17 @@ if(PREVIEW){
   });
   if(window.parent!==window)window.parent.postMessage({type:'armin-tv-preview-ready'},location.origin);
 }
-wake();
+wake();keepAwake();
 refresh(true);
-setInterval(function(){refresh(false)},REFRESH_MS);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh(false)});
+/* TV desacompanhada: volta da rede/aba/foco busca na hora; vigia destrava
+   a troca se o navegador dormir ou atrasar o temporizador. */
+window.addEventListener('online',function(){scheduleRefresh(0)});
+window.addEventListener('focus',function(){scheduleRefresh(0)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){keepAwake();scheduleRefresh(0)}});
+document.addEventListener('fullscreenchange',keepAwake);
+setInterval(function(){
+  if(products.length&&startedAt&&performance.now()-startedAt>SLIDE_MS+15000)show(index+1);
+},5000);
 })();
 </script>
 </body>

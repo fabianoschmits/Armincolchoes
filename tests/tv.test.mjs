@@ -9,7 +9,7 @@ test('TV: sem link no site, noindex, tela cheia',()=>{
   assert.doesNotMatch(index,/href="\/tv"/);
 });
 test('TV: so conjuntos completos, atualiza sozinha sem recarregar',()=>{
-  assert.match(tv,/r\.cat==='Camas box'/);assert.match(tv,/REFRESH_MS=60000/);
+  assert.match(tv,/r\.cat==='Camas box'/);assert.match(tv,/REFRESH_MS=30000/);
   assert.match(tv,/setInterval/);assert.doesNotMatch(tv,/location\.reload/);
 });
 test('TV: promocao riscada com destaque e animacoes variadas',()=>{
@@ -55,4 +55,12 @@ test('TV: previa ao vivo no admin antes de salvar',async()=>{
   assert.match(commercial,/sendTvPreview/);assert.match(commercial,/tv_product_ids:\[\.\.\.tvOrdered\]/);
   const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
   assert.match(css,/\.tv-preview\{aspect-ratio:16\/9/);
+});
+test('TV: fila nova entra na troca, sem interromper o atual nem recarregar',()=>{
+  assert.match(tv,/pendingProducts=fresh/);
+  assert.match(tv,/if\(pendingProducts\)\{[\s\S]*?products=pendingProducts/);
+  assert.doesNotMatch(tv,/render\(products\[index\]\)\}else show/);
+  assert.match(tv,/addEventListener\('online'/);
+  assert.match(tv,/Math\.min\(60000,5000\*Math\.pow/);
+  assert.match(tv,/SLIDE_MS\+15000/);
 });
