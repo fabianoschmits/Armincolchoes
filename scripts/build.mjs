@@ -19,7 +19,7 @@ const storefront=await loadStorefrontConfig(root);
 assertProductionConfig(process.env,{admin:config,storefront});
 await rm(path.join(root,'dist'),{recursive:true,force:true});
 await mkdir(path.join(root,'dist'),{recursive:true});
-await cp(path.join(root,'site'),path.join(root,'dist'),{recursive:true,filter:s=>path.basename(s)!=='vercel.json'});
+await cp(path.join(root,'site'),path.join(root,'dist'),{recursive:true,filter:s=>!['vercel.json','catalogo','painel-data.js','painel.js'].includes(path.basename(s))});
 const generatedStorefront=buildStorefront(await readFile(path.join(root,'site/app.js'),'utf8'),storefront);
 new vm.Script(generatedStorefront,{filename:'generated-app.js'});
 await writeFile(path.join(root,'dist/app.js'),generatedStorefront);
