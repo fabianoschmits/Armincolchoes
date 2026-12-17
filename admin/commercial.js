@@ -194,7 +194,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  async function openShare(id){
   try{const products=await backend.loadPublicProducts();shareProduct=products.find(p=>p.id===id);if(!shareProduct)throw new Error('Este anúncio não está publicado na loja.');const data=productShareData(shareProduct);
    showDialog(dialogHead('Compartilhar produto',data.text)+'<div class="commercial-actions">'+(navigator.share?button('Compartilhar','data-commercial-action="native-share"',true):'')+'<a class="btn out" href="https://wa.me/?text='+encodeURIComponent(data.text+'\n'+data.url)+'" target="_blank" rel="noopener">WhatsApp</a>'+button('Copiar link','data-commercial-action="copy-product"')+(navigator.canShare?button('Compartilhar fotografia','data-commercial-action="photo-share"'):'')+'</div><label class="field">Link direto<input readonly value="'+esc(data.url)+'" aria-label="Link direto do produto"></label><p>A imagem na prévia depende do suporte do aplicativo utilizado.</p>'+errorBox);
-  }catch(error){notify(error.message);}
+  }catch(error){notify(error.message,true);}
  }
  async function collectionShare(item){
   const url=new URL('/#/colecao/'+item.public_token,'https://www.eletroarmincolchoes.com.br').href;
@@ -270,7 +270,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   if(action==='copy-collection'){void copyLink(dialog.querySelector('#collection-share-link').value);return;}
   if(action==='copy-product'&&shareProduct){void copyLink(productShareData(shareProduct).url);return;}
   if(action==='native-share'&&shareProduct){void navigator.share(productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify('Não foi possível compartilhar. Use o link ou o WhatsApp.');});return;}
-  if(action==='photo-share'&&shareProduct){void shareProductPhoto(shareProduct,productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify(error.message);});}
+  if(action==='photo-share'&&shareProduct){void shareProductPhoto(shareProduct,productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify(error.message,true);});}
  });
  return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
 }
