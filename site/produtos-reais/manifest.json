@@ -7,14 +7,14 @@
    "skus": [
     "19099"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Anjos Base Box Royal": {
    "fotos": [],
    "skus": [
     "18091"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Anjos Capa para Formação de Conjunto Hotel Anjos": {
    "fotos": [],
@@ -60,7 +60,7 @@
     "22033",
     "22032"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Gazin Base Box Tradicional": {
    "fotos": [],
@@ -72,7 +72,7 @@
     "20958",
     "21060"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Gazin Cama Box Conjugada Supreme Euro": {
    "fotos": [
@@ -236,7 +236,7 @@
    "skus": [
     "21995"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Inducol Base Box Somier Alpha": {
    "fotos": [
@@ -252,7 +252,7 @@
    "skus": [
     "21867"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Inducol Base Box Somier Columbus": {
    "fotos": [
@@ -326,7 +326,7 @@
    "skus": [
     "17248"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "King Koil Base Box Victória A-19": {
    "fotos": [
@@ -397,14 +397,14 @@
    "skus": [
     "21324"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Probom Base Box Baú Velour": {
    "fotos": [],
    "skus": [
     "21323"
    ],
-   "foto_pendente": true
+   "foto_pendente": false
   },
   "Probom Conjunto Box Master com Pillow": {
    "fotos": [
@@ -429,8 +429,14 @@
   }
  },
  "galeria_por_sku": {
-  "19099": [],
-  "18091": [],
+  "19099": [
+   "/produtos-reais/anjos/base-box-extra-firme/padrao/19099/1-quarto.svg",
+   "/produtos-reais/anjos/base-box-extra-firme/padrao/19099/2-fundo.svg"
+  ],
+  "18091": [
+   "/produtos-reais/anjos/base-box-royal/padrao/18091/1-quarto.svg",
+   "/produtos-reais/anjos/base-box-royal/padrao/18091/2-fundo.svg"
+  ],
   "19335": [
    "/produtos-reais/anjos/capa-para-formacao-de-conjunto-hotel-anjos/padrao/19335/1-quarto.svg",
    "/produtos-reais/anjos/capa-para-formacao-de-conjunto-hotel-anjos/padrao/19335/2-fundo.svg",
@@ -483,14 +489,38 @@
    "/produtos-reais/gazin/base-box-suede-liso/marrom/01-principal.svg",
    "/produtos-reais/gazin/base-box-suede-liso/marrom/02-detalhe.svg"
   ],
-  "22033": [],
-  "22032": [],
-  "21058": [],
-  "21506": [],
-  "21211": [],
-  "21598": [],
-  "20958": [],
-  "21060": [],
+  "22033": [
+   "/produtos-reais/gazin/base-box-suede-new/padrao/22033/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-suede-new/padrao/22033/2-fundo.svg"
+  ],
+  "22032": [
+   "/produtos-reais/gazin/base-box-suede-new/padrao/22032/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-suede-new/padrao/22032/2-fundo.svg"
+  ],
+  "21058": [
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21058/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21058/2-fundo.svg"
+  ],
+  "21506": [
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21506/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21506/2-fundo.svg"
+  ],
+  "21211": [
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21211/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21211/2-fundo.svg"
+  ],
+  "21598": [
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21598/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21598/2-fundo.svg"
+  ],
+  "20958": [
+   "/produtos-reais/gazin/base-box-tradicional/padrao/20958/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-tradicional/padrao/20958/2-fundo.svg"
+  ],
+  "21060": [
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21060/1-quarto.svg",
+   "/produtos-reais/gazin/base-box-tradicional/padrao/21060/2-fundo.svg"
+  ],
   "21937": [
    "/produtos-reais/gazin/cama-box-conjugada-supreme-euro/padrao/21937/1-quarto.svg",
    "/produtos-reais/gazin/cama-box-conjugada-supreme-euro/padrao/21937/2-fundo.svg",
@@ -753,7 +783,10 @@
    "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/01-principal.svg",
    "/produtos-reais/gazin/conjunto-lazzari-com-pillow/sem-cor-informada/02-detalhe.svg"
   ],
-  "21995": [],
+  "21995": [
+   "/produtos-reais/gazin/conjunto-perfect-sleep-ii-massageador/padrao/21995/1-quarto.svg",
+   "/produtos-reais/gazin/conjunto-perfect-sleep-ii-massageador/padrao/21995/2-fundo.svg"
+  ],
   "20101": [
    "/produtos-reais/inducol/base-box-somier-alpha/padrao/20101/1-quarto.svg",
    "/produtos-reais/inducol/base-box-somier-alpha/padrao/20101/2-fundo.svg",
@@ -763,7 +796,10 @@
    "/produtos-reais/inducol/base-box-somier-alpha/_referencias/preto/01-referencia.svg",
    "/produtos-reais/inducol/base-box-somier-alpha/_referencias/preto/02-referencia.svg"
   ],
-  "21867": [],
+  "21867": [
+   "/produtos-reais/inducol/base-box-somier-colony/padrao/21867/1-quarto.svg",
+   "/produtos-reais/inducol/base-box-somier-colony/padrao/21867/2-fundo.svg"
+  ],
   "19251": [
    "/produtos-reais/inducol/base-box-somier-columbus/padrao/19251/1-quarto.svg",
    "/produtos-reais/inducol/base-box-somier-columbus/padrao/19251/2-fundo.svg",
@@ -841,7 +877,10 @@
    "/produtos-reais/king-koil/base-box-somier-xl-black/padrao/20718/2-fundo.svg",
    "/produtos-reais/king-koil/base-box-somier-xl-black/sem-cor-informada/01-principal.svg"
   ],
-  "17248": [],
+  "17248": [
+   "/produtos-reais/king-koil/base-box-somier-xl-extend-life/padrao/17248/1-quarto.svg",
+   "/produtos-reais/king-koil/base-box-somier-xl-extend-life/padrao/17248/2-fundo.svg"
+  ],
   "20631": [
    "/produtos-reais/king-koil/base-box-victoria-a-19/padrao/20631/1-quarto.svg",
    "/produtos-reais/king-koil/base-box-victoria-a-19/padrao/20631/2-fundo.svg",
@@ -902,8 +941,14 @@
    "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/02-detalhe.svg",
    "/produtos-reais/pikolin/conjunto-box-bold-cross-system/gelo/03-detalhe.svg"
   ],
-  "21324": [],
-  "21323": [],
+  "21324": [
+   "/produtos-reais/probom/base-box-bau-kupon/padrao/21324/1-quarto.svg",
+   "/produtos-reais/probom/base-box-bau-kupon/padrao/21324/2-fundo.svg"
+  ],
+  "21323": [
+   "/produtos-reais/probom/base-box-bau-velour/padrao/21323/1-quarto.svg",
+   "/produtos-reais/probom/base-box-bau-velour/padrao/21323/2-fundo.svg"
+  ],
   "21150": [
    "/produtos-reais/probom/conjunto-box-master-com-pillow/padrao/21150/1-quarto.svg",
    "/produtos-reais/probom/conjunto-box-master-com-pillow/padrao/21150/2-fundo.svg",
@@ -980,9 +1025,12 @@
   ]
  },
  "padrao": {
-  "descricao": "Foto padronizada por SKU: 1 quarto aconchegante (ambiente por modelo, cama reta cabeceira na parede) + 1 fundo azul do site, seguidas das fotos reais de detalhe. Geradas 2026-12-16 a partir das fotos reais, medidas reais por tamanho.",
+  "descricao": "Foto padronizada por SKU: 1 quarto aconchegante (ambiente por modelo, cama reta cabeceira na parede) + 1 fundo azul do site, seguidas das fotos reais de detalhe. Geradas 2026-12-16 a partir das fotos reais, medidas reais por tamanho. Lote 2026-12-17: +15 SKUs antes sem foto (19099,18091,22032,22033,21211,21058,20958,21506,21598,21060,21995,21867,17248,21324,21323), total 96 SKUs.",
   "skus_com_padrao": [
+   "17248",
    "17561",
+   "18091",
+   "19099",
    "19250",
    "19251",
    "19335",
@@ -1003,22 +1051,30 @@
    "20955",
    "20956",
    "20957",
+   "20958",
    "21049",
    "21057",
+   "21058",
    "21059",
+   "21060",
    "21061",
    "21103",
    "21135",
    "21150",
    "21151",
    "21207",
+   "21211",
    "21282",
+   "21323",
+   "21324",
    "21341",
    "21367",
    "21368",
+   "21506",
    "21538",
    "21539",
    "21552",
+   "21598",
    "21612",
    "21613",
    "21614",
@@ -1040,6 +1096,7 @@
    "21846",
    "21864",
    "21865",
+   "21867",
    "21927",
    "21928",
    "21929",
@@ -1050,7 +1107,10 @@
    "21934",
    "21935",
    "21937",
+   "21995",
    "22030",
+   "22032",
+   "22033",
    "22123",
    "22124",
    "22125",
@@ -1388,6 +1448,66 @@
    "22134": [
     "/produtos-reais/gazin/colchao-twins/padrao/22134/1-quarto.svg",
     "/produtos-reais/gazin/colchao-twins/padrao/22134/2-fundo.svg"
+   ],
+   "19099": [
+    "/produtos-reais/anjos/base-box-extra-firme/padrao/19099/1-quarto.svg",
+    "/produtos-reais/anjos/base-box-extra-firme/padrao/19099/2-fundo.svg"
+   ],
+   "18091": [
+    "/produtos-reais/anjos/base-box-royal/padrao/18091/1-quarto.svg",
+    "/produtos-reais/anjos/base-box-royal/padrao/18091/2-fundo.svg"
+   ],
+   "22032": [
+    "/produtos-reais/gazin/base-box-suede-new/padrao/22032/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-suede-new/padrao/22032/2-fundo.svg"
+   ],
+   "22033": [
+    "/produtos-reais/gazin/base-box-suede-new/padrao/22033/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-suede-new/padrao/22033/2-fundo.svg"
+   ],
+   "21211": [
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21211/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21211/2-fundo.svg"
+   ],
+   "21058": [
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21058/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21058/2-fundo.svg"
+   ],
+   "20958": [
+    "/produtos-reais/gazin/base-box-tradicional/padrao/20958/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-tradicional/padrao/20958/2-fundo.svg"
+   ],
+   "21506": [
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21506/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21506/2-fundo.svg"
+   ],
+   "21598": [
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21598/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21598/2-fundo.svg"
+   ],
+   "21060": [
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21060/1-quarto.svg",
+    "/produtos-reais/gazin/base-box-tradicional/padrao/21060/2-fundo.svg"
+   ],
+   "21995": [
+    "/produtos-reais/gazin/conjunto-perfect-sleep-ii-massageador/padrao/21995/1-quarto.svg",
+    "/produtos-reais/gazin/conjunto-perfect-sleep-ii-massageador/padrao/21995/2-fundo.svg"
+   ],
+   "21867": [
+    "/produtos-reais/inducol/base-box-somier-colony/padrao/21867/1-quarto.svg",
+    "/produtos-reais/inducol/base-box-somier-colony/padrao/21867/2-fundo.svg"
+   ],
+   "17248": [
+    "/produtos-reais/king-koil/base-box-somier-xl-extend-life/padrao/17248/1-quarto.svg",
+    "/produtos-reais/king-koil/base-box-somier-xl-extend-life/padrao/17248/2-fundo.svg"
+   ],
+   "21324": [
+    "/produtos-reais/probom/base-box-bau-kupon/padrao/21324/1-quarto.svg",
+    "/produtos-reais/probom/base-box-bau-kupon/padrao/21324/2-fundo.svg"
+   ],
+   "21323": [
+    "/produtos-reais/probom/base-box-bau-velour/padrao/21323/1-quarto.svg",
+    "/produtos-reais/probom/base-box-bau-velour/padrao/21323/2-fundo.svg"
    ]
   }
  }
