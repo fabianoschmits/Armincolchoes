@@ -813,3 +813,14 @@ html{touch-action:manipulation}
 /* Previa viva da TV (Propagandas de Vitrine): miniatura 16:9 da pagina /tv. */
 .tv-preview{aspect-ratio:16/9;width:100%;max-width:860px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#d7eafa;box-shadow:0 12px 30px rgba(27,47,107,.14)}
 .tv-preview iframe{width:100%;height:100%;border:0;display:block}
+
+/* Frases entre anuncios da TV (Propagandas de Vitrine). */
+.tv-messages{border-top:1px solid var(--line);padding-top:18px;margin-top:6px}
+.tv-messages-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.tv-messages-head h3{margin:0 0 4px;font-size:17px}
+.tv-messages-head .form-help{margin:0;max-width:640px}
+.tv-message-list{display:grid;gap:14px;margin-top:14px}
+.tv-message-card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface,#fff)}
+.tv-message-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.tv-message-actions{margin-left:auto}
+@media(max-width:640px){.tv-message-card{padding:12px}.tv-messages-head .btn{width:100%}}

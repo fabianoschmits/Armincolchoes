@@ -140,12 +140,17 @@ body.preview #fullscreen{display:none}
 <script>
 (function(){
 "use strict";
-var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=30000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum'};
+var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=30000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum',tv_messages:null,tv_message_seconds:7,tv_message_every:5};
 var config=window.ARMIN_TV_CONFIG||null;
 var products=[],pendingProducts=null,rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null,refreshTimer=null,refreshing=false,failures=0,wakeLock=null,currentDuration=SLIDE_MS;
-/* Mensagem entre anuncios: a cada 4 a 6 anuncios (aleatorio, pouco
-   frequente), sem repetir ate passar por todas as frases. */
-var adsSinceMessage=0,nextMessageAfter=4+Math.floor(Math.random()*3),showingMessage=false,messageNextIndex=0,messageBag=[],lastMessageTitle='';
+/* Mensagem entre anuncios: frases editaveis no admin (Propagandas de
+   Vitrine), a cada tv_message_every anuncios mais ou menos (varia 1
+   para nao ficar repetitivo), sem repetir ate passar por todas. */
+var adsSinceMessage=0,nextMessageAfter=5,showingMessage=false,messageNextIndex=0,messageBag=[],lastMessageTitle='';
+function messageEvery(){var n=Number(tvSettings.tv_message_every);return n>=1&&n<=30?Math.round(n):5}
+function messageSeconds(){var n=Number(tvSettings.tv_message_seconds);return n>=3&&n<=30?n:7}
+function scheduleNextMessage(){var every=messageEvery();nextMessageAfter=Math.max(1,every-1+Math.floor(Math.random()*3))}
+scheduleNextMessage();
 var PREVIEW=new URLSearchParams(location.search).get('preview')==='1';if(PREVIEW)document.body.classList.add('preview');
 var main=document.getElementById('main'),progress=document.getElementById('progress');
 var HEADLINES=[['A qualidade é o nosso','melhor produto'],['Seu descanso merece','mais conforto'],['Dormir bem é','viver melhor'],['Conforto para','todas as noites'],['O descanso que','você merece']];
@@ -178,19 +183,26 @@ var MESSAGES_NATAL=[
  {eyebrow:'Natal, Doce Lar',title:'O melhor do Natal é a casa cheia de vida!',support:'Conte com todas as nossas opções.'},
  {eyebrow:'Natal, Doce Lar',title:'Cuide do seu lar neste Natal.',support:'A qualidade é o nosso melhor produto.'}
 ];
+function messagePool(){
+  var list=Array.isArray(tvSettings.tv_messages)?tvSettings.tv_messages:null;
+  var natal=document.documentElement.dataset.tvCelebration==='natal';
+  if(!list){var pool=MESSAGES.slice();if(natal)pool=pool.concat(MESSAGES_NATAL);return pool}
+  return list.filter(function(m){return m&&m.active!==false&&typeof m.title==='string'&&m.title.trim()&&(m.celebration!=='natal'||natal)})
+    .map(function(m){return{eyebrow:String(m.eyebrow||''),title:m.title.trim(),support:String(m.support||'')}});
+}
 function pickMessage(){
   if(!messageBag.length){
-    var pool=MESSAGES.slice();
-    if(document.documentElement.dataset.tvCelebration==='natal')pool=pool.concat(MESSAGES_NATAL);
+    var pool=messagePool();
     messageBag=pool.filter(function(m){return m.title!==lastMessageTitle});
     for(var i=messageBag.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=messageBag[i];messageBag[i]=messageBag[j];messageBag[j]=t}
   }
-  var m=messageBag.pop();lastMessageTitle=m.title;return m;
+  var m=messageBag.pop();if(m)lastMessageTitle=m.title;return m;
 }
 function renderMessage(){
-  var m=pickMessage();
+  var m=pickMessage();if(!m)return false;
   main.className='';
-  main.innerHTML='<section class="interstitial slide"><div class="eyebrow">'+esc(m.eyebrow)+'</div><div class="rule"></div><h2>'+esc(m.title)+'</h2><div class="support">'+esc(m.support)+'</div></section>';
+  main.innerHTML='<section class="interstitial slide">'+(m.eyebrow?'<div class="eyebrow">'+esc(m.eyebrow)+'</div>':'')+'<div class="rule"></div><h2>'+esc(m.title)+'</h2>'+(m.support?'<div class="support">'+esc(m.support)+'</div>':'')+'</section>';
+  return true;
 }
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function brl(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
@@ -228,10 +240,12 @@ function applyTvSettings(rows){
   return picked.length?picked:all;
 }
 function applySettings(row){
+  var prevMessages=JSON.stringify(tvSettings.tv_messages||null);
   tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;
   document.documentElement.dataset.tvTheme=row.tv_theme==='padrao'?'padrao':'azul';
   var celebration=row.tv_celebration==='natal'?'natal':'nenhum';
   if(document.documentElement.dataset.tvCelebration!==celebration)messageBag=[];
+  if(JSON.stringify(row.tv_messages||null)!==prevMessages)messageBag=[];
   document.documentElement.dataset.tvCelebration=celebration;
 }
 async function fetchCatalog(){
@@ -239,7 +253,7 @@ async function fetchCatalog(){
   var headers={apikey:config.supabasePublishableKey};
   var results=await Promise.allSettled([
     fetch(config.supabaseUrl+'/rest/v1/catalog_showcase?select=*&limit=1000',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)}),
-    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
+    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration,tv_messages,tv_message_seconds,tv_message_every',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
   ]);
   if(results[1].status==='fulfilled'&&results[1].value.ok){
     var rows=await results[1].value.json(),row=Array.isArray(rows)?rows[0]:null;
@@ -286,15 +300,15 @@ function show(i){
   }
   if(!products.length){showingMessage=false;document.body.classList.remove('showing-message');main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';progress.style.width='0';return}
   i=((i%products.length)+products.length)%products.length;
-  if(!showingMessage&&adsSinceMessage>=nextMessageAfter){
+  if(!showingMessage&&adsSinceMessage>=nextMessageAfter&&messagePool().length){
     /* Intervalo elegante: mensagem da loja, depois segue a fila no
        anuncio que ja era o proximo, sem pular nem repetir produto. */
     showingMessage=true;messageNextIndex=i;
-    adsSinceMessage=0;nextMessageAfter=4+Math.floor(Math.random()*3);
+    adsSinceMessage=0;scheduleNextMessage();
     document.body.classList.add('showing-message');
     clearTimeout(priceTimer);
     renderMessage();
-    currentDuration=Math.min(9000,Math.max(5000,SLIDE_MS));
+    currentDuration=messageSeconds()*1000;
     startedAt=performance.now();cancelAnimationFrame(raf);tick();
     clearTimeout(timer);timer=setTimeout(function(){show(messageNextIndex)},currentDuration);
     return;
@@ -369,7 +383,9 @@ if(PREVIEW){
     previewSettings={tv_mode:d.tv_mode==='selecionados'?'selecionados':'todos',
       tv_product_ids:Array.isArray(d.tv_product_ids)?d.tv_product_ids.map(String).slice(0,200):[],
       tv_seconds:Number(d.tv_seconds)||9,tv_theme:d.tv_theme==='padrao'?'padrao':'azul',
-      tv_celebration:d.tv_celebration==='natal'?'natal':'nenhum'};
+      tv_celebration:d.tv_celebration==='natal'?'natal':'nenhum',
+      tv_messages:Array.isArray(d.tv_messages)?d.tv_messages.slice(0,30):null,
+      tv_message_seconds:Number(d.tv_message_seconds)||7,tv_message_every:Number(d.tv_message_every)||5};
     applySettings(previewSettings);
     adsSinceMessage=0;showingMessage=false;document.body.classList.remove('showing-message');
     if(rawRows){products=applyTvSettings(rawRows);show(0);}

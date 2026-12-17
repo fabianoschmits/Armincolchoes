@@ -23,7 +23,7 @@ test('TV: sem foto cadastrada (fallback/mock) nao aparece',()=>{
 test('TV: config publica injetada no build',()=>{assert.match(build,/ARMIN_TV_CONFIG/)});
 
 test('TV: admin gerencia selecao, ordem e tempo',()=>{
-  assert.match(tv,/store_settings_public\?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration/);
+  assert.match(tv,/store_settings_public\?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration,tv_messages,tv_message_seconds,tv_message_every/);
   assert.match(tv,/tv_mode!=='selecionados'/);
 });
 test('TV: temas azul/padrao, comemorativo fixo, 10x menor',()=>{
@@ -76,7 +76,7 @@ test('TV: mensagens elegantes da loja entre anuncios, pouco frequentes',()=>{
   assert.match(tv,/Um andar inteiro/);
   assert.match(tv,/Dormir bem é qualidade de vida/);
   assert.match(tv,/Pra escolher, tem que ver/);
-  assert.match(tv,/nextMessageAfter=4\+Math\.floor\(Math\.random\(\)\*3\)/);
+  assert.match(tv,/scheduleNextMessage/);assert.match(tv,/tv_message_every/);assert.match(tv,/messageSeconds\(\)\*1000/);
   assert.match(tv,/adsSinceMessage>=nextMessageAfter/);
   assert.match(tv,/class="interstitial slide"/);
   assert.match(tv,/messageNextIndex=i/);
@@ -86,6 +86,19 @@ test('TV: mensagem segue temas e Natal so no comemorativo',()=>{
   assert.match(tv,/data-tv-theme="padrao"\] \.interstitial/);
   assert.match(tv,/data-tv-celebration="natal"\] \.interstitial/);
   assert.match(tv,/Natal, Doce Lar/);
-  assert.match(tv,/dataset\.tvCelebration==='natal'\)pool=pool\.concat\(MESSAGES_NATAL\)/);
+  assert.match(tv,/m\.celebration!=='natal'\|\|natal/);
   assert.match(tv,/body\.showing-message \.headline\{opacity:0\}/);
+});
+
+test('TV frases: admin edita/cria/exclui/ativa, tempo e frequencia',async()=>{
+  const commercial=await readFile(new URL('../admin/commercial.js',import.meta.url),'utf8');
+  assert.match(commercial,/Frases entre os anúncios/);
+  assert.match(commercial,/tv-message-new/);assert.match(commercial,/tv-message-delete/);
+  assert.match(commercial,/data-tv-message-field="active"/);
+  assert.match(commercial,/tv_message_every/);assert.match(commercial,/tv_message_seconds/);
+  const model=await readFile(new URL('../admin/commercial-model.js',import.meta.url),'utf8');
+  assert.match(model,/result\.tv_messages=/);assert.match(model,/tv_message_seconds/);
+  const migration=await readFile(new URL('../supabase/migrations/20261217000200_tv_frases.sql',import.meta.url),'utf8');
+  assert.match(migration,/tv_messages jsonb/);assert.match(migration,/A qualidade é o nosso melhor produto/);
+  assert.match(tv,/messagePool\(\)\.length/);
 });

@@ -80,5 +80,11 @@ export function validateStoreSettings(data={}){
  result.tv_product_ids=[...new Set(tvIds)];
  result.tv_seconds=number(data.tv_seconds??9,4,60,true);
  result.tv_theme=data.tv_theme==='padrao'?'padrao':'azul';
- result.tv_celebration=['nenhum','natal'].includes(data.tv_celebration)?data.tv_celebration:'nenhum';return result;
+ result.tv_celebration=['nenhum','natal'].includes(data.tv_celebration)?data.tv_celebration:'nenhum';
+ const tvMessages=Array.isArray(data.tv_messages)?data.tv_messages:[];
+ if(tvMessages.length>30)throw invalid('A TV aceita até 30 frases.');
+ result.tv_messages=tvMessages.map(item=>{if(!item||typeof item!=='object'||Array.isArray(item))throw invalid('Frase da TV inválida.');
+  return{eyebrow:text(item.eyebrow,60),title:text(item.title,160,true),support:text(item.support,200),active:item.active!==false,celebration:item.celebration==='natal'?'natal':'sempre'};});
+ result.tv_message_seconds=number(data.tv_message_seconds??7,3,30,true);
+ result.tv_message_every=number(data.tv_message_every??5,1,30,true);return result;
 }
