@@ -9,29 +9,29 @@ import { installmentLabel, productSlug, renderSeoRoute } from '../scripts/seo.mj
 
 const appSource = await readFile(new URL('../site/app.js', import.meta.url), 'utf8');
 
-test('fonte única 10x: padrão, anúncio e loja reduzem, nunca acima do menor', () => {
+test('fonte única 10x sem juros: parcela legada do anúncio não reduz, só teto da loja', () => {
   assert.equal(effectiveInstallments({}, undefined), 10);
-  assert.equal(effectiveInstallments({ installments: 6 }, 12), 6, 'respeita o anúncio');
-  assert.equal(effectiveInstallments({ installments: 12 }, 10), 10, 'respeita o teto da loja');
+  assert.equal(effectiveInstallments({ installments: 6 }, undefined), 10, 'ignora parcela legada do anúncio');
+  assert.equal(effectiveInstallments({ installments: 5 }, 10), 10, 'respeita o teto da loja');
   assert.equal(effectiveInstallments({ installments: 10 }, 6), 6, 'loja pode reduzir');
   assert.equal(effectiveInstallments({ installments: 0 }, 99), 10, 'inválido volta ao padrão');
   assert.match(paymentPlanLabel({ price: 2000, available: true }), /ou 10x de R\$\s200,00 sem juros/);
-  assert.match(paymentPlanLabel({ price: 2000, available: true, installments: 6, interest_free: true }, 12), /ou 6x de/);
-  assert.match(paymentPlanLabel({ price: 2000, available: true, interestFree: false }), /10x de .* no cartão/);
+  assert.match(paymentPlanLabel({ price: 2000, available: true, installments: 5, interest_free: false }), /ou 10x de R\$\s200,00 sem juros/);
+  assert.match(paymentPlanLabel({ price: 2000, available: true, interestFree: false }), /10x de .* sem juros/);
   assert.equal(paymentPlanLabel({ price: 2000, available: false }), '', 'indisponível sem parcela');
   assert.equal(paymentPlanLabel({ price: 0, available: true, priceOnRequest: true }), '', 'consultar preço sem parcela');
   assert.equal(paymentTermsLabel(), 'até 10x sem juros');
   assert.equal(paymentTermsLabel(6), 'até 6x sem juros');
-  assert.match(cartPaymentLabel([{ product: { price: 1000, installments: 10 } }, { product: { price: 500, installments: 6 } }], 12), /até 6x sem juros/);
-  assert.doesNotMatch(cartPaymentLabel([{ product: { price: 1000, interestFree: false } }]), /sem juros/);
+  assert.match(cartPaymentLabel([{ product: { price: 1000, installments: 10 } }, { product: { price: 500, installments: 5, interest_free: false } }]), /até 10x sem juros/);
+  assert.match(cartPaymentLabel([{ product: { price: 1000, interestFree: false } }]), /até 10x sem juros/);
 });
 
 test('WhatsApp divulga o parcelamento da fonte única', () => {
   const item = { name: 'Modelo', brand: 'Gazin', size: 'Queen', available: true, price: 2000, installments: 10, interestFree: true };
-  const text = buildWhatsAppMessage({ name: 'Maria', items: [{ product: item, quantity: 1 }], payment: 'card', delivery: 'pickup', maxInstallments: 12 });
+  const text = buildWhatsAppMessage({ name: 'Maria', items: [{ product: item, quantity: 1 }], payment: 'card', delivery: 'pickup', maxInstallments: 10 });
   assert.match(text, /Cartão — parcelamento em até 10x sem juros, a confirmar com o vendedor/);
-  const six = buildWhatsAppMessage({ name: 'Maria', items: [{ product: { ...item, installments: 6 }, quantity: 1 }], payment: 'card', delivery: 'pickup', maxInstallments: 12 });
-  assert.match(six, /até 6x sem juros/);
+  const legacy = buildWhatsAppMessage({ name: 'Maria', items: [{ product: { ...item, installments: 5, interestFree: false }, quantity: 1 }], payment: 'card', delivery: 'pickup', maxInstallments: 10 });
+  assert.match(legacy, /até 10x sem juros/);
 });
 
 test('checkout: trocar pagamento não quebra (sem #order-installments morto)', async () => {
@@ -106,7 +106,7 @@ test('busca encontra SKU, cor, medida 158x198 e descrição; filtro de preço ma
 
 test('SEO rotula indisponível e respeita parcelas do anúncio', () => {
   const base = { id: '1', sku: '9', brand: 'Gazin', name: 'Opala', size: 'Queen', cat: 'Camas box', price: 2000, img: '/c.svg', images: [] };
-  assert.match(installmentLabel({ ...base, available: true, installments: 6, interest_free: true }), /ou 6x de .* sem juros/);
+  assert.match(installmentLabel({ ...base, available: true, installments: 5, interest_free: false }), /ou 10x de .* sem juros/, 'SEO ignora 5x legado');
   assert.equal(installmentLabel({ ...base, available: false }), '');
   const page = renderSeoRoute('produto', productSlug(base), [{ ...base, available: false }]).body;
   assert.match(page, /Produto indisponível no momento/);
