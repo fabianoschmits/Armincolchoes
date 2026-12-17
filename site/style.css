@@ -482,3 +482,22 @@ html[data-theme="azul-posts"] .offerinstall{background:#1b2f6b}
  .offerhero .copy .btn{align-self:stretch}
 }
 .offerinstall:empty{display:none}
+
+/* Botao de favoritos discreto (Fabiano 17/12): sem circulo branco sobre a
+   foto. Disco translucido escuro bem leve com o coracao menor no canto
+   superior direito; area de toque mantida. No Natal desce para baixo do
+   pisca-pisca, sem ficar sob a decoracao. */
+.product figure .fav{top:4px;right:4px;width:34px;height:34px;background:transparent;border:0;border-radius:50%;box-shadow:none;color:#fff;z-index:4}
+.product figure .fav:before{content:'';position:absolute;inset:3px;border-radius:50%;background:rgba(24,46,70,.20);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);transition:background .2s}
+.product figure .fav svg{position:relative;width:16px;height:16px;stroke-width:1.9;filter:drop-shadow(0 1px 2px rgba(24,46,70,.45))}
+.product figure .fav:hover:before,.product figure .fav:focus-visible:before{background:rgba(24,46,70,.34)}
+.product figure .fav.on{color:#fff}
+.product figure .fav.on:before{background:rgba(165,43,38,.30)}
+.product figure .fav.on svg{fill:#e0483e;stroke:#fff}
+html[data-christmas="on"] .product figure .fav{top:28px}
+@media(max-width:650px){
+ .product figure .fav{width:34px;height:34px;top:3px;right:3px}
+ .product figure .fav:before{inset:4px}
+ .product figure .fav svg{width:15px;height:15px}
+ html[data-christmas="on"] .product figure .fav{top:22px}
+}
