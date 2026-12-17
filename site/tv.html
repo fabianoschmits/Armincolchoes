@@ -97,7 +97,9 @@ html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh
 @media (max-aspect-ratio:1/1){main{grid-template-columns:1fr;grid-template-rows:1.05fr .95fr;gap:1.6vh}.photo{max-height:none}.price{font-size:clamp(42px,min(11vw,9vh),110px)}.promo .price{font-size:clamp(46px,min(12vw,10vh),120px)}h1{font-size:clamp(28px,min(7vw,5.4vh),64px)}.pricebox{margin-top:2vh}}
 @media (min-aspect-ratio:1/1) and (max-height:620px){main{grid-template-columns:1.5fr 1fr;gap:2vw;padding-top:.6vh}header img{height:min(56px,10vh)}.headline{font-size:clamp(15px,min(2.4vw,6vh),34px)}h1{font-size:clamp(24px,min(3.8vw,8.5vh),64px);margin-top:1vh}.meta{margin-top:.8vh}.price{font-size:clamp(38px,min(5.6vw,13vh),100px)}.promo .price{font-size:clamp(42px,min(6.4vw,15vh),120px)}.pricebox{margin-top:1.6vh}.promo .pricebox{padding:1.2vh 1.4vw}.brand::after{margin-top:6px}.save{display:none}}
 body.preview #fullscreen{display:none}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+/* Reduzir movimento (comum no Windows): nunca encurtar a duracao, senao o
+   pisca infinito vira estroboscopio. Animacoes param; pisca fica aceso. */
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.celebration .lights .glow{opacity:1}.pricebox{opacity:1;transform:none}}
 </style>
 </head>
 <body>
