@@ -523,15 +523,19 @@ async function createTeamAccount(form) {
   const data=new FormData(form);
   const fullName=String(data.get('name')||'').trim();
   const normalized=fullName.toLowerCase();
-  const create=async()=>{
-   await operation(async isActive=>{
+  const create=async confirmedIsActive=>{
+   const task=async isActive=>{
     await backend.createStaff({name:String(data.get('name')),email:String(data.get('email')),password:String(data.get('password')),phone:String(data.get('phone'))});
     if(!isActive())return;
-    form.elements.password.value='';notify('Conta de vendedor criada.');location.hash='/equipe';
-   },'#teamerror');
+    form.elements.password.value='';if(dialog.open)dialog.close();notify('Conta de vendedor criada.');location.hash='/equipe';
+   };
+   // A confirmação já roda dentro de operation(); chamar operation() de novo
+   // retornaria na hora por mutationBusy e a conta nunca seria criada.
+   if(confirmedIsActive)await task(confirmedIsActive);
+   else await operation(task,'#teamerror');
   };
   if(normalized&&teamMembers.some(m=>m.active&&String(m.full_name||'').trim().toLowerCase()===normalized)){
-    openConfirmAction({title:'Nome já existe na equipe',description:'Já existe uma conta ativa com o nome "'+fullName+'". Se dois vendedores tiverem o mesmo nome, não será possível entrar apenas pelo nome (será necessário usar o e-mail). Deseja criar mesmo assim?',actionLabel:'Criar mesmo assim',danger:false,errorTarget:'#confirmerror',run:async()=>{dialog.close();await create();}});
+    openConfirmAction({title:'Nome já existe na equipe',description:'Já existe uma conta ativa com o nome "'+fullName+'". Se dois vendedores tiverem o mesmo nome, não será possível entrar apenas pelo nome (será necessário usar o e-mail). Deseja criar mesmo assim?',actionLabel:'Criar mesmo assim',danger:false,errorTarget:'#confirmerror',run:async isActive=>{await create(isActive);}});
     return;
   }
   await create();
@@ -547,15 +551,21 @@ async function saveTeamAccess(form) {
   const self=String(form.dataset.id).toLowerCase()===String(identity.id).toLowerCase();
   const member=(typeof teamMembers!=='undefined'?teamMembers:[]).find(p=>p.user_id===form.dataset.id);
   const payload={userId:form.dataset.id,fullName:form.elements.fullName?.value?.trim()||'',role:self?'admin':form.elements.role.value,active:self?true:form.elements.active.checked,phone:form.elements.phone.value,password:form.elements.password?.value||''};
-  const save=async()=>{await operation(async isActive=>{
+  const save=async confirmedIsActive=>{
+   const task=async isActive=>{
     await backend.updateStaff(payload);
-    if(!isActive())return;dialog.close();notify('Acesso atualizado. Papel: '+(payload.role==='admin'?'Administrador':'Vendedor')+'.');await renderTeam();
-  },'#teamaccesserror');};
+    if(!isActive())return;if(dialog.open)dialog.close();notify('Acesso atualizado. Papel: '+(payload.role==='admin'?'Administrador':'Vendedor')+'.');await renderTeam();
+   };
+   // A confirmação já roda dentro de operation(); chamar operation() de novo
+   // retornaria na hora por mutationBusy e o papel nunca seria alterado.
+   if(confirmedIsActive)await task(confirmedIsActive);
+   else await operation(task,'#teamaccesserror');
+  };
   const roleChanged=member&&!self&&payload.role!==member.role;
   const deactivating=member&&member.active&&!payload.active;
   if(roleChanged||deactivating){
    const parts=[];if(roleChanged)parts.push('mudar o papel para '+(payload.role==='admin'?'Administrador':'Vendedor'));if(deactivating)parts.push('desativar a conta (a pessoa perde o acesso ao painel)');
-   openConfirmAction({title:'Confirmar alteração de acesso',description:'Você vai '+parts.join(' e ')+' de "'+(member.full_name||member.email)+'". Confirmar?',actionLabel:'Confirmar e salvar',danger:deactivating,run:async()=>{dialog.close();await save();}});
+   openConfirmAction({title:'Confirmar alteração de acesso',description:'Você vai '+parts.join(' e ')+' de "'+(member.full_name||member.email)+'". Confirmar?',actionLabel:'Confirmar e salvar',danger:deactivating,run:async isActive=>{await save(isActive);}});
    return;
   }
   await save();
