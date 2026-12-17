@@ -113,11 +113,22 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "armincolchoes\\.vercel\\.app"
+        }
+      ],
+      "destination": "https://www.eletroarmincolchoes.com.br/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
           "type": "host",
-          "value": "armincolchoes.vercel.app"
+          "value": "armincolchoes\\.vercel\\.app"
         }
       ],
       "destination": "https://www.eletroarmincolchoes.com.br/:path*",
