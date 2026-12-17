@@ -64,6 +64,27 @@ h1{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:cl
 #fullscreen{position:fixed;right:22px;bottom:22px;z-index:10;border:0;border-radius:999px;background:var(--navy);color:#fff;font:700 17px "DM Sans",sans-serif;padding:14px 22px;cursor:pointer;box-shadow:0 14px 34px rgba(27,47,107,.4);transition:opacity .4s}
 body.idle #fullscreen{opacity:0;pointer-events:none}
 .message{grid-column:1/-1;text-align:center;font-family:Archivo,sans-serif;font-weight:800;color:var(--navy);font-size:clamp(28px,3.4vw,60px)}
+/* Mensagem elegante entre anuncios (frases da loja): cartao central,
+   sem foto nem preco, seguindo o tema ativo. */
+body.showing-message .headline{opacity:0}
+.interstitial{grid-column:1/-1;align-self:center;justify-self:center;width:min(1220px,94%);max-height:100%;overflow:hidden;text-align:center;position:relative;padding:6.5vh 6vw;border-radius:32px;background:rgba(255,255,255,.68);border:1px solid rgba(27,47,107,.16);box-shadow:0 30px 80px rgba(27,47,107,.22);animation:messagein 1s cubic-bezier(.25,.9,.3,1) both}
+.interstitial::before,.interstitial::after{content:"";position:absolute;border-radius:50%;border:2px solid rgba(11,77,162,.14);pointer-events:none}
+.interstitial::before{width:340px;height:340px;left:-170px;top:-190px}
+.interstitial::after{width:280px;height:280px;right:-140px;bottom:-170px;border-color:rgba(227,6,19,.12)}
+@keyframes messagein{from{opacity:0;transform:translateY(36px) scale(.98)}to{opacity:1;transform:none}}
+.interstitial .eyebrow{font-family:Archivo,sans-serif;font-style:italic;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.18em;font-size:clamp(15px,min(1.7vw,3.6vh),30px)}
+.interstitial .rule{width:96px;height:5px;border-radius:3px;background:var(--red);margin:2.4vh auto}
+.interstitial h2{font-family:Archivo,sans-serif;font-weight:900;color:var(--navy);font-size:clamp(38px,min(5.2vw,11vh),96px);line-height:1.06;letter-spacing:-.01em;text-wrap:balance}
+.interstitial .support{margin-top:2.6vh;font-size:clamp(18px,min(2.2vw,4.6vh),38px);font-weight:500;color:#3c4a6b;text-wrap:balance}
+html[data-tv-theme="padrao"] .interstitial{background:rgba(255,253,249,.74);border-color:rgba(146,116,79,.45);border-radius:18px;box-shadow:0 30px 80px rgba(60,45,25,.24)}
+html[data-tv-theme="padrao"] .interstitial::before{border-color:rgba(146,116,79,.22)}
+html[data-tv-theme="padrao"] .interstitial::after{border-color:rgba(165,43,38,.14)}
+html[data-tv-theme="padrao"] .interstitial .eyebrow{font-family:"DM Sans",sans-serif;font-style:normal;letter-spacing:.3em;color:#82694e}
+html[data-tv-theme="padrao"] .interstitial .rule{background:linear-gradient(90deg,#92744f,#c9a86a);height:3px;width:120px}
+html[data-tv-theme="padrao"] .interstitial h2{font-family:"Playfair Display",Georgia,serif;font-weight:600}
+html[data-tv-theme="padrao"] .interstitial .support{color:#72685f}
+html[data-tv-celebration="natal"] .interstitial{border-color:rgba(23,96,58,.38)}
+html[data-tv-celebration="natal"] .interstitial .eyebrow{color:#17603a}
 
 /* Tema padrao: cores do site, requintado (creme, marinho, dourado, Playfair). */
 html[data-tv-theme="padrao"]{--navy:#182e46;--blue:#82694e;--red:#a52b26;--ink:#28221e}
@@ -96,8 +117,8 @@ html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh
 @keyframes piscaGlow{0%,58%{opacity:1}59%,100%{opacity:0}}
 .celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
 @keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
-@media (max-aspect-ratio:1/1){.stage{padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right))}header{gap:3vw;padding:0}header img{height:min(88px,10vh);transform:translateY(2.6vh)}.headline{font-size:clamp(19px,5.4vw,36px);transform:translateX(-2vw)}.headline.swap{transform:translate(-2vw,10px)}main{grid-template-columns:1fr;grid-template-rows:1.05fr .95fr;gap:1.6vh}.photo{max-height:none}.price{font-size:clamp(42px,min(11vw,9vh),110px)}.promo .price{font-size:clamp(46px,min(12vw,10vh),120px)}h1{font-size:clamp(28px,min(7vw,5.4vh),64px)}.pricebox{margin-top:2vh}}
-@media (min-aspect-ratio:1/1) and (max-height:620px){main{grid-template-columns:1.5fr 1fr;gap:2vw;padding-top:.6vh}header img{height:min(68px,13vh);transform:translateY(3.6vh)}.headline{font-size:clamp(17px,min(3vw,7.4vh),40px)}h1{font-size:clamp(24px,min(3.8vw,8.5vh),64px);margin-top:1vh}.meta{margin-top:.8vh}.price{font-size:clamp(38px,min(5.6vw,13vh),100px)}.promo .price{font-size:clamp(42px,min(6.4vw,15vh),120px)}.pricebox{margin-top:1.6vh}.promo .pricebox{padding:1.2vh 1.4vw}.brand::after{margin-top:6px}.save{display:none}}
+@media (max-aspect-ratio:1/1){.stage{padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right))}header{gap:3vw;padding:0}header img{height:min(88px,10vh);transform:translateY(2.6vh)}.headline{font-size:clamp(19px,5.4vw,36px);transform:translateX(-2vw)}.headline.swap{transform:translate(-2vw,10px)}main{grid-template-columns:1fr;grid-template-rows:1.05fr .95fr;gap:1.6vh}.photo{max-height:none}.price{font-size:clamp(42px,min(11vw,9vh),110px)}.promo .price{font-size:clamp(46px,min(12vw,10vh),120px)}h1{font-size:clamp(28px,min(7vw,5.4vh),64px)}.pricebox{margin-top:2vh}.interstitial{padding:5vh 7vw}.interstitial h2{font-size:clamp(34px,min(9vw,7vh),72px)}.interstitial .support{font-size:clamp(17px,4.4vw,30px)}}
+@media (min-aspect-ratio:1/1) and (max-height:620px){main{grid-template-columns:1.5fr 1fr;gap:2vw;padding-top:.6vh}header img{height:min(68px,13vh);transform:translateY(3.6vh)}.headline{font-size:clamp(17px,min(3vw,7.4vh),40px)}h1{font-size:clamp(24px,min(3.8vw,8.5vh),64px);margin-top:1vh}.meta{margin-top:.8vh}.price{font-size:clamp(38px,min(5.6vw,13vh),100px)}.promo .price{font-size:clamp(42px,min(6.4vw,15vh),120px)}.pricebox{margin-top:1.6vh}.promo .pricebox{padding:1.2vh 1.4vw}.brand::after{margin-top:6px}.save{display:none}.interstitial{padding:3.4vh 5vw}.interstitial .rule{margin:1.4vh auto}.interstitial h2{font-size:clamp(30px,min(4.6vw,10vh),72px)}.interstitial .support{margin-top:1.4vh;font-size:clamp(15px,min(2vw,4.4vh),30px)}}
 body.preview #fullscreen{display:none}
 /* Reduzir movimento (comum no Windows): nunca encurtar a duracao, senao o
    pisca infinito vira estroboscopio. Demais animacoes param; pisca mantem o ritmo normal em tempo real. */
@@ -120,7 +141,10 @@ body.preview #fullscreen{display:none}
 "use strict";
 var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=30000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum'};
 var config=window.ARMIN_TV_CONFIG||null;
-var products=[],pendingProducts=null,rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null,refreshTimer=null,refreshing=false,failures=0,wakeLock=null;
+var products=[],pendingProducts=null,rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null,refreshTimer=null,refreshing=false,failures=0,wakeLock=null,currentDuration=SLIDE_MS;
+/* Mensagem entre anuncios: a cada 4 a 6 anuncios (aleatorio, pouco
+   frequente), sem repetir ate passar por todas as frases. */
+var adsSinceMessage=0,nextMessageAfter=4+Math.floor(Math.random()*3),showingMessage=false,messageNextIndex=0,messageBag=[],lastMessageTitle='';
 var PREVIEW=new URLSearchParams(location.search).get('preview')==='1';if(PREVIEW)document.body.classList.add('preview');
 var main=document.getElementById('main'),progress=document.getElementById('progress');
 var HEADLINES=[['A qualidade é o nosso','melhor produto'],['Seu descanso merece','mais conforto'],['Dormir bem é','viver melhor'],['Conforto para','todas as noites'],['O descanso que','você merece']];
@@ -137,6 +161,35 @@ function rotateHeadline(){
     headlineStrong.textContent=HEADLINES[headlineIndex][1];
     headline.classList.remove('swap');
   },450);
+}
+/* Frases e bordao que a loja usa no Instagram @eletroarmin. */
+var MESSAGES=[
+ {eyebrow:'Desde 1986',title:'A qualidade é o nosso melhor produto.',support:'Quatro décadas de dedicação em Venâncio Aires.'},
+ {eyebrow:'Um andar inteiro',title:'Para escolher, experimentar e decidir.',support:'Camas e colchões esperando por você.'},
+ {eyebrow:'Dormir bem',title:'Dormir bem é qualidade de vida.',support:'Escolha o conforto das suas noites.'},
+ {eyebrow:'Eletro Armin',title:'Pra escolher, tem que ver.',support:'Venha conhecer de perto e experimentar.'},
+ {eyebrow:'Escolher bem',title:'Escolher bem faz toda a diferença.',support:'Qualidade, confiança e atendimento para decidir com segurança.'},
+ {eyebrow:'Marca registrada',title:'Qualidade e requinte são a nossa marca registrada.',support:'Rua Osvaldo Aranha, 555 · Centro · Venâncio Aires'},
+ {eyebrow:'Tradição',title:'Conforto e confiança desde 1986.',support:'Um dos comércios mais tradicionais de Venâncio Aires.'},
+ {eyebrow:'Nossa história',title:'Festejar junto com você é a nossa maior satisfação.',support:'Obrigado por fazer parte da nossa história.'}
+];
+var MESSAGES_NATAL=[
+ {eyebrow:'Natal, Doce Lar',title:'O melhor do Natal é a casa cheia de vida!',support:'Conte com todas as nossas opções.'},
+ {eyebrow:'Natal, Doce Lar',title:'Cuide do seu lar neste Natal.',support:'A qualidade é o nosso melhor produto.'}
+];
+function pickMessage(){
+  if(!messageBag.length){
+    var pool=MESSAGES.slice();
+    if(document.documentElement.dataset.tvCelebration==='natal')pool=pool.concat(MESSAGES_NATAL);
+    messageBag=pool.filter(function(m){return m.title!==lastMessageTitle});
+    for(var i=messageBag.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=messageBag[i];messageBag[i]=messageBag[j];messageBag[j]=t}
+  }
+  var m=messageBag.pop();lastMessageTitle=m.title;return m;
+}
+function renderMessage(){
+  var m=pickMessage();
+  main.className='';
+  main.innerHTML='<section class="interstitial slide"><div class="eyebrow">'+esc(m.eyebrow)+'</div><div class="rule"></div><h2>'+esc(m.title)+'</h2><div class="support">'+esc(m.support)+'</div></section>';
 }
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function brl(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
@@ -176,7 +229,9 @@ function applyTvSettings(rows){
 function applySettings(row){
   tvSettings=row;var secs=Number(row.tv_seconds);if(secs>=4&&secs<=60)SLIDE_MS=secs*1000;
   document.documentElement.dataset.tvTheme=row.tv_theme==='padrao'?'padrao':'azul';
-  document.documentElement.dataset.tvCelebration=row.tv_celebration==='natal'?'natal':'nenhum';
+  var celebration=row.tv_celebration==='natal'?'natal':'nenhum';
+  if(document.documentElement.dataset.tvCelebration!==celebration)messageBag=[];
+  document.documentElement.dataset.tvCelebration=celebration;
 }
 async function fetchCatalog(){
   if(!config)throw new Error('sem configuração');
@@ -213,27 +268,44 @@ function render(p){
 }
 function tick(){
   var elapsed=performance.now()-startedAt;
-  progress.style.width=Math.min(100,elapsed/SLIDE_MS*100)+'%';
-  if(elapsed<SLIDE_MS)raf=requestAnimationFrame(tick);
+  progress.style.width=Math.min(100,elapsed/currentDuration*100)+'%';
+  if(elapsed<currentDuration)raf=requestAnimationFrame(tick);
 }
 function show(i){
   /* Fila nova (precos/produtos/selecao) so entra na troca do anuncio:
      o atual termina o tempo dele sem interrupcao nem recarregar a pagina. */
   if(pendingProducts){
     var currentId=products[index]&&products[index].id;
+    var nextId=showingMessage&&products[messageNextIndex]&&products[messageNextIndex].id;
     products=pendingProducts;pendingProducts=null;
     if(products.length){
-      var pos=products.findIndex(function(p){return p.id===currentId});
-      i=pos>=0?pos+1:Math.min(Math.max(i,0),products.length-1);
+      if(nextId){var npos=products.findIndex(function(p){return p.id===nextId});i=npos>=0?npos:Math.min(Math.max(i,0),products.length-1)}
+      else{var pos=products.findIndex(function(p){return p.id===currentId});i=pos>=0?pos+1:Math.min(Math.max(i,0),products.length-1)}
     }
   }
-  if(!products.length){main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';progress.style.width='0';return}
-  index=((i%products.length)+products.length)%products.length;
+  if(!products.length){showingMessage=false;document.body.classList.remove('showing-message');main.innerHTML='<div class="message">Novidades chegando à vitrine…</div>';progress.style.width='0';return}
+  i=((i%products.length)+products.length)%products.length;
+  if(!showingMessage&&adsSinceMessage>=nextMessageAfter){
+    /* Intervalo elegante: mensagem da loja, depois segue a fila no
+       anuncio que ja era o proximo, sem pular nem repetir produto. */
+    showingMessage=true;messageNextIndex=i;
+    adsSinceMessage=0;nextMessageAfter=4+Math.floor(Math.random()*3);
+    document.body.classList.add('showing-message');
+    clearTimeout(priceTimer);
+    renderMessage();
+    currentDuration=Math.min(9000,Math.max(5000,SLIDE_MS));
+    startedAt=performance.now();cancelAnimationFrame(raf);tick();
+    clearTimeout(timer);timer=setTimeout(function(){show(messageNextIndex)},currentDuration);
+    return;
+  }
+  showingMessage=false;document.body.classList.remove('showing-message');
+  index=i;adsSinceMessage++;
   rotateHeadline();slideCount++;
   main.className='anim-'+(index%5);
   render(products[index]);
+  currentDuration=SLIDE_MS;
   startedAt=performance.now();cancelAnimationFrame(raf);tick();
-  clearTimeout(timer);timer=setTimeout(function(){show(index+1)},SLIDE_MS);
+  clearTimeout(timer);timer=setTimeout(function(){show(index+1)},currentDuration);
 }
 function scheduleRefresh(ms){clearTimeout(refreshTimer);refreshTimer=setTimeout(function(){refresh(false)},ms)}
 async function refresh(first){
@@ -298,6 +370,7 @@ if(PREVIEW){
       tv_seconds:Number(d.tv_seconds)||9,tv_theme:d.tv_theme==='padrao'?'padrao':'azul',
       tv_celebration:d.tv_celebration==='natal'?'natal':'nenhum'};
     applySettings(previewSettings);
+    adsSinceMessage=0;showingMessage=false;document.body.classList.remove('showing-message');
     if(rawRows){products=applyTvSettings(rawRows);show(0);}
   });
   if(window.parent!==window)window.parent.postMessage({type:'armin-tv-preview-ready'},location.origin);
@@ -311,7 +384,7 @@ window.addEventListener('focus',function(){scheduleRefresh(0)});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){keepAwake();scheduleRefresh(0)}});
 document.addEventListener('fullscreenchange',keepAwake);
 setInterval(function(){
-  if(products.length&&startedAt&&performance.now()-startedAt>SLIDE_MS+15000)show(index+1);
+  if(products.length&&startedAt&&performance.now()-startedAt>currentDuration+15000)show(showingMessage?messageNextIndex:index+1);
 },5000);
 })();
 </script>

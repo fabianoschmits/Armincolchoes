@@ -69,5 +69,23 @@ test('TV: fila nova entra na troca, sem interromper o atual nem recarregar',()=>
   assert.doesNotMatch(tv,/render\(products\[index\]\)\}else show/);
   assert.match(tv,/addEventListener\('online'/);
   assert.match(tv,/Math\.min\(60000,5000\*Math\.pow/);
-  assert.match(tv,/SLIDE_MS\+15000/);
+  assert.match(tv,/currentDuration\+15000/);
+});
+test('TV: mensagens elegantes da loja entre anuncios, pouco frequentes',()=>{
+  assert.match(tv,/A qualidade é o nosso melhor produto/);
+  assert.match(tv,/Um andar inteiro/);
+  assert.match(tv,/Dormir bem é qualidade de vida/);
+  assert.match(tv,/Pra escolher, tem que ver/);
+  assert.match(tv,/nextMessageAfter=4\+Math\.floor\(Math\.random\(\)\*3\)/);
+  assert.match(tv,/adsSinceMessage>=nextMessageAfter/);
+  assert.match(tv,/class="interstitial slide"/);
+  assert.match(tv,/messageNextIndex=i/);
+  assert.match(tv,/show\(messageNextIndex\)/);
+});
+test('TV: mensagem segue temas e Natal so no comemorativo',()=>{
+  assert.match(tv,/data-tv-theme="padrao"\] \.interstitial/);
+  assert.match(tv,/data-tv-celebration="natal"\] \.interstitial/);
+  assert.match(tv,/Natal, Doce Lar/);
+  assert.match(tv,/dataset\.tvCelebration==='natal'\)pool=pool\.concat\(MESSAGES_NATAL\)/);
+  assert.match(tv,/body\.showing-message \.headline\{opacity:0\}/);
 });
