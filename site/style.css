@@ -501,3 +501,27 @@ html[data-christmas="on"] .product figure .fav{top:28px}
  .product figure .fav svg{width:15px;height:15px}
  html[data-christmas="on"] .product figure .fav{top:22px}
 }
+
+/* Acessibilidade (auditoria 2026-12-17): skip link, alvos de toque >=44px e
+   contraste minimo 4.5:1 nos textos pequenos. */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:100;background:var(--navy);color:#fff;padding:12px 18px;border-radius:0 0 10px 10px;font-weight:700;transition:top .15s}
+.skip-link:focus{top:0;color:#fff}
+.icon{width:44px;height:44px}
+.btn.small,.hero .btn,.feature .btn,.product .btn,.basicsearch .btn{min-height:44px}
+.consent-actions .btn,.share-actions button,.product-variations .chip,.compare-float .btn{min-height:44px}
+.product-share summary,.checkout-options summary{min-height:44px;display:flex;align-items:center}
+.qty button{min-width:44px;min-height:44px}
+.qty .remove{min-height:44px}
+.product figure .fav,.fav{width:44px;height:44px}
+.brandnav{width:44px;height:44px}
+.hero-controls>button{width:44px;height:44px}
+.hero-dots button{min-width:44px;min-height:44px}
+.gallery-dots button,.detail-image .gallery-dots button{min-width:44px;min-height:44px}
+.footer a{min-height:44px;display:flex;align-items:center;margin:0}
+.nav a{min-height:44px;display:inline-flex;align-items:center}
+.textlink{min-height:44px;display:inline-flex;align-items:center}
+.quiz-answer-edit{min-height:44px}
+.eyebrow{color:#6e5a41}
+.product .meta,.meta{color:#6e5a41}
+html[data-theme="azul-posts"]{--muted:#44648f}
+html[data-theme="azul-posts"] .eyebrow,html[data-theme="azul-posts"] .care-kicker,html[data-theme="azul-posts"] .catalogintro .eyebrow{color:#b8030f}

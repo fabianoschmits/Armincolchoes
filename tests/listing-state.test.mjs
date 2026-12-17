@@ -11,7 +11,8 @@ test('commercial sections are exclusive and reviewed demos are announced rather 
  assert.equal(listingSection({...demo,deletedAt:'2026-12-08',catalogRemovedAt:'2026-12-08'}),'removed');
 });
 test('trash can only restore to a private draft or remove; returning to sales requires individual review',()=>{
- assert.deepEqual(listingActions('deleted'),['restore','remove']);
+ assert.deepEqual(listingActions('deleted'),['restore'],'default is not admin: permanent delete needs explicit admin');
+ assert.deepEqual(listingActions('deleted',true),['restore','remove']);
  assert.deepEqual(listingActions('deleted',false),['restore']);
  assert.deepEqual(listingActions('announced'),['pause','draft','delete']);
  assert.deepEqual(listingActions('zero'),['pause','draft','delete']);

@@ -140,7 +140,7 @@ body.preview #fullscreen{display:none}
 <script>
 (function(){
 "use strict";
-var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=30000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum',tv_messages:null,tv_message_seconds:7,tv_message_every:5};
+var SLIDE_MS=9000,PRICE_DELAY_MS=1400,REFRESH_MS=30000,tvSettings={tv_mode:'todos',tv_product_ids:[],tv_seconds:9,tv_theme:'azul',tv_celebration:'nenhum',tv_messages:null,tv_message_seconds:7,tv_message_every:5,max_installments:10};
 var config=window.ARMIN_TV_CONFIG||null;
 var products=[],pendingProducts=null,rawRows=null,previewSettings=null,index=0,timer=null,priceTimer=null,startedAt=0,raf=null,refreshTimer=null,refreshing=false,failures=0,wakeLock=null,currentDuration=SLIDE_MS;
 /* Mensagem entre anuncios: frases editaveis no admin (Propagandas de
@@ -226,7 +226,7 @@ function normalize(rows){
     var img=images[0]||validImage(r.img);
     if(!img)return null;
     return{id:String(r.id),name:r.name,brand:r.brand||'',size:r.size||'',width:Number(r.width_cm)||null,length:Number(r.length_cm)||null,
-      price:isFinite(price)&&price>1?price:0,old:validOffer&&Number(r.old)>price?Number(r.old):0,
+      price:isFinite(price)&&price>1?price:0,old:validOffer&&Number(r.old)>price?Number(r.old):0,installments:r.installments,interestFree:r.interest_free!==false,available:true,
       featured:r.featured===true,img:img};
   }).filter(Boolean).sort(function(a,b){
     return Number(!(a.price>1))-Number(!(b.price>1))||Number(!(a.old>0))-Number(!(b.old>0))||Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name,'pt-BR');
@@ -253,7 +253,7 @@ async function fetchCatalog(){
   var headers={apikey:config.supabasePublishableKey};
   var results=await Promise.allSettled([
     fetch(config.supabaseUrl+'/rest/v1/catalog_showcase?select=*&limit=1000',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)}),
-    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration,tv_messages,tv_message_seconds,tv_message_every',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
+    fetch(config.supabaseUrl+'/rest/v1/store_settings_public?select=tv_mode,tv_product_ids,tv_seconds,tv_theme,tv_celebration,tv_messages,tv_message_seconds,tv_message_every,max_installments',{headers:headers,cache:'no-store',signal:AbortSignal.timeout(12000)})
   ]);
   if(results[1].status==='fulfilled'&&results[1].value.ok){
     var rows=await results[1].value.json(),row=Array.isArray(rows)?rows[0]:null;
@@ -262,6 +262,11 @@ async function fetchCatalog(){
   if(results[0].status!=='fulfilled'||!results[0].value.ok)throw new Error('catálogo indisponível');
   rawRows=await results[0].value.json();return applyTvSettings(rawRows);
 }
+function installmentsHtml(p){
+  /* Fonte unica do parcelamento (scripts/payment-plan.mjs), injetada no build. */
+  var plan=window.ARMIN_PAYMENT_PLAN?window.ARMIN_PAYMENT_PLAN.label(p,tvSettings.max_installments):'ou 10x de '+brl(p.price/10)+' sem juros';
+  return esc(plan).replace(/(\d+x de .+?)(?= sem juros| no cartão|$)/,'<strong>$1</strong>');
+}
 function render(p){
   var dims=p.width&&p.length?p.width+' × '+p.length+' cm':'';
   var meta=[p.size,dims].filter(Boolean).join(' · ');
@@ -269,7 +274,7 @@ function render(p){
   var priceHtml;
   if(p.price>1){var parts=priceParts(p.price);
     priceHtml=(p.old>0?'<div class="old">de <s>'+esc(brl(p.old))+'</s></div>':'')+
-      '<div class="price"><small>R$</small>'+esc(parts.int)+'<small>,'+esc(parts.cents)+'</small></div><div class="installments">ou <strong>10x de '+esc(brl(p.price/10))+'</strong></div>'+(p.old>0?'<div class="save">Você economiza <strong>'+esc(brl(p.old-p.price))+'</strong></div>':'');
+      '<div class="price"><small>R$</small>'+esc(parts.int)+'<small>,'+esc(parts.cents)+'</small></div><div class="installments">'+installmentsHtml(p)+'</div>'+(p.old>0?'<div class="save">Você economiza <strong>'+esc(brl(p.old-p.price))+'</strong></div>':'');
   }else priceHtml='<div class="price consultar">Consultar preço</div>';
   main.innerHTML='<section class="photo slide"><img src="'+esc(p.img)+'" alt="'+esc(p.brand+' '+p.name)+'">'+
     (off>0?'<div class="badge">Oferta · -'+off+'%</div>':'')+'</section>'+

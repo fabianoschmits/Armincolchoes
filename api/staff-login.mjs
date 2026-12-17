@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import {consumeRateLimit} from '../server/security.mjs';
+import {consumeRateLimit,sameOrigin} from '../server/security.mjs';
 
 // Nome de login sem diferenciar maiusculas/minusculas, acentos nem espacos
 // repetidos nas pontas ou no meio ("  Claudia   Fischer " == "claudia fischer").
@@ -35,10 +35,7 @@ export function createStaffLoginHandler({ env = process.env, createClientFn = cr
       res.end(JSON.stringify(payload));
     };
     if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return send(405, 'VALIDATION'); }
-    if (req.headers.origin) {
-      try { if (new URL(req.headers.origin).host !== req.headers.host) return send(403, 'ACCESS_DENIED'); }
-      catch { return send(403, 'ACCESS_DENIED'); }
-    }
+    if (!sameOrigin(req, { required: true })) return send(403, 'ACCESS_DENIED');
     if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.SUPABASE_SERVICE_ROLE_KEY) return send(503, 'NETWORK');
     let body;
     try { body = await bodyOf(req); } catch { return send(400, 'VALIDATION'); }
@@ -48,20 +45,29 @@ export function createStaffLoginHandler({ env = process.env, createClientFn = cr
 
     try {
       const privileged = createClientFn(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-      if(!await consumeLimit(privileged,req,env,'staff-login',{limit:10,windowSeconds:900,identity:name.toLowerCase()})){
+      if(!await consumeLimit(privileged,req,env,'staff-login',{limit:10,windowSeconds:900,identity:normalizeLoginName(name)})){
         res.setHeader('Retry-After','900');return send(429,'RATE_LIMITED');
       }
       const staff = await privileged.from('staff').select('user_id,active');
       if (staff.error) return send(500, 'NETWORK');
       const staffById = new Map((staff.data || []).map(member => [member.user_id, member.active === true]));
-      const { data: usersData, error: usersError } = await privileged.auth.admin.listUsers({ perPage: 1000 });
-      if (usersError) return send(500, 'NETWORK');
       const normalized = normalizeLoginName(name);
-      const matches = (usersData?.users || []).filter(u =>
-        staffById.has(u.id) &&
-        typeof u.email === 'string' &&
-        (normalized.includes('@') ? normalizeLoginName(u.email) === normalized : normalizeLoginName(u.user_metadata?.full_name) === normalized)
-      );
+      // Page through Auth users (1000/page) so staff beyond the first page can
+      // still sign in; stop early once ambiguity is already proven. The cap
+      // fails closed instead of scanning forever.
+      const matches = [];
+      for (let page = 1; page <= 50; page++) {
+        const { data: usersData, error: usersError } = await privileged.auth.admin.listUsers({ page, perPage: 1000 });
+        if (usersError) return send(500, 'NETWORK');
+        const users = usersData?.users || [];
+        for (const u of users) {
+          if (staffById.has(u.id) && typeof u.email === 'string' &&
+            (normalized.includes('@') ? normalizeLoginName(u.email) === normalized : normalizeLoginName(u.user_metadata?.full_name) === normalized)) matches.push(u);
+        }
+        if (matches.filter(u => staffById.get(u.id)).length > 1) break;
+        if (users.length < 1000) break;
+        if (page === 50) return send(500, 'NETWORK');
+      }
       // Conta inativa com nome duplicado nao bloqueia colega ativo homonimo.
       const activeMatches = matches.filter(u => staffById.get(u.id));
       if (activeMatches.length > 1) return send(401, 'AMBIGUOUS_NAME');

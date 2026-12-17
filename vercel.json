@@ -143,6 +143,15 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/api/og-product",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "redirects": [
@@ -168,5 +177,6 @@
       "destination": "https://www.eletroarmincolchoes.com.br/:path*",
       "permanent": true
     }
-  ]
+  ],
+  "trailingSlash": false
 }

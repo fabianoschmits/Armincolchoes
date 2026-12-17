@@ -1,5 +1,7 @@
 import {normalizePhone,createWhatsAppOrder,buildWhatsAppMessage} from './whatsapp-order.mjs';
 import {deliveryCoverageHelpers} from './delivery-coverage.mjs';
+import {mustReplace} from './anchors.mjs';
+import {DEFAULT_INSTALLMENTS,effectiveInstallments,interestFree,cartPaymentLabel,paymentTermsLabel} from './payment-plan.mjs';
 export function renderOrderItem(id,n,editable=false){
  const p=products.find(item=>item.id===id);
  if(!p)return editable?'':'<div class="summary-row"><span>'+n+' × Produto indisponível</span></div>';
@@ -81,7 +83,7 @@ function checkout(){
   +'<details id="address" class="checkout-options" hidden><summary>Cidade, região e endereço (opcional)</summary><p>Preencha agora ou combine os detalhes pelo WhatsApp.</p>'
   +'<label class="field">Cidade<input type="text" name="city" list="delivery-cities" autocomplete="address-level2" maxlength="100"></label><datalist id="delivery-cities">'+(typeof deliveryRegions==='undefined'?[]:deliveryRegions).map(row=>'<option value="'+esc(row.municipality)+'"></option>').join('')+'</datalist><label class="field">Região<select name="area"><option value="urban">Área urbana</option><option value="rural">Interior</option></select></label><label class="field">Endereço<input type="text" name="address" autocomplete="street-address" maxlength="200"></label></details>'
   +'<label class="field">Forma de pagamento<select name="payment" id="order-payment"><option value="pix">Pix</option><option value="card">Cartão</option><option value="cash">Dinheiro</option></select></label>'
-  +'<p>Valores, disponibilidade, entrega e pagamento serão confirmados com o vendedor. Não solicitamos dados de cartão.</p><button type="submit" class="btn" id="prepare-order" disabled>Enviar carrinho pelo WhatsApp</button><div id="whatsapp-order-result" class="checkout-review" role="status"></div></form>'
+  +'<p>Cartão em '+(typeof paymentTermsLabel==='function'?paymentTermsLabel(settings.max_installments):'até 10x sem juros')+', conforme o produto. Valores, disponibilidade, entrega e pagamento serão confirmados com o vendedor. Não solicitamos dados de cartão.</p><button type="submit" class="btn" id="prepare-order" disabled>Enviar carrinho pelo WhatsApp</button><div id="whatsapp-order-result" class="checkout-review" role="status"></div></form>'
   +'<aside class="panel"><h2>Seu carrinho</h2><div id="checkout-items">'+Object.entries(cart).map(([id,n])=>renderOrderItem(id,n,false)).join('')+'</div><div id="checkouttotal"></div></aside></div></div>';
 }
 async function readSellerDirectory(){
@@ -131,33 +133,31 @@ export async function prepareWhatsAppOrder(form){
  }catch(error){if(form.isConnected&&form.arminOrderRequest===request)result.textContent=error.message;}
  finally{if(form.isConnected&&form.arminOrderRequest===request)button.disabled=false;}
 }
-function help(){const settings=typeof storeSettings==='undefined'?{max_installments:10,surcharge_notice:'',pickup_info:'Combine a retirada com o vendedor.',commercial_terms:'Valores e disponibilidade sujeitos à confirmação.',delivery_info:'Frete e prazo a confirmar com o vendedor.'}:storeSettings;return '<div class="wrap info"><h1>Como podemos ajudar?</h1><section class="delivery-coverage-help" aria-labelledby="delivery-title"><h2 id="delivery-title">Entrega e fretes</h2>'+deliveryCoverageMarkup()+'</section>'+[['Solicitar orçamento','Adicione os produtos ao seu carrinho e escolha um vendedor. O contato pelo WhatsApp permite confirmar valores e disponibilidade; não realiza compra ou reserva.'],['Retirada na loja',settings.pickup_info],['Entrega',settings.delivery_info],['Condições comerciais',settings.commercial_terms],['Preferências de pagamento','Pix, dinheiro ou cartão em até 10x sem juros. Valor final a confirmar com o vendedor.'],['Garantia e trocas','Consulte as condições do produto e confirme a política comercial com a loja.']].filter(([,value])=>value).map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+(typeof privacyMarkup==='function'?privacyMarkup():'')+'</div>';}
+function help(){const settings=typeof storeSettings==='undefined'?{max_installments:10,surcharge_notice:'',pickup_info:'Combine a retirada com o vendedor.',commercial_terms:'Valores e disponibilidade sujeitos à confirmação.',delivery_info:'Frete e prazo a confirmar com o vendedor.'}:storeSettings;return '<div class="wrap info"><h1>Como podemos ajudar?</h1><section class="delivery-coverage-help" aria-labelledby="delivery-title"><h2 id="delivery-title">Entrega e fretes</h2>'+deliveryCoverageMarkup()+'</section>'+[['Solicitar orçamento','Adicione os produtos ao seu carrinho e escolha um vendedor. O contato pelo WhatsApp permite confirmar valores e disponibilidade; não realiza compra ou reserva.'],['Retirada na loja',settings.pickup_info],['Entrega',settings.delivery_info],['Condições comerciais',settings.commercial_terms],['Preferências de pagamento','Pix, dinheiro ou cartão em '+(typeof paymentTermsLabel==='function'?paymentTermsLabel(settings.max_installments):'até 10x sem juros')+'. Valor final a confirmar com o vendedor.'],['Garantia e trocas','Consulte as condições do produto e confirme a política comercial com a loja.']].filter(([,value])=>value).map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+(typeof privacyMarkup==='function'?privacyMarkup():'')+'</div>';}
 function orderpage(){return '<div class="wrap info"><h1>Atendimento</h1><p>Seu orçamento é combinado diretamente com o vendedor pelo WhatsApp. Consulte a conversa para confirmar disponibilidade, valores e condições. Os produtos do seu carrinho permanecem neste navegador.</p><a class="btn" href="#/carrinho">Ver minha seleção</a></div>';}
 
 export function whatsappCheckoutSource(source){
- const replaceFunction=(text,name,fn)=>text.replace(new RegExp('function '+name+'\\([^\\n]*?(?=\\r?\\nfunction )'),fn.toString());
+ const replaceFunction=(text,name,fn)=>mustReplace(text,new RegExp('function '+name+'\\([^\\n]*?(?=\\r?\\nfunction )'),fn.toString(),'função '+name+' da vitrine');
  for(const fn of [cartpage,checkout,help,orderpage])source=replaceFunction(source,fn.name,fn);
- source=source.replace(/function summary\(\)[^\n]*/,"function summary(){return '<div class=\"summary-row total\"><span>Valor estimado dos produtos</span><span>'+cartTotalLabel()+'</span></div>'}");
- source=source.replace(/if\(f.id==='checkout'\)\{let order=[\s\S]*?return\}let q=/,"if(f.id==='checkout'){void prepareWhatsAppOrder(f);return}let q=");
- source=source.replace(/if\(f.id==='ship'\)\{let cep=[\s\S]*?return\}if\(f.id==='checkout'\)/,"if(f.id==='ship'){return}if(f.id==='checkout')");
- source=source.replace("$('#address').querySelectorAll('input').forEach(i=>i.required=ship)","$('#address').querySelectorAll('input').forEach(i=>{i.required=false;i.disabled=!ship})");
- source=source.replace("checkout:['delivery','payment']","checkout:['delivery','payment','seller','area']");
- source=source.replace("const values={};for(const name of fields){const field=form.elements.namedItem(name);if(field)values[name]=field.value}","const values={};for(const name of fields){const field=form.elements.namedItem(name);if(field&&!(form.id==='checkout'&&name==='seller'&&field.disabled))values[name]=field.value}");
- source=source.replace("function render(scroll=true){","function render(scroll=true){rememberCheckoutForm($('#checkout'));");
- source=source.replace("save(form.id+'-draft',values);","if(form.id==='checkout'){rememberCheckoutForm(form);const prev=store('checkout-draft',{});if(!Object.hasOwn(values,'seller')&&prev?.seller)values.seller=prev.seller;}save(form.id+'-draft',values);");
- source=source.replace("const check=$('#checkout');if(check){applyFields(check,store('checkout-draft',{}));","const check=$('#checkout');if(check){applyFields(check,store('checkout-draft',{}));restoreCheckoutForm(check);");
- source=source.replace("$('#address').hidden=!ship;","$('#address').hidden=!ship;$('#address').open=ship;");
- source=source.replace("if(form.id==='checkout'&&form.checkValidity())save('checkout-draft',null);",'');
- source=source.replace("const ship=$('#ship');if(ship&&shipping?.cep)","if(check){const panel=$('#order-installments');if(panel){panel.hidden=check.elements.payment.value!=='card';panel.open=!panel.hidden;}void loadSellerOptions();}const ship=$('#ship');if(ship&&shipping?.cep)");
- source=source.replaceAll('Finalizar compra','Solicitar orçamento').replaceAll('Comprar agora','Tenho interesse');
+ source=mustReplace(source,/function summary\(\)[^\n]*/,"function summary(){return '<div class=\"summary-row total\"><span>Valor estimado dos produtos</span><span>'+cartTotalLabel()+'</span></div>'}",'summary()');
+ source=mustReplace(source,"if(f.id==='checkout'){return}let q=","if(f.id==='checkout'){void prepareWhatsAppOrder(f);return}let q=",'submit do checkout (WhatsApp)');
+  source=mustReplace(source,"$('#address').querySelectorAll('input').forEach(i=>i.required=ship)","$('#address').querySelectorAll('input').forEach(i=>{i.required=false;i.disabled=!ship})",'endereço opcional do checkout');
+ source=mustReplace(source,"checkout:['delivery','payment']","checkout:['delivery','payment','seller','area']",'campos lembrados do checkout');
+ source=mustReplace(source,"const values={};for(const name of fields){const field=form.elements.namedItem(name);if(field)values[name]=field.value}","const values={};for(const name of fields){const field=form.elements.namedItem(name);if(field&&!(form.id==='checkout'&&name==='seller'&&field.disabled))values[name]=field.value}",'rememberForm do checkout');
+ source=mustReplace(source,"function render(scroll=true){","function render(scroll=true){rememberCheckoutForm($('#checkout'));",'render() lembra checkout');
+ source=mustReplace(source,"save(form.id+'-draft',values);","if(form.id==='checkout'){rememberCheckoutForm(form);const prev=store('checkout-draft',{});if(!Object.hasOwn(values,'seller')&&prev?.seller)values.seller=prev.seller;}save(form.id+'-draft',values);",'rascunho do checkout');
+ source=mustReplace(source,"const check=$('#checkout');if(check){applyFields(check,store('checkout-draft',{}));","const check=$('#checkout');if(check){applyFields(check,store('checkout-draft',{}));restoreCheckoutForm(check);",'restoreForms do checkout');
+ source=mustReplace(source,"$('#address').hidden=!ship;","$('#address').hidden=!ship;$('#address').open=ship;",'details de endereço');
+ source=mustReplace(source,"if(form.id==='checkout'&&form.checkValidity())save('checkout-draft',null);",'','limpeza do rascunho do checkout');
+ source=mustReplace(source,"const delivery=$('#delivery');if(delivery)delivery.dispatchEvent(new Event('change',{bubbles:true}))}","const delivery=$('#delivery');if(delivery)delivery.dispatchEvent(new Event('change',{bubbles:true}))} if(check){void loadSellerOptions();}",'restoreForms: parcelas e vendedores');
  return source;
 }
-export const whatsappHelpers=deliveryCoverageHelpers+'\nlet checkoutMemory={};\n'+[normalizePhone,createWhatsAppOrder,buildWhatsAppMessage,renderOrderItem,rememberCheckoutForm,restoreCheckoutForm,syncCheckoutCart,readSellerDirectory,loadSellerOptions,prepareWhatsAppOrder].map(fn=>fn.toString()).join('\n')+`
+export const whatsappHelpers=deliveryCoverageHelpers+'\nglobalThis.DEFAULT_INSTALLMENTS??='+DEFAULT_INSTALLMENTS+';\n'+[effectiveInstallments,interestFree,cartPaymentLabel,paymentTermsLabel].map(fn=>fn.toString()).join('\n')+'\nlet checkoutMemory={};\n'+[normalizePhone,createWhatsAppOrder,buildWhatsAppMessage,renderOrderItem,rememberCheckoutForm,restoreCheckoutForm,syncCheckoutCart,readSellerDirectory,loadSellerOptions,prepareWhatsAppOrder].map(fn=>fn.toString()).join('\n')+`
 document.addEventListener('click',event=>{if(event.target.closest('[data-retry-sellers]'))void loadSellerOptions();});
 document.addEventListener('invalid',event=>{const section=event.target.closest('#checkout details');if(section)section.open=true;},true);
 if(typeof window!=='undefined')window.addEventListener('storage',event=>{if(event.key==='armin-cart')queueMicrotask(syncCheckoutCart);});
-document.addEventListener('change',event=>{const form=event.target.closest('#checkout');if(!form)return;if(event.target.id==='order-payment'){const panel=$('#order-installments');panel.hidden=event.target.value!=='card';panel.open=!panel.hidden;}const result=$('#whatsapp-order-result');if(result)result.replaceChildren();updateDeliveryTotal();});
+document.addEventListener('change',event=>{const form=event.target.closest('#checkout');if(!form)return;const result=$('#whatsapp-order-result');if(result)result.replaceChildren();updateDeliveryTotal();});
 document.addEventListener('input',event=>{if(event.target.closest('#checkout')){$('#whatsapp-order-result')?.replaceChildren();if(['city','area'].includes(event.target.name))updateDeliveryTotal();}});
 `;
 
-export function liveStorefrontHtml(html){return html.replace(/Catálogo demonstrativo:[\s\S]*?Nenhuma cobrança real\./,'Preços e disponibilidade sujeitos à confirmação da loja. Pedidos e pagamento combinados diretamente com o vendedor pelo WhatsApp.');}
+export function liveStorefrontHtml(html){if(/demonstrativ|simulad/i.test(html))throw new Error('HTML com texto demonstrativo/simulado não pode ser publicado.');return html;}

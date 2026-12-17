@@ -7,7 +7,7 @@ export function createSellersHandler({env=process.env,createClientFn=createClien
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   const reply=(status,payload)=>jsonReply(res,status,payload);
   if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return reply(405,{error:{code:'VALIDATION'}});}
-  if(!sameOrigin(req))return reply(403,{error:{code:'ACCESS_DENIED'}});
+  if(!sameOrigin(req,{required:req.method==='POST'}))return reply(403,{error:{code:'ACCESS_DENIED'}});
   if(!env.SUPABASE_URL||!env.SUPABASE_SERVICE_ROLE_KEY)return reply(503,{error:{code:'NETWORK'}});
   try{
    const client=createClientFn(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});

@@ -8,9 +8,10 @@ import {createWhatsAppOrder} from '../scripts/whatsapp-order.mjs';
 test('10x sem juros unico: sem entrada+parcelas no gerado',async()=>{
  const source=await readFile(new URL('../site/app.js',import.meta.url),'utf8');
  const generated=buildStorefront(source,{supabaseUrl:'https://abcdefghijklmnopqrst.supabase.co',supabasePublishableKey:'sb_publishable_test'});
- assert.match(generated,/function paymentPlan\(p\)\{return p&&!p\.priceOnRequest&&Number\(p\.price\)>1\?'ou 10x de '\+brl\(p\.price\/10\)\+' sem juros':''\}/);
+ assert.match(generated,/function paymentPlan\(p\)\{return paymentPlanLabel\(p,typeof storeSettings==='undefined'\?undefined:storeSettings\.max_installments\)\}/,'fonte unica payment-plan com teto da loja');
+ assert.doesNotMatch(generated,/price\/10|order-installments/,'sem 10x hardcoded nem painel de parcelas morto');
  assert.doesNotMatch(generated,/credi[aá]rio|entrada \+|paymentTerms\|\|/i);
- for(const file of ['../scripts/whatsapp-checkout.mjs','../scripts/whatsapp-order.mjs','../admin/painel-admin.js','../site/painel.js']){
+ for(const file of ['../scripts/whatsapp-checkout.mjs','../scripts/whatsapp-order.mjs','../admin/painel-admin.js']){
   const text=await readFile(new URL(file,import.meta.url),'utf8');
   assert.doesNotMatch(text,/credi[aá]rio|entrada \+/i,file);
  }

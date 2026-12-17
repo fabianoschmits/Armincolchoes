@@ -5,7 +5,7 @@ import { createStaffLoginHandler, normalizeLoginName } from '../api/staff-login.
 function mockRes() {
   return {
     statusCode: 200,
-    headers: {},
+    headers: { host: 'loja.test', origin: 'https://loja.test' },
     body: null,
     setHeader(k, v) { this.headers[k] = v; },
     status(code) { this.statusCode = code; return this; },
@@ -36,17 +36,17 @@ test('staff-login resolves active staff full_name case-insensitively and rejects
   });
 
   const okRes = mockRes();
-  await handler({ method: 'POST', headers: {}, body: { name: '  ana silva ', password: 'secret123456' } }, okRes);
+  await handler({ method: 'POST', headers: { host: 'loja.test', origin: 'https://loja.test' }, body: { name: '  ana silva ', password: 'secret123456' } }, okRes);
   assert.equal(okRes.statusCode, 200);
   assert.deepEqual(okRes.body.data, { access_token: 'tok', refresh_token: 'ref' });
 
   const ambigRes = mockRes();
-  await handler({ method: 'POST', headers: {}, body: { name: 'João', password: 'secret123456' } }, ambigRes);
+  await handler({ method: 'POST', headers: { host: 'loja.test', origin: 'https://loja.test' }, body: { name: 'João', password: 'secret123456' } }, ambigRes);
   assert.equal(ambigRes.statusCode, 401);
   assert.equal(ambigRes.body.error.code, 'AMBIGUOUS_NAME');
 
   const badRes = mockRes();
-  await handler({ method: 'POST', headers: {}, body: { name: 'Desconhecido', password: 'secret123456' } }, badRes);
+  await handler({ method: 'POST', headers: { host: 'loja.test', origin: 'https://loja.test' }, body: { name: 'Desconhecido', password: 'secret123456' } }, badRes);
   assert.equal(badRes.statusCode, 401);
   assert.equal(badRes.body.error.code, 'INVALID_CREDENTIALS');
 });
@@ -83,7 +83,7 @@ function directoryFixture({ staffError = null } = {}) {
   });
   async function signIn(name) {
     const res = mockRes();
-    await handler({ method: 'POST', headers: {}, body: { name, password: 'valid-password' } }, res);
+    await handler({ method: 'POST', headers: { host: 'loja.test', origin: 'https://loja.test' }, body: { name, password: 'valid-password' } }, res);
     return res;
   }
   return { signIn, attemptedEmails };
@@ -121,7 +121,7 @@ test('email login uses the same verified staff directory and persistent throttle
  assert.equal((await signIn('ANA@ARMIN.TEST')).statusCode,200);
  assert.deepEqual(attemptedEmails,['ana@armin.test']);
  let read=false;const handler=createStaffLoginHandler({env:{SUPABASE_URL:'https://example.supabase.co',SUPABASE_PUBLISHABLE_KEY:'pub',SUPABASE_SERVICE_ROLE_KEY:'srv'},consumeLimit:async()=>false,createClientFn:()=>({from(){read=true;throw Error('Must not read while blocked');}})});
- const res=mockRes();await handler({method:'POST',headers:{},body:{name:'ana@armin.test',password:'existing-password'}},res);
+ const res=mockRes();await handler({method:'POST',headers:{host:'loja.test',origin:'https://loja.test'},body:{name:'ana@armin.test',password:'existing-password'}},res);
  assert.equal(res.statusCode,429);assert.equal(res.body.error.code,'RATE_LIMITED');assert.equal(read,false);
 });
 

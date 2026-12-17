@@ -9,7 +9,7 @@ export function createCatalogEventsHandler({env=process.env,createClientFn=creat
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   const reply=(status,error)=>jsonReply(res,status,error?{error:{code:error}}:{});
   if(req.method!=='POST'){res.setHeader('Allow','POST');return reply(405,'VALIDATION');}
-  if(!sameOrigin(req))return reply(403,'ACCESS_DENIED');
+  if(!sameOrigin(req,{required:true}))return reply(403,'ACCESS_DENIED');
   let data;try{data=await readJsonBody(req);}catch{return reply(400,'VALIDATION');}
   if(data.consent!==true||req.headers.dnt==='1'||req.headers['sec-gpc']==='1')return reply(204);
   if(!types.has(data.type)||!uuid(data.event_id)||Object.keys(data).some(key=>!['consent','type','event_id','product_id','seller_id','collection_token','page'].includes(key)))return reply(400,'VALIDATION');
@@ -21,6 +21,10 @@ export function createCatalogEventsHandler({env=process.env,createClientFn=creat
   try{
    const client=createClientFn(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
    if(!await consumeLimit(client,req,env,'catalog-events',{limit:60,windowSeconds:60}))return reply(429,'RATE_LIMITED');
+   // Anti-forgery: one address cannot inflate a single product/seller/page.
+   // The client itself dedupes to 1/min per target, so 15/min is generous.
+   const target=data.product_id||data.seller_id||data.collection_token||data.page||'';
+   if(!await consumeLimit(client,req,env,'catalog-events-target',{limit:15,windowSeconds:60,identity:data.type+':'+target}))return reply(429,'RATE_LIMITED');
    const result=await client.rpc('record_catalog_event',{p_event:event});
    if(result.error)return reply(result.error.code==='22023'?400:503,result.error.code==='22023'?'VALIDATION':'NETWORK');
    return reply(204);

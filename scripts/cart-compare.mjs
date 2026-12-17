@@ -2,6 +2,7 @@
 // O botão Comparar do card/produto só adiciona à lista (sem estado ativo
 // grudado); a comparação acontece em #/comparar, com barra flutuante discreta
 // de acesso enquanto houver produtos na lista.
+import {mustReplace,mustReplaceAll} from './anchors.mjs';
 
 function comparebar(){
  let bar=document.getElementById('compare-float');
@@ -57,18 +58,11 @@ export const cartCompareHelpers=[comparebar,addToCompare,comparison,fitHeroText]
 const TEXT_REPLACEMENTS=[
  ['Adicionar à seleção','Adicionar ao carrinho'],
  ['Produto adicionado à seleção','Produto adicionado ao carrinho'],
- ['Sua seleção está vazia','Seu carrinho está vazio'],
  ['Minha seleção','Meu carrinho'],
- ['Resumo da seleção','Resumo do carrinho'],
- ['Enviar seleção pelo WhatsApp','Enviar carrinho pelo WhatsApp'],
- ['Sua seleção foi atualizada em outra aba','Seu carrinho foi atualizado em outra aba'],
- ['Sua seleção mudou','Seu carrinho mudou'],
- ["'/carrinho':'Minha seleção'","'/carrinho':'Meu carrinho'"],
- ['<h2>Sua seleção</h2>','<h2>Seu carrinho</h2>'],
 ];
 
 export function cartCompareSource(source){
- for(const [from,to] of TEXT_REPLACEMENTS)source=source.replaceAll(from,to);
+ for(const [from,to] of TEXT_REPLACEMENTS)source=mustReplaceAll(source,from,to,'texto carrinho: '+from);
  const must=(anchor,label)=>{if(!source.includes(anchor))throw new Error('Âncora carrinho/comparar sumiu: '+label);};
  // Card: Comparar vira botão pequeno só de ícone, ao lado de Adicionar ao carrinho.
  const checkbox=`+'<label class="checklabel"><input type="checkbox" data-compare="'+p.id+'" '+(compare.includes(p.id)?'checked':'')+'> Comparar</label>`;
@@ -89,8 +83,8 @@ export function cartCompareSource(source){
  must(buy,'botão Tenho interesse');
  source=source.replace(buy,`</button>`+compareIcon+`<button class="btn out" data-action="buy" data-id="'+p.id+'">Tenho interesse</button>`);
  // Funções comparison/comparebar substituídas pelas novas (helpers injetados).
- source=source.replace(/function comparison\(\)[^\n]*/,'');
- source=source.replace(/function comparebar\(\)[^\n]*/,'');
+ source=mustReplace(source,/function comparison\(\)[^\n]*/,'','comparison() antiga');
+ source=mustReplace(source,/function comparebar\(\)[^\n]*/,'','comparebar() antiga');
  // Clique: compare-add / compare-clear / compare-pick; uncompare atualiza barra.
  const uncompare="if(a==='uncompare'){compare=compare.filter(x=>x!==id);save('compare',compare);render(false);return}";
  must(uncompare,'uncompare');
@@ -104,7 +98,7 @@ export function cartCompareSource(source){
  must(change,'change data-compare');
  source=source.replace(change,'');
  // Sincronização entre abas: sem checkbox para marcar, só a barra.
- source=source.replace("document.querySelectorAll('[data-compare]').forEach(b=>{b.checked=compare.includes(b.dataset.compare)});",'comparebar();');
+ source=mustReplace(source,"document.querySelectorAll('[data-compare]').forEach(b=>{b.checked=compare.includes(b.dataset.compare)});",'comparebar();','sincronização data-compare');
  // Ajuste de fonte do carrossel a cada render e a cada troca de slide.
  const renderHook='count();comparebar();updateCartControls();';
  must(renderHook,'render comparebar');

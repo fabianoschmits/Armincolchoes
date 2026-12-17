@@ -11,8 +11,12 @@ export async function readJsonBody(req,maximum=4096){
  if(Buffer.byteLength(text)>maximum)throw Error('body');
  const body=JSON.parse(text);if(!body||typeof body!=='object'||Array.isArray(body))throw Error('body');return body;
 }
-export function sameOrigin(req){
- if(!req.headers.origin)return true;
+export function sameOrigin(req,{required=false}={}){
+ // Browsers always send Origin on POST fetch; requiring it on mutations stops
+ // naive cross-site/no-origin scripts (rate limits remain the real throttle).
+ const fetchSite=req.headers['sec-fetch-site'];
+ if(fetchSite&&!['same-origin','same-site','none'].includes(fetchSite))return false;
+ if(!req.headers.origin)return !required;
  try{return new URL(req.headers.origin).host===req.headers.host;}catch{return false;}
 }
 export function jsonReply(res,status,payload){

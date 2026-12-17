@@ -1,5 +1,6 @@
 import {deliveryCoverageStyles} from './delivery-coverage.mjs';
 import {cartCompareStyles} from './cart-compare.mjs';
+import {mustReplace} from './anchors.mjs';
 
 function cleanCart(){
  const previous=JSON.stringify(cart),entries=cart&&typeof cart==='object'&&!Array.isArray(cart)?Object.entries(cart):[];
@@ -24,19 +25,18 @@ function installStorefrontUsability(){
  },true);
 }
 export function storefrontUsabilitySource(source){
- return source.replace(/function cleanCart\(\)[^\n]*/,cleanCart.toString()+'cleanCart();')
- .replace(/function add\(id\)[^\n]*/,add.toString())
- .replace("if(a==='plus')cart[id]++;if(a==='minus')cart[id]--;", "if(['plus','minus','remove'].includes(a)&&!Object.hasOwn(cart,id))return;if(a==='plus'){if(Number(cart[id])>=99){toast('Limite de 99 unidades por produto.');return}cart[id]=Number(cart[id])+1}if(a==='minus')cart[id]=Number(cart[id])-1;")
- .replace("$('#mobilepanel').hidden=true;count();comparebar();","$('#mobilepanel').hidden=true;storefrontA11y.sync();count();comparebar();updateCartControls();")
- .replace("let p=$('#mobilepanel');p.hidden=!p.hidden;p.innerHTML=","let p=$('#mobilepanel');p.hidden=p.dataset.mode===a?!p.hidden:false;p.dataset.mode=a;p.innerHTML=")
- .replace("options(['Colchões','Camas box'],q.get('cat'))","options([...new Set(['Colchões','Camas box',...products.map(p=>p.cat).filter(Boolean)])],q.get('cat'))")
- .replace("options(['Espuma','Molas ensacadas','Molas'],q.get('type'))","options([...new Set(['Espuma','Molas ensacadas','Molas',...products.map(p=>publicText(p.type)).filter(Boolean)])],q.get('type'))")
- .replace("options(['Macio','Intermediário','Firme'],q.get('comfort'))","options([...new Set(['Macio','Intermediário','Firme',...products.map(p=>publicText(p.comfort)).filter(Boolean)])],q.get('comfort'))")
- .replace("options(brandList.map(b=>b[0]),q.get('brand'))","options([...new Set([...brandList.map(b=>b[0]),...products.map(p=>p.brand).filter(Boolean)])],q.get('brand'))")
- .replace("list.sort((a,b)=>a.price-b.price)","list.sort((a,b)=>Number(b.available)-Number(a.available)||a.price-b.price)")
- .replace("list.sort((a,b)=>b.price-a.price)","list.sort((a,b)=>Number(b.available)-Number(a.available)||b.price-a.price)")
- .replace('<div class="install">ou ','<div class="install">')
- .replace('<div class="scrolltable"><table class="comparetable">','<div class="scrolltable" tabindex="0" role="region" aria-label="Comparação de produtos, role para ver todos os modelos"><table class="comparetable">');
+ source=mustReplace(source,/function cleanCart\(\)[^\n]*/,cleanCart.toString()+'cleanCart();','cleanCart()');
+ source=mustReplace(source,/function add\(id\)[^\n]*/,add.toString(),'add()');
+ source=mustReplace(source,"if(a==='plus')cart[id]++;if(a==='minus')cart[id]--;", "if(['plus','minus','remove'].includes(a)&&!Object.hasOwn(cart,id))return;if(a==='plus'){if(Number(cart[id])>=99){toast('Limite de 99 unidades por produto.');return}cart[id]=Number(cart[id])+1}if(a==='minus')cart[id]=Number(cart[id])-1;",'plus/minus/remove');
+ source=mustReplace(source,"$('#mobilepanel').hidden=true;count();comparebar();","$('#mobilepanel').hidden=true;storefrontA11y.sync();count();comparebar();updateCartControls();",'render: a11y e controles');
+ source=mustReplace(source,"let p=$('#mobilepanel');p.hidden=!p.hidden;p.innerHTML=","let p=$('#mobilepanel');p.hidden=p.dataset.mode===a?!p.hidden:false;p.dataset.mode=a;p.innerHTML=",'menu mobile');
+ source=mustReplace(source,"options(['Espuma','Molas ensacadas','Molas'],q.get('type'))","options([...new Set(['Espuma','Molas ensacadas','Molas',...products.map(p=>publicText(p.type)).filter(Boolean)])],q.get('type'))",'opções de tecnologia');
+ source=mustReplace(source,"options(['Macio','Intermediário','Firme'],q.get('comfort'))","options([...new Set(['Macio','Intermediário','Firme',...products.map(p=>publicText(p.comfort)).filter(Boolean)])],q.get('comfort'))",'opções de conforto');
+ source=mustReplace(source,"list.sort((a,b)=>a.price-b.price)","list.sort((a,b)=>Number(b.available)-Number(a.available)||a.price-b.price)",'ordenar menor preço');
+ source=mustReplace(source,"list.sort((a,b)=>b.price-a.price)","list.sort((a,b)=>Number(b.available)-Number(a.available)||b.price-a.price)",'ordenar maior preço');
+ source=mustReplace(source,'<div class="install">ou ','<div class="install">','install do produto');
+ source=mustReplace(source,'<div class="scrolltable"><table class="comparetable">','<div class="scrolltable" tabindex="0" role="region" aria-label="Comparação de produtos, role para ver todos os modelos"><table class="comparetable">','tabela comparativa acessível');
+ return source;
 }
 export const usabilityHelpers=[updateCartControls,installStorefrontUsability].map(fn=>fn.toString()).join('\n');
 const commercialStyles=`

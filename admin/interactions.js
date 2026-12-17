@@ -41,7 +41,9 @@ export function installPanelAccessibility({root=document,view=root.defaultView||
   }
  }
  function onFocus(event){if(!event.target.closest?.('dialog'))lastOutsideDialog=event.target;}
+ function onSkip(event){const link=event.target.closest?.('.skip-link');if(!link||!link.classList?.contains('skip-link'))return;event.preventDefault();const target=root.querySelector(link.getAttribute('href'));if(target){if(!target.hasAttribute('tabindex'))target.tabIndex=-1;target.focus({preventScroll:false});target.scrollIntoView();}}
  function onClick(event){
+  onSkip(event);
   const button=event.target.closest?.('#menu,#account-toggle');if(!button)return;
   defer(()=>{
    sync();
@@ -77,7 +79,9 @@ export function installStorefrontAccessibility({root=document,view=root.defaultV
   }
   if(panel.hidden&&panel.contains(root.activeElement))focus(opener);
  }
+ function onSkip(event){const link=event.target.closest?.('.skip-link');if(!link||!link.classList?.contains('skip-link'))return;event.preventDefault();const target=root.querySelector(link.getAttribute('href'));if(target){if(!target.hasAttribute('tabindex'))target.tabIndex=-1;target.focus({preventScroll:false});target.scrollIntoView();}}
  function onClick(event){
+  onSkip(event);
   const button=event.target.closest?.('[data-action]');if(!button)return;
   const action=button.dataset.action;
   if(action==='menu'||action==='search'){

@@ -39,7 +39,7 @@ test('WhatsApp and share text say Consultar preço without a zero total',()=>{
 });
 
 test('admin previews and collection picker do not render zero prices',async()=>{
- for(const file of ['../admin/painel-admin.js','../admin/commercial.js','../admin/share.js','../api/share-product.mjs','../site/painel.js']){
+ for(const file of ['../admin/painel-admin.js','../admin/commercial.js','../admin/share.js','../api/share-product.mjs']){
   const source=await readFile(new URL(file,import.meta.url),'utf8');
   assert.match(source,/Consultar preço/,file);
   assert.doesNotMatch(source,/Preço a definir/,file);

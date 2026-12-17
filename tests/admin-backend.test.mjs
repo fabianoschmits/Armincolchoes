@@ -276,6 +276,7 @@ test('password change reauthenticates the current account before updateUser', as
   assert.equal(authRequests[0].credentials.email, 'staff@example.test');
   assert.equal(authRequests[0].credentials.password, 'old-password');
   assert.deepEqual(authRequests[1].attributes, { password: 'new-password-123' });
+  await assert.rejects(backend.changePassword('old-password', 'short123'), { code: 'VALIDATION' }, 'own password minimum is 10');
   state.signInError = { code: 'invalid_credentials', message: 'sensitive' };
   await assert.rejects(backend.changePassword('wrong', 'new-password-456'), { code: 'AUTH_REQUIRED' });
   assert.equal(state.requests.filter(r => r.kind === 'updateUser').length, 1);

@@ -14,7 +14,7 @@ test('commercial phones accept Brazilian formatting and reject incomplete or uns
  for(const phone of ['', '123', '00000000000','https://evil.test/51999991234','+1 222 333 4444'])assert.throws(()=>normalizePhone(phone));
 });
 const item={id:'wellness',name:'Wellness & Pocket',brand:'Castor',size:'Casal',width:138,length:188,price:1599,available:true};
-const input={phone:'51999991234',name:'Maria',sellerName:'Fabiano Schmits',items:[{product:item,quantity:2}],payment:'card',installments:12,delivery:'ship',cep:'95800-000',city:'Venâncio Aires',address:'Rua A, 20'};
+const input={phone:'51999991234',name:'Maria',sellerName:'Fabiano Schmits',items:[{product:item,quantity:2}],payment:'card',installments:10,delivery:'ship',cep:'95800-000',city:'Venâncio Aires',address:'Rua A, 20'};
 test('phone input masks progressive typing and stored international numbers without losing digits',()=>{
  for(const [value,want] of [['',''],['5','(5'],['51','(51)'],['519','(51) 9'],['51999611488','(51) 99961-1488'],['5551999611488','(51) 99961-1488'],['5137411802','(51) 3741-1802']])assert.equal(formatPhoneInput(value),want);
 });
@@ -22,14 +22,14 @@ test('WhatsApp message includes products, quantities, delivery and payment agree
  const url=new URL(createWhatsAppOrder(input));
  assert.equal(url.origin,'https://wa.me');assert.equal(url.pathname,'/5551999991234');
  const text=url.searchParams.get('text');
- for(const value of ['Olá! Fabiano Schmits\nSou Maria.','2 × Wellness & Pocket','Castor','138 × 188','R$ 1.599,00','R$ 3.198,00','condições a combinar com o vendedor','95800-000','Rua A, 20'])assert.ok(text.includes(value),value);
- assert.doesNotMatch(text,/sem juros|R\$.*266/);
+ for(const value of ['Olá! Fabiano Schmits\nSou Maria.','2 × Wellness & Pocket','Castor','138 × 188','R$ 1.599,00','R$ 3.198,00','parcelamento em até 10x sem juros, a confirmar com o vendedor','95800-000','Rua A, 20'])assert.ok(text.includes(value),value);
+ assert.doesNotMatch(text,/R\$.*159,90|acréscimo/,'sem valor de parcela nem acrescimo');
 });
-test('card and Pix carry no installment values; malformed order inputs cannot open WhatsApp',()=>{
+test('card shows the 10x sem juros ceiling without installment values, Pix none; malformed order inputs cannot open WhatsApp',()=>{
  const text=new URL(createWhatsAppOrder({...input,installments:6,delivery:'pickup'})).searchParams.get('text');
- assert.match(text,/condições a combinar/);assert.doesNotMatch(text,/6x|acréscimo|Rua A/);
- const pix=new URL(createWhatsAppOrder({...input,payment:'pix',installments:12})).searchParams.get('text');
- assert.match(pix,/Pix/);assert.doesNotMatch(pix,/12x|acréscimo/);
+ assert.match(text,/parcelamento em até 10x sem juros/);assert.doesNotMatch(text,/6x|acréscimo|Rua A/);
+ const pix=new URL(createWhatsAppOrder({...input,payment:'pix',installments:10})).searchParams.get('text');
+ assert.match(pix,/Pix/);assert.doesNotMatch(pix,/10x|sem juros|acréscimo/);
  for(const bad of [{installments:0},{installments:13},{installments:1.5},{items:[]},{items:[{product:{...item,available:false},quantity:1}]},{items:[{product:item,quantity:0}]},{payment:'other'}])assert.throws(()=>createWhatsAppOrder({...input,...bad}));
 });
 
@@ -41,7 +41,7 @@ test('sending an order revalidates seller and catalog, skips message review and 
  vm.runInContext(prepareWhatsAppOrder.toString(),ctx);await vm.runInContext('prepareWhatsAppOrder(form)',vm.createContext({...ctx,form}));
  assert.ok(navigated&&navigated.startsWith('https://wa.me/5551999991234?text='),'opens WhatsApp directly without review step');
  const text=new URL(navigated).searchParams.get('text');
- assert.match(text,/3\.400/);assert.match(text,/condições a combinar/);assert.doesNotMatch(text,/95800000/);
+ assert.match(text,/3\.400/);assert.match(text,/parcelamento em até 10x sem juros/);assert.doesNotMatch(text,/95800000/);
  assert.doesNotMatch(result.innerHTML,/Revise sua mensagem/);
  assert.deepEqual(cart,{wellness:2});assert.equal(button.disabled,false);
  sellers=[];result.innerHTML='';navigated=null;await ctx.prepareWhatsAppOrder(form);assert.equal(navigated,null);assert.equal(result.innerHTML,'');assert.match(result.textContent,/indisponível/);assert.equal(button.disabled,false);

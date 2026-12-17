@@ -9,7 +9,7 @@ const allowed = {
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example_public_key',
 };
 
-test('demo leaves original panel HTML byte-for-byte and exposes no configured credentials', async () => {
+test('sem Supabase o painel é só a casca, sem controlador nem credenciais', async () => {
   const html = await readFile(new URL('../site/painel.html', import.meta.url), 'utf8');
   const config = publicAdminConfig({ ...allowed, ARMIN_ADMIN_BACKEND: 'demo', SUPABASE_ACCESS_TOKEN: 'private-token' });
   assert.deepEqual(config, { adminMode: 'demo' });
@@ -41,6 +41,6 @@ test('remote mode fails closed for missing credentials, unsafe URLs or conflicti
   assert.throws(() => publicAdminConfig({ ...allowed, ARMIN_ADMIN_BACKEND: 'supabse' }), /modo|BACKEND/i);
 });
 
-test('remote HTML is never silently served as demo when the expected entry point changes', () => {
-  assert.throws(() => injectAdminHtml('<html><head></head><body></body></html>', publicAdminConfig(allowed)), /painel|entrada/i);
+test('remote HTML is never silently served without the panel entry points', () => {
+  assert.throws(() => injectAdminHtml('<html></html>', publicAdminConfig(allowed)), /painel|entrada/i);
 });

@@ -8,7 +8,7 @@ Catálogo digital comercial da loja física Eletro Armin, em Venâncio Aires. O 
 
 O catálogo apresenta fotos, características, medidas, preços e disponibilidade. Pesquisa, filtros combinados, guia de colchões, favoritos e comparação ajudam na escolha. Ao voltar de um produto, a sessão do navegador preserva filtros e posição de rolagem.
 
-Em **Minha seleção**, o cliente ajusta as quantidades e escolhe **Solicitar orçamento**. Informa o vendedor, a preferência por Pix, dinheiro ou cartão e o número de parcelas, até o máximo divulgado pela loja, limitado a 12. Acima de seis parcelas pode haver acréscimo; as condições finais são confirmadas pelo vendedor.
+Em **Meu carrinho**, o cliente ajusta as quantidades e escolhe **Solicitar orçamento**. Informa o vendedor e a preferência por Pix, dinheiro ou cartão. O parcelamento divulgado é de até **10x sem juros** (fonte única em `scripts/payment-plan.mjs`): se o anúncio ou as configurações da loja definirem um limite menor, vale o menor dos dois, na vitrine, na TV, no SEO e na mensagem do WhatsApp. Não há seletor de parcelas no checkout; as condições finais são confirmadas pelo vendedor.
 
 A mensagem preparada para o WhatsApp representa uma solicitação de orçamento. Antes de gerá-la, o site consulta novamente o vendedor, os preços, a disponibilidade e as condições de entrega. A seleção permanece no navegador ao abrir a conversa. O cliente confirma o envio no próprio WhatsApp.
 
@@ -40,7 +40,7 @@ A cobertura inicial reúne 13 cidades, com valores separados para área urbana e
 
 A tabela pode ser consultada na ajuda e expandida na solicitação de orçamento. Cidade e região permitem apresentar o **frete estimado separadamente** do valor dos produtos e incluí-lo na mensagem do WhatsApp. Para localidades ou tarifas desconhecidas, a orientação é consultar o vendedor. Retirada na loja não tem cobrança de frete. Valores e prazos são confirmados no atendimento.
 
-Em **Entregas e fretes**, administradores cadastram cidades, ajustam tarifas, observações e atendimento; vendedores consultam as informações. Em **Configurações da loja**, administradores mantêm telefone, endereço, horários, condições comerciais, parcelamento e informações de retirada e entrega.
+Em **Entregas e fretes**, administradores cadastram cidades, ajustam tarifas, observações e atendimento; vendedores consultam as informações. Em **Configurações da loja**, administradores mantêm telefone, endereço, horários, condições comerciais, o máximo de parcelas divulgado (padrão 10x sem juros) e informações de retirada e entrega.
 
 ## Equipe, segurança e auditoria
 
