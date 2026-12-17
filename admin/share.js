@@ -1,4 +1,4 @@
-export function productShareData(product,origin=location.origin){
+export function productShareData(product,origin='https://www.eletroarmincolchoes.com.br'){
  const price=product.available?(product.priceOnRequest||!(Number(product.price)>1)?'Consultar preço':Number(product.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})):null;
  return {title:product.name,text:[product.name,product.brand,product.size,price].filter(Boolean).join(' · '),url:new URL('/p/'+encodeURIComponent(product.id),origin).href};
 }

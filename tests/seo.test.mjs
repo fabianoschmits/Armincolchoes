@@ -35,7 +35,7 @@ test('build SEO gera só robots; páginas são dinâmicas', async () => {
   const result = await generateSeo({ root, dist, env: {} });
   assert.ok(result.products >= 90, `produtos: ${result.products}`);
   const robots = await readFile(path.join(dist, 'robots.txt'), 'utf8');
-  assert.match(robots, /Sitemap: https:\/\/armincolchoes\.vercel\.app\/sitemap\.xml/);
+  assert.match(robots, /Sitemap: https:\/\/www.eletroarmincolchoes.com.br\/sitemap\.xml/);
   assert.match(robots, /Disallow: \/painel/);
   // Nenhum arquivo estático pode sombrear as rotas dinâmicas.
   const files = await readdir(dist);

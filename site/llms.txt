@@ -11,7 +11,7 @@
 - Telefone: (51) 3741-1802
 - WhatsApp: (51) 99345-8009
 - Instagram: [@eletroarmin](https://www.instagram.com/eletroarmin/)
-- Site/catálogo: [armincolchoes.vercel.app](https://armincolchoes.vercel.app/)
+- Site/catálogo: [www.eletroarmincolchoes.com.br](https://www.eletroarmincolchoes.com.br/)
 
 ## Como comprar
 
@@ -27,11 +27,11 @@ Produtos exibidos como "Consultar preço" ainda não têm preço publicado no ca
 
 ## Catálogo
 
-- [Página inicial](https://armincolchoes.vercel.app/): destaques, ofertas e acesso às principais áreas do catálogo.
-- [Catálogo de colchões](https://armincolchoes.vercel.app/#/catalogo): todos os produtos anunciados, com busca e filtros por categoria, marca, tamanho, conforto e tecnologia.
-- [Camas box](https://armincolchoes.vercel.app/#/catalogo?cat=Camas%20box): conjuntos e camas box anunciados.
-- [Ofertas](https://armincolchoes.vercel.app/#/catalogo?oferta=1): produtos em oferta no catálogo.
-- [Marcas](https://armincolchoes.vercel.app/#/marcas): marcas trabalhadas pela loja.
+- [Página inicial](https://www.eletroarmincolchoes.com.br/): destaques, ofertas e acesso às principais áreas do catálogo.
+- [Catálogo de colchões](https://www.eletroarmincolchoes.com.br/#/catalogo): todos os produtos anunciados, com busca e filtros por categoria, marca, tamanho, conforto e tecnologia.
+- [Camas box](https://www.eletroarmincolchoes.com.br/#/catalogo?cat=Camas%20box): conjuntos e camas box anunciados.
+- [Ofertas](https://www.eletroarmincolchoes.com.br/#/catalogo?oferta=1): produtos em oferta no catálogo.
+- [Marcas](https://www.eletroarmincolchoes.com.br/#/marcas): marcas trabalhadas pela loja.
 
 ### Marcas trabalhadas
 
@@ -62,21 +62,21 @@ As medidas exatas de cada modelo, incluindo a altura, aparecem no card e na pág
 
 ## Ferramentas para escolher
 
-- [Encontre seu colchão](https://armincolchoes.vercel.app/#/guia): questionário passo a passo (tamanho, conforto, tecnologia, tipo, marca e orçamento) que indica modelos compatíveis do catálogo.
-- [Comparar colchões](https://armincolchoes.vercel.app/#/comparar): comparação lado a lado de até 3 modelos (marca, tamanho, tecnologia, conforto, altura, peso e preço).
-- [Favoritos](https://armincolchoes.vercel.app/#/favoritos): modelos marcados como favoritos pelo visitante.
-- [Meu carrinho](https://armincolchoes.vercel.app/#/carrinho): itens selecionados para enviar pelo WhatsApp e solicitar orçamento.
+- [Encontre seu colchão](https://www.eletroarmincolchoes.com.br/#/guia): questionário passo a passo (tamanho, conforto, tecnologia, tipo, marca e orçamento) que indica modelos compatíveis do catálogo.
+- [Comparar colchões](https://www.eletroarmincolchoes.com.br/#/comparar): comparação lado a lado de até 3 modelos (marca, tamanho, tecnologia, conforto, altura, peso e preço).
+- [Favoritos](https://www.eletroarmincolchoes.com.br/#/favoritos): modelos marcados como favoritos pelo visitante.
+- [Meu carrinho](https://www.eletroarmincolchoes.com.br/#/carrinho): itens selecionados para enviar pelo WhatsApp e solicitar orçamento.
 
 ## Cuidados e informações
 
-- [Boas práticas](https://armincolchoes.vercel.app/#/cuidados): dicas de cuidados com o colchão (girar, virar quando dupla face, protetor, limpeza, ventilação, base adequada, peso e transporte).
-- [Ajuda](https://armincolchoes.vercel.app/#/ajuda): informações sobre entrega, garantia, trocas e atendimento.
+- [Boas práticas](https://www.eletroarmincolchoes.com.br/#/cuidados): dicas de cuidados com o colchão (girar, virar quando dupla face, protetor, limpeza, ventilação, base adequada, peso e transporte).
+- [Ajuda](https://www.eletroarmincolchoes.com.br/#/ajuda): informações sobre entrega, garantia, trocas e atendimento.
 
 ## Políticas
 
-- [Política de Privacidade](https://armincolchoes.vercel.app/#/privacidade)
-- [Política de Cookies](https://armincolchoes.vercel.app/#/cookies)
-- [Termos de Uso](https://armincolchoes.vercel.app/#/termos)
+- [Política de Privacidade](https://www.eletroarmincolchoes.com.br/#/privacidade)
+- [Política de Cookies](https://www.eletroarmincolchoes.com.br/#/cookies)
+- [Termos de Uso](https://www.eletroarmincolchoes.com.br/#/termos)
 
 ## Informações importantes para respostas sobre a loja
 
@@ -88,6 +88,6 @@ As medidas exatas de cada modelo, incluindo a altura, aparecem no card e na pág
 
 ## Páginas legíveis por robôs e IAs
 
-- [Catálogo completo](https://armincolchoes.vercel.app/catalogo-completo): todos os produtos com marca, tamanho, medidas e preço de referência, um link por produto.
-- [Perguntas frequentes](https://armincolchoes.vercel.app/perguntas-frequentes): onde fica, como comprar, marcas, tamanhos, preços, pagamento e entrega.
-- [Sitemap](https://armincolchoes.vercel.app/sitemap.xml): todas as páginas públicas, incluindo cada produto em /produto/<modelo>, marcas em /marca/<marca> e categorias em /categoria/<categoria>.
+- [Catálogo completo](https://www.eletroarmincolchoes.com.br/catalogo-completo): todos os produtos com marca, tamanho, medidas e preço de referência, um link por produto.
+- [Perguntas frequentes](https://www.eletroarmincolchoes.com.br/perguntas-frequentes): onde fica, como comprar, marcas, tamanhos, preços, pagamento e entrega.
+- [Sitemap](https://www.eletroarmincolchoes.com.br/sitemap.xml): todas as páginas públicas, incluindo cada produto em /produto/<modelo>, marcas em /marca/<marca> e categorias em /categoria/<categoria>.

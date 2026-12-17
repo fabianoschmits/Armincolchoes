@@ -1,13 +1,13 @@
 import {createClient} from '@supabase/supabase-js';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const origin='https://armincolchoes.vercel.app';
+const origin='https://www.eletroarmincolchoes.com.br';
 function publicImage(value){
- if(typeof value!=='string')return origin+'/og-image.png';
+ if(typeof value!=='string')return origin+'/og-eletro-armin.png';
  if(/^\/api\/product-image\?product=[A-Za-z0-9_-]{1,100}&v=[0-9a-f-]{36}&image=[0-5]$/i.test(value))return origin+value;
  if(/^\/(?:catalogo\/[A-Za-z0-9_-]+\.svg|fallback\.svg)$/.test(value))return origin+value;
  try{const url=new URL(value);if(url.protocol==='https:'&&!url.username&&!url.password&&!/\/storage\/v1\/object\/(?:sign|authenticated)\//i.test(url.pathname))return url.href;}catch{}
- return origin+'/og-image.png';
+ return origin+'/og-eletro-armin.png';
 }
 export function createShareProductHandler({env=process.env,createClientFn=createClient}={}){
  return async(req,res)=>{
@@ -26,7 +26,7 @@ export function createShareProductHandler({env=process.env,createClientFn=create
    const price=p.available===true?(Number.isFinite(Number(p.price))&&Number(p.price)>1?Number(p.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'Consultar preço'):null;
    const description=price?price+' · Solicite um orçamento com um vendedor da Eletro Armin.':'Consulte as características e a disponibilidade com a Eletro Armin.';
    const slug=[p.brand,p.name,p.size,p.sku||p.id].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');const canonical=origin+'/produto/'+slug,target=origin+'/#/produto/'+encodeURIComponent(id),image=publicImage(p.img);
-   const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Eletro Armin</title><meta name="description" content="'+escape(description)+'"><meta property="og:type" content="product"><meta property="og:title" content="'+escape(title)+'"><meta property="og:description" content="'+escape(description)+'"><meta property="og:url" content="'+escape(canonical)+'"><meta property="og:image" content="'+escape(image)+'"><meta property="og:image:alt" content="'+escape(title)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+escape(image)+'"><link rel="canonical" href="'+escape(canonical)+'"><meta http-equiv="refresh" content="0;url='+escape(target)+'"></head><body><main><h1>'+escape(title)+'</h1><p>'+escape(description)+'</p><a href="'+escape(target)+'">Ver produto na Eletro Armin</a></main></body></html>';
+   const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Eletro Armin</title><meta name="description" content="'+escape(description)+'"><meta property="og:type" content="product"><meta property="og:site_name" content="Eletro Armin"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="'+escape(title)+'"><meta property="og:description" content="'+escape(description)+'"><meta property="og:url" content="'+escape(canonical)+'"><meta property="og:image" content="'+escape(image)+'"><meta property="og:image:alt" content="'+escape(title)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+escape(image)+'"><link rel="canonical" href="'+escape(canonical)+'"><meta http-equiv="refresh" content="0;url='+escape(target)+'"></head><body><main><h1>'+escape(title)+'</h1><p>'+escape(description)+'</p><a href="'+escape(target)+'">Ver produto na Eletro Armin</a></main></body></html>';
    res.statusCode=200;res.setHeader('Content-Type','text/html; charset=utf-8');res.end(req.method==='HEAD'?undefined:html);
   }catch{return missing();}
  };

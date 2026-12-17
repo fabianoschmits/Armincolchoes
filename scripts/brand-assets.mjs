@@ -1,4 +1,4 @@
-export function brandAssetsHtml(html, { origin = 'https://armincolchoes.vercel.app' } = {}) {
+export function brandAssetsHtml(html, { origin = 'https://www.eletroarmincolchoes.com.br' } = {}) {
   let output = html;
   const baseOrigin = String(origin).replace(/\/+$/, '');
   const headTags = [
@@ -7,16 +7,18 @@ export function brandAssetsHtml(html, { origin = 'https://armincolchoes.vercel.a
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Eletro Armin">',
     '<meta property="og:title" content="Eletro Armin Colchões | Desde 1986">',
-    '<meta property="og:description" content="Colchões e camas box com qualidade, conforto e atendimento direto pelo WhatsApp em Venâncio Aires.">',
-    `<meta property="og:image" content="${baseOrigin}/og-image.png">`,
+    '<meta property="og:description" content="A qualidade é o nosso melhor produto. Colchões e camas box em Venâncio Aires/RS, desde 1986.">',
+    `<meta property="og:url" content="${baseOrigin}/">`,
+    '<meta property="og:locale" content="pt_BR">',
+    `<meta property="og:image" content="${baseOrigin}/og-eletro-armin.png">`,
     '<meta property="og:image:type" content="image/png">',
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="Eletro Armin — desde 1986">',
+    '<meta property="og:image:alt" content="Eletro Armin — A qualidade é o nosso melhor produto">',
     '<meta name="twitter:card" content="summary_large_image">',
     '<meta name="twitter:title" content="Eletro Armin Colchões | Desde 1986">',
-    '<meta name="twitter:description" content="Colchões e camas box com qualidade, conforto e atendimento direto pelo WhatsApp em Venâncio Aires.">',
-    `<meta name="twitter:image" content="${baseOrigin}/og-image.png">`,
+    '<meta name="twitter:description" content="A qualidade é o nosso melhor produto. Colchões e camas box em Venâncio Aires/RS, desde 1986.">',
+    `<meta name="twitter:image" content="${baseOrigin}/og-eletro-armin.png">`,
     `<style id="armin-brand">
 .logo{display:flex;align-items:center;gap:0;width:auto!important;flex-shrink:0}
 .logo .logo-mark{display:block;width:118px;height:52px;object-fit:cover;object-position:50% 51%;flex-shrink:0}

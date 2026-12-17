@@ -197,7 +197,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   }catch(error){notify(error.message);}
  }
  async function collectionShare(item){
-  const url=new URL('/#/colecao/'+item.public_token,location.origin).href;
+  const url=new URL('/#/colecao/'+item.public_token,'https://www.eletroarmincolchoes.com.br').href;
   showDialog(dialogHead('Compartilhar catálogo',item.title)+'<label class="field">Link do catálogo<input readonly value="'+esc(url)+'" id="collection-share-link"></label><div class="commercial-actions"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(item.title+'\n'+url)+'">Compartilhar pelo WhatsApp</a>'+button('Copiar link','data-commercial-action="copy-collection"')+'</div>'+errorBox);
  }
  async function copyLink(value){try{await navigator.clipboard.writeText(value);notify('Link copiado.');}catch{notify('Selecione o campo do link e copie pelo navegador.');dialog.querySelector('input[readonly]')?.select();}}

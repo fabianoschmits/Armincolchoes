@@ -5,6 +5,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/og-eletro-armin.png",
+      "destination": "/api/og-eletro-armin"
+    },
+    {
       "source": "/produto/:slug",
       "destination": "/api/seo?type=produto&slug=:slug"
     },
@@ -105,6 +109,19 @@
           "value": "public, max-age=86400, stale-while-revalidate=604800"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "armincolchoes.vercel.app"
+        }
+      ],
+      "destination": "https://www.eletroarmincolchoes.com.br/:path*",
+      "permanent": true
     }
   ]
 }

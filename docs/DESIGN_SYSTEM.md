@@ -1,5 +1,5 @@
 # Regras de interface — Eletro Armin
-- Referência obrigatória: snapshot site/ e loja publicada https://armincolchoes.vercel.app.
+- Referência obrigatória: snapshot site/ e loja publicada https://www.eletroarmincolchoes.com.br.
 - Preservar o layout, logo, textos, tipografia, azul-marinho, bege, identidade visual e responsividade. Não trocar framework nem redesenhar sem aprovação.
 - Cards com borda fina uniforme e cantos discretamente arredondados. Proibidas faixas laterais decorativas em cards e avisos, inclusive novas funcionalidades. Evitar aparência de template de IA.
 - Ícones SVG estilo Lucide, traço uniforme, sem emojis em botões.

@@ -2,7 +2,7 @@
 
 Catálogo digital comercial da loja física Eletro Armin, em Venâncio Aires. O cliente conhece os produtos, compara modelos, monta uma seleção e solicita um orçamento pelo WhatsApp de um vendedor.
 
-**[Acessar o catálogo](https://armincolchoes.vercel.app)** · **[Painel da equipe](https://armincolchoes.vercel.app/painel)**
+**[Acessar o catálogo](https://www.eletroarmincolchoes.com.br)** · **[Painel da equipe](https://www.eletroarmincolchoes.com.br/painel)**
 
 ## Como funciona
 

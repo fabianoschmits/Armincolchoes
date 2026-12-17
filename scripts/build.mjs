@@ -24,7 +24,7 @@ if(config.adminMode==='supabase'){
  const panel=path.join(root,'dist/painel.html');
  await writeFile(panel,injectAdminHtml(await readFile(panel,'utf8'),config));
 }
-const shareOrigin=process.env.VERCEL_PROJECT_PRODUCTION_URL?'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL:'https://armincolchoes.vercel.app';
+const shareOrigin='https://www.eletroarmincolchoes.com.br';
 for(const name of ['index.html','painel.html']){const file=path.join(root,'dist',name);let html=liveStorefrontHtml(await readFile(file,'utf8'));if(name==='index.html')html=storefrontUsabilityHtml(html);html=brandAssetsHtml(html,{origin:shareOrigin});await writeFile(file,mobileViewportHtml(html));}
 const tvFile=path.join(root,'dist/tv.html');
 try{const tvConfig=storefront?{supabaseUrl:storefront.supabaseUrl,supabasePublishableKey:storefront.supabasePublishableKey}:null;

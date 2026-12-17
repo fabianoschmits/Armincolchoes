@@ -6,7 +6,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export const ORIGIN = 'https://armincolchoes.vercel.app';
+export const ORIGIN = 'https://www.eletroarmincolchoes.com.br';
 export const STORE = {
   name: 'Eletro Armin Colchões',
   legalName: 'Eletro Armin Comércio Ltda.',
@@ -52,7 +52,7 @@ const waLink = (text) => `https://wa.me/${STORE.whatsapp}?text=${encodeURICompon
 export const productImages = (p) => [...new Set([p.img, ...(Array.isArray(p.images) ? p.images : [])]
   .filter((v) => typeof v === 'string' && v))];
 const absUrl = (v) => (v.startsWith('/') ? ORIGIN + v : v);
-const absImg = (p) => { const [first] = productImages(p); return first ? absUrl(first) : `${ORIGIN}/og-image.png`; };
+const absImg = (p) => { const [first] = productImages(p); return first ? absUrl(first) : `${ORIGIN}/og-eletro-armin.png`; };
 
 export function storeJsonLd() {
   return {
@@ -63,8 +63,8 @@ export function storeJsonLd() {
     slogan: STORE.slogan,
     foundingDate: STORE.foundingDate,
     url: `${ORIGIN}/`,
-    logo: `${ORIGIN}/og-image.png`,
-    image: `${ORIGIN}/og-image.png`,
+    logo: `${ORIGIN}/eletro-armin-texto.png`,
+    image: `${ORIGIN}/og-eletro-armin.png`,
     telephone: STORE.phone,
     address: {
       '@type': 'PostalAddress',
@@ -93,7 +93,7 @@ export function productJsonLd(p) {
     '@type': 'Product',
     name: [p.brand, p.name, p.size].filter(Boolean).join(' '),
     description: cleanDesc(p.description) || `${p.name} da ${p.brand} na Eletro Armin, em Venâncio Aires/RS.`,
-    image: productImages(p).length ? productImages(p).map(absUrl) : [`${ORIGIN}/og-image.png`],
+    image: productImages(p).length ? productImages(p).map(absUrl) : [`${ORIGIN}/og-eletro-armin.png`],
     url,
     sku: p.sku || undefined,
     category: p.cat || undefined,
@@ -127,7 +127,7 @@ table{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidde
 footer a{color:#fff}.wrap{max-width:1080px;margin:0 auto}details{background:#fff;border:1px solid #e7dfd2;border-radius:12px;padding:14px 18px;margin:10px 0}
 summary{font-weight:700;color:#1b2f6b;cursor:pointer}`;
 
-function page({ title, description, canonical, jsonLd, crumbs, body, ogType = 'website', image = `${ORIGIN}/og-image.png` }) {
+function page({ title, description, canonical, jsonLd, crumbs, body, ogType = 'website', image = `${ORIGIN}/og-eletro-armin.png` }) {
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}">
@@ -150,7 +150,7 @@ ${esc(STORE.address.street)}, ${esc(STORE.address.city)}/${esc(STORE.address.reg
 </body></html>`;
 }
 
-const card = (p) => `<article class="card"><a href="/produto/${productSlug(p)}"><img src="${esc(p.img || '/og-image.png')}" alt="${esc([p.brand, p.name, p.size].filter(Boolean).join(' '))}" loading="lazy"></a>
+const card = (p) => `<article class="card"><a href="/produto/${productSlug(p)}"><img src="${esc(p.img || '/og-eletro-armin.png')}" alt="${esc([p.brand, p.name, p.size].filter(Boolean).join(' '))}" loading="lazy"></a>
 <h3><a href="/produto/${productSlug(p)}">${esc(p.brand)} ${esc(p.name)}</a></h3>
 <p class="note">${esc([p.size, measures(p)].filter(Boolean).join(' · '))}</p>
 <p class="price">${priceLabel(p)}</p>${installmentLabel(p) ? `<p class="note">${installmentLabel(p)}</p>` : ''}</article>`;
@@ -200,7 +200,7 @@ export function renderProductPage(p, sorted) {
     image: absImg(p), jsonLd: productJsonLd(p),
     crumbs: `<a href="/">Início</a> › <a href="/catalogo-completo">Catálogo</a> › <a href="/marca/${slugify(p.brand)}">${esc(p.brand)}</a> › ${esc(p.name)}`,
     body: `<h1>${esc(p.brand)} ${esc(p.name)}${p.size ? ` — ${esc(p.size)}` : ''}</h1>
-<div class="hero"><img src="${esc(images[0] || '/og-image.png')}" alt="${esc(title)}"></div>
+<div class="hero"><img src="${esc(images[0] || '/og-eletro-armin.png')}" alt="${esc(title)}"></div>
 ${images.length > 1 ? `<div class="gallery">${images.slice(1).map((src) => `<img src="${esc(src)}" alt="${esc(title)}" loading="lazy">`).join('')}</div>` : ''}
 <p class="price">${priceLabel(p)}</p>
 ${installmentLabel(p) ? `<p class="note">${installmentLabel(p)}</p>` : ''}
