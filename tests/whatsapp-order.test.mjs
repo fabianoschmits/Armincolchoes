@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {normalizePhone,createWhatsAppOrder,formatPhoneInput} from '../scripts/whatsapp-order.mjs';
+import {normalizePhone,createWhatsAppOrder,buildWhatsAppMessage,formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 import vm from 'node:vm';
 import {prepareWhatsAppOrder,renderOrderItem,whatsappHelpers} from '../scripts/whatsapp-checkout.mjs';
 import {deliveryCoverageHelpers} from '../scripts/delivery-coverage.mjs';
@@ -37,7 +37,7 @@ test('sending an order revalidates seller and catalog, skips message review and 
  const button={disabled:false},result={textContent:'',innerHTML:''},cart={wellness:2};
  let sellers=[{id:'s1',phone:'5551999991234',name:'Vendedor'}],navigated=null;
  const form={isConnected:true,reportValidity:()=>true};
- const ctx=vm.createContext({$:id=>id==='#prepare-order'?button:result,readSellerDirectory:async()=>sellers,loadCatalog:async()=>[{...item,price:1700}],FormData:class{get(key){return {seller:'s1',name:'Cliente',payment:'card',installments:'12',delivery:'pickup'}[key]||'';}},createWhatsAppOrder,cart,shipping:{cep:'95800000'},location:{assign(url){navigated=url;}},URL,esc:x=>x});
+ const ctx=vm.createContext({$:id=>id==='#prepare-order'?button:result,readSellerDirectory:async()=>sellers,loadCatalog:async()=>[{...item,price:1700}],FormData:class{get(key){return {seller:'s1',name:'Cliente',payment:'card',installments:'12',delivery:'pickup'}[key]||'';}},createWhatsAppOrder,buildWhatsAppMessage,fetch:async()=>({ok:true,json:async()=>({data:{url:'https://wa.me/5551999991234?text='+encodeURIComponent(buildWhatsAppMessage({sellerName:'Vendedor',name:'Cliente',items:[{product:{...item,price:1700},quantity:2}],payment:'card',delivery:'pickup'}))}})}),cart,shipping:{cep:'95800000'},location:{assign(url){navigated=url;}},URL,AbortSignal,esc:x=>x});
  vm.runInContext(prepareWhatsAppOrder.toString(),ctx);await vm.runInContext('prepareWhatsAppOrder(form)',vm.createContext({...ctx,form}));
  assert.ok(navigated&&navigated.startsWith('https://wa.me/5551999991234?text='),'opens WhatsApp directly without review step');
  const text=new URL(navigated).searchParams.get('text');
@@ -72,7 +72,7 @@ for(const change of ['form','cart'])test('a pending WhatsApp send discards chang
  let release,navigated=null;const pending=new Promise(resolve=>release=resolve),cart={wellness:1};
  const values={seller:'s1',name:'Maria',payment:'pix',installments:'1',delivery:'pickup'};
  const button={disabled:false},result={textContent:'',innerHTML:''},form={isConnected:true,reportValidity:()=>true};
- const ctx=vm.createContext({$:id=>id==='#prepare-order'?button:result,readSellerDirectory:()=>pending,loadCatalog:async()=>[item],FormData:class{get(key){return values[key]||'';}},createWhatsAppOrder,cart,location:{assign(url){navigated=url;}},URL,esc:x=>x});
+ const ctx=vm.createContext({$:id=>id==='#prepare-order'?button:result,readSellerDirectory:()=>pending,loadCatalog:async()=>[item],FormData:class{get(key){return values[key]||'';}},createWhatsAppOrder,buildWhatsAppMessage,fetch:async()=>({ok:false}),cart,location:{assign(url){navigated=url;}},URL,esc:x=>x});
  vm.runInContext(prepareWhatsAppOrder.toString(),ctx);const task=ctx.prepareWhatsAppOrder(form);
  if(change==='form')values.name='Outra pessoa';else cart.wellness=2;
  release([{id:'s1',phone:'5551999991234',name:'Vendedor'}]);await task;
@@ -101,7 +101,7 @@ test('checkout shows updated copy, no CEP, no review step and full product detai
 test('seller loading failure offers an inline retry that can recover without discarding the form',async()=>{
  let failed=true,applied=0;const select={value:'',innerHTML:'',disabled:false},button={disabled:true},status={textContent:'',innerHTML:''};
  const form={isConnected:true,elements:{seller:select}};
- const ctx=vm.createContext({applyStoreSettings(){applied++;},document:{addEventListener(){}},$:id=>({'#checkout':form,'#prepare-order':button,'#seller-status':status}[id]),fetch:async()=>{if(failed)throw Error('offline');return {ok:true,json:async()=>[{id:'12345678-1234-1234-1234-123456789abc',name:'Ana',phone:'51999991234'}]};},arminConfig:{supabaseUrl:'https://example.test',supabasePublishableKey:'public-test'},AbortSignal,store:()=>({}),esc:x=>x});
+ const ctx=vm.createContext({applyStoreSettings(){applied++;},document:{addEventListener(){}},$:id=>({'#checkout':form,'#prepare-order':button,'#seller-status':status}[id]),fetch:async()=>{if(failed)throw Error('offline');return {ok:true,json:async()=>({data:[{id:'12345678-1234-1234-1234-123456789abc',name:'Ana'}]})};},arminConfig:{supabaseUrl:'https://example.test',supabasePublishableKey:'public-test'},AbortSignal,store:()=>({}),esc:x=>x});
  vm.runInContext(whatsappHelpers,ctx);await ctx.loadSellerOptions();
  assert.match(status.innerHTML,/data-retry-sellers/);assert.equal(button.disabled,true);assert.equal(applied,1,'dynamic fallback honors the current commercial phone');
  failed=false;await ctx.loadSellerOptions();assert.equal(applied,2);assert.equal(select.value,'12345678-1234-1234-1234-123456789abc');assert.equal(button.disabled,false);
@@ -111,7 +111,7 @@ test('a slower seller directory response cannot overwrite the latest retry',asyn
  const pending=[],select={value:'',innerHTML:'',disabled:false},button={disabled:true},status={textContent:'',innerHTML:''},form={isConnected:true,elements:{seller:select}};
  const ctx=vm.createContext({document:{addEventListener(){}},$:id=>({'#checkout':form,'#prepare-order':button,'#seller-status':status}[id]),fetch:()=>new Promise(resolve=>pending.push(resolve)),arminConfig:{supabaseUrl:'https://example.test',supabasePublishableKey:'public-test'},AbortSignal,store:()=>({}),esc:x=>x});
  vm.runInContext(whatsappHelpers,ctx);const first=ctx.loadSellerOptions(),second=ctx.loadSellerOptions();
- const response=name=>({ok:true,json:async()=>[{id:'12345678-1234-1234-1234-123456789abc',name,phone:'51999991234'}]});
+ const response=name=>({ok:true,json:async()=>({data:[{id:'12345678-1234-1234-1234-123456789abc',name}]})});
  pending[1](response('Atual'));await second;pending[0](response('Antigo'));await first;
  assert.match(select.innerHTML,/Atual/);assert.doesNotMatch(select.innerHTML,/Antigo/);
 });

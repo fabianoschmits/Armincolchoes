@@ -172,7 +172,7 @@ test('stock management names its task and offers adjustment without opening the 
  vm.runInContext(functionSource('listPage'),context);
  assert.match(context.listPage(),/<h1>Estoque<\/h1>/);
  const {context:cards,current}=editorContext();
- Object.assign(cards,{route:'estoque',listingSection:()=> 'announced',listingActions:()=>['pause'],actionLabels:{pause:'Pausar'},listingLabels:{announced:'Anunciados'},safeImg:value=>value,pic:()=>'',pill:()=>'',selecting:false});
+ Object.assign(cards,{route:'estoque',listingSection:()=> 'announced',listingActions:()=>['pause'],isAdmin:()=>true,actionLabels:{pause:'Pausar'},listingLabels:{announced:'Anunciados'},safeImg:value=>value,pic:()=>'',pill:()=>'',selecting:false});
  vm.runInContext(functionSource('productCard'),cards);
  const markup=cards.productCard(current);
  const mainActions=/<div class="card-actions[^\"]*">([\s\S]*?)<\/div>/.exec(markup)?.[1]||'';

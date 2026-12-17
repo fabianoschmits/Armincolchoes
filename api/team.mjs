@@ -46,7 +46,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    if(req.method==='PATCH'){
     if(!/^[0-9a-f-]{36}$/i.test(body.userId||'')||!['admin','seller'].includes(body.role)||typeof body.active!=='boolean')return send(400,'VALIDATION');
     const newPassword=body.password===undefined||body.password===''?null:body.password;
-    if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<8||newPassword.length>72))return send(400,'VALIDATION');
+    if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<10||newPassword.length>72))return send(400,'VALIDATION');
     const newName=body.fullName===undefined||body.fullName===''?null:typeof body.fullName==='string'?body.fullName.trim():'';
     if(newName!==null&&(newName.length<2||newName.length>100))return send(400,'VALIDATION');
     if(body.userId.toLowerCase()===user.data.user.id.toLowerCase()&&(body.role!=='admin'||!body.active))return send(400,'VALIDATION');
@@ -95,7 +95,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient}=
    const name=typeof body.name==='string'?body.name.trim():'';
    const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
    const password=body.password;
-   if(name.length<2||name.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<8||password.length>72)return send(400,'VALIDATION');
+   if(name.length<2||name.length>100||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||typeof password!=='string'||password.length<10||password.length>72)return send(400,'VALIDATION');
    const key=env.SUPABASE_SERVICE_ROLE_KEY;
    if(!key)return send(503,'NETWORK');
    const privileged=createClientFn(env.SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});

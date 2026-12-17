@@ -43,6 +43,7 @@ export const priceLabel = (p) => hasPrice(p)
 export const installmentLabel = (p) => hasPrice(p)
   ? `ou 10x de ${(Number(p.price) / 10).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} sem juros` : '';
 const cleanDesc = (v) => String(v ?? '').replace(/\s*Valor a combinar com o vendedor\.?/gi, '').replace(/Crediário:[^.]*\.?/gi, '').trim();
+export const safeJsonLd=(value)=>JSON.stringify(value).replace(/[<>&\u2028\u2029]/g,(c)=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Medidas só com largura e comprimento reais; altura entra quando existe.
 // Nunca interpolar medida ausente (ex.: "158 × null × 19 cm").
@@ -138,7 +139,7 @@ function page({ title, description, canonical, jsonLd, crumbs, body, ogType = 'w
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
 <link rel="icon" type="image/png" href="/favicon.png"><style>${CSS}</style>
-<script type="application/ld+json">${JSON.stringify(jsonLd)}</script></head>
+<script type="application/ld+json">${safeJsonLd(jsonLd)}</script></head>
 <body><header><a href="/">Eletro Armin Colchões</a> <span class="note">desde 1986 · Venâncio Aires/RS</span></header>
 ${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ''}
 <main>${body}</main>

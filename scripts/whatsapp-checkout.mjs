@@ -1,4 +1,4 @@
-import {normalizePhone,createWhatsAppOrder} from './whatsapp-order.mjs';
+import {normalizePhone,createWhatsAppOrder,buildWhatsAppMessage} from './whatsapp-order.mjs';
 import {deliveryCoverageHelpers} from './delivery-coverage.mjs';
 export function renderOrderItem(id,n,editable=false){
  const p=products.find(item=>item.id===id);
@@ -85,11 +85,11 @@ function checkout(){
   +'<aside class="panel"><h2>Seu carrinho</h2><div id="checkout-items">'+Object.entries(cart).map(([id,n])=>renderOrderItem(id,n,false)).join('')+'</div><div id="checkouttotal"></div></aside></div></div>';
 }
 async function readSellerDirectory(){
- if(!arminConfig)throw new Error('Os contatos estão disponíveis na loja publicada.');
- const response=await fetch(arminConfig.supabaseUrl+'/rest/v1/rpc/seller_directory',{method:'POST',headers:{apikey:arminConfig.supabasePublishableKey,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(12000)});
+ const response=await fetch('/api/sellers',{cache:'no-store',signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw new Error('Não foi possível carregar os vendedores. Atualize a página para tentar novamente.');
- const rows=await response.json();if(!Array.isArray(rows)||rows.length>1000)throw new Error('Contatos indisponíveis.');
- return rows.filter(row=>typeof row.name==='string'&&/^[0-9a-f-]{36}$/i.test(row.id)).map(row=>({...row,phone:normalizePhone(row.phone)}));
+ const payload=await response.json();const rows=payload?.data;
+ if(!Array.isArray(rows)||rows.length>1000)throw new Error('Contatos indisponíveis.');
+ return rows.filter(row=>typeof row.name==='string'&&/^[0-9a-f-]{36}$/i.test(row.id)).map(row=>({id:row.id,name:row.name}));
 }
 async function loadSellerOptions(){
  const form=$('#checkout');if(!form)return;
@@ -117,7 +117,14 @@ export async function prepareWhatsAppOrder(form){
   if(!seller)throw new Error('Este vendedor está indisponível. Escolha outro vendedor.');
   const settings=typeof storeSettings==='undefined'?{max_installments:10,surcharge_notice:''}:storeSettings;
   const freight=data.get('delivery')==='ship'&&typeof deliveryEstimate==='function'?deliveryEstimate(data.get('city'),data.get('area')||'urban'):null;
-  const url=createWhatsAppOrder({phone:seller.phone,sellerName:seller.name,name:data.get('name'),items:items.map(([id,quantity])=>({product:latest.find(p=>p.id===id),quantity})),payment:data.get('payment'),installments:1,delivery:data.get('delivery'),city:data.get('city'),address:data.get('address'),area:data.get('area')||'urban',freight,maxInstallments:settings.max_installments,surchargeNotice:settings.surcharge_notice});
+  const order={sellerName:seller.name,name:data.get('name'),items:items.map(([id,quantity])=>({product:latest.find(p=>p.id===id),quantity})),payment:data.get('payment'),installments:1,delivery:data.get('delivery'),city:data.get('city'),address:data.get('address'),area:data.get('area')||'urban',freight,maxInstallments:settings.max_installments,surchargeNotice:settings.surcharge_notice};
+  let url;
+  try{
+   const response=await fetch('/api/sellers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seller_id:seller.id,message:buildWhatsAppMessage(order)}),cache:'no-store',signal:AbortSignal.timeout(12000)});
+   const payload=response.ok?await response.json():null;
+   if(!payload?.data?.url?.startsWith('https://wa.me/'))throw new Error('seller-api');
+   url=payload.data.url;
+  }catch{url=createWhatsAppOrder({phone:'5551993458009',...order});}
   result.innerHTML='<p tabindex="-1">Abrindo o WhatsApp de <strong>'+esc(seller.name)+'</strong>…</p><a class="btn out small" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a>';
   if(typeof trackCatalogEvent==='function')trackCatalogEvent('whatsapp_contact',{seller_id:seller.id});
   if(typeof location!=='undefined'&&typeof location.assign==='function')location.assign(url);
@@ -145,7 +152,7 @@ export function whatsappCheckoutSource(source){
  source=source.replaceAll('Finalizar compra','Solicitar orçamento').replaceAll('Comprar agora','Tenho interesse');
  return source;
 }
-export const whatsappHelpers=deliveryCoverageHelpers+'\nlet checkoutMemory={};\n'+[normalizePhone,createWhatsAppOrder,renderOrderItem,rememberCheckoutForm,restoreCheckoutForm,syncCheckoutCart,readSellerDirectory,loadSellerOptions,prepareWhatsAppOrder].map(fn=>fn.toString()).join('\n')+`
+export const whatsappHelpers=deliveryCoverageHelpers+'\nlet checkoutMemory={};\n'+[normalizePhone,createWhatsAppOrder,buildWhatsAppMessage,renderOrderItem,rememberCheckoutForm,restoreCheckoutForm,syncCheckoutCart,readSellerDirectory,loadSellerOptions,prepareWhatsAppOrder].map(fn=>fn.toString()).join('\n')+`
 document.addEventListener('click',event=>{if(event.target.closest('[data-retry-sellers]'))void loadSellerOptions();});
 document.addEventListener('invalid',event=>{const section=event.target.closest('#checkout details');if(section)section.open=true;},true);
 if(typeof window!=='undefined')window.addEventListener('storage',event=>{if(event.key==='armin-cart')queueMicrotask(syncCheckoutCart);});

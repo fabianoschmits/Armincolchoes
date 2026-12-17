@@ -10,8 +10,7 @@ export function formatPhoneInput(value){
  const area='('+digits.slice(0,2)+')',local=digits.slice(2),split=local.length>8?5:4;
  return area+(local?' '+local.slice(0,split)+(local.length>split?'-'+local.slice(split):''):'');
 }
-export function createWhatsAppOrder({phone,name,sellerName='',items,payment,installments=1,maxInstallments=12,surchargeNotice='',delivery,cep='',city='',address='',area='urban',freight=null}){
- const destination=normalizePhone(phone);
+export function buildWhatsAppMessage({sellerName='',name,items,payment,installments=1,maxInstallments=12,surchargeNotice='',delivery,cep='',city='',address='',area='urban',freight=null}){
  if(!['pix','card','cash'].includes(payment)||!['pickup','ship'].includes(delivery)||!Number.isInteger(Number(installments))||Number(installments)<1||Number(installments)>Math.min(12,Math.max(1,Number(maxInstallments)||12))||!Array.isArray(items)||!items.length||items.length>100)throw new Error('Revise os dados da solicitação.');
  const plain=value=>String(value||'').replace(/&(amp|lt|gt|quot|#39);/g,(_,entity)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[entity])).replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,300);
  const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -27,5 +26,6 @@ export function createWhatsAppOrder({phone,name,sellerName='',items,payment,inst
   'Preferência de pagamento: '+(payment==='card'?'Cartão — condições a combinar com o vendedor':payment==='pix'?'Pix':'Dinheiro'),
   delivery==='pickup'?'Recebimento: retirada na loja.':'Recebimento: entrega a combinar.'+(cep?' CEP '+plain(cep)+'.':'')+(city?' '+plain(city)+' ('+(area==='rural'?'interior':'área urbana')+').':'')+(address?' '+plain(address):''),freightText,
   'Podemos confirmar disponibilidade, valores e condições? Esta solicitação não confirma compra nem reserva.'].join('\n\n');
- return 'https://wa.me/'+destination+'?text='+encodeURIComponent(text);
+ return text;
 }
+export function createWhatsAppOrder({phone,...rest}){return 'https://wa.me/'+normalizePhone(phone)+'?text='+encodeURIComponent(buildWhatsAppMessage(rest));}

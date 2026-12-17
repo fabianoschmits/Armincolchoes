@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateSeo, productJsonLd, productSlug, priceLabel, renderSeoRoute, FAQ } from '../scripts/seo.mjs';
+import { generateSeo, productJsonLd, productSlug, priceLabel, renderSeoRoute, FAQ, safeJsonLd } from '../scripts/seo.mjs';
 import { createSeoHandler } from '../api/seo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -103,7 +103,7 @@ test('home pública é indexável e painel continua noindex', async () => {
   const painel = await readFile(path.join(root, 'site/painel.html'), 'utf8');
   assert.match(painel, /noindex/);
   const vercel = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
-  assert.ok(!vercel.headers.some((h) => h.source === '/(.*)'));
+  assert.ok(!vercel.headers.filter(h=>h.source==='/(.*)').some(h=>h.headers.some(x=>x.key==='X-Robots-Tag')));
 });
 
 test('medida ausente nunca vira null na página do produto', () => {
@@ -116,4 +116,14 @@ test('medida ausente nunca vira null na página do produto', () => {
   const semAltura = renderSeoRoute('produto', 'king-koil-base-box-victoria-a-19-queen-20631', [{ ...semComprimento, length_cm: 198, height_cm: null }]);
   assert.match(semAltura.body, /158 × 198 cm/);
   assert.doesNotMatch(semAltura.body, /× null|null ×/);
+});
+
+test('JSON-LD escapa </script> e U+2028 sem perder o dado',()=>{
+ const payload='</script><script>alert(1)</script>\u2028&<>';
+ const out=safeJsonLd({name:payload});
+ assert.doesNotMatch(out,/<\/script><script>alert/);
+ assert.equal(JSON.parse(out).name,payload);
+ const p={id:'x1',sku:'9',brand:'Gazin',name:payload,size:'King',price:100,available:true,description:payload};
+ const {body}=renderSeoRoute('produto',productSlug(p),[p]);
+ assert.doesNotMatch(body,/<\/script><script>alert/);
 });
