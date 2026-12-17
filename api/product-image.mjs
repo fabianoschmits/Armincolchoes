@@ -23,7 +23,7 @@ export function createProductImageHandler({env=process.env,createClientFn=create
    // Versioned URL: content is immutable per version, so a short shared cache
    // is safe; unpublishing still takes effect within 5 minutes at the edge.
    const etag='"'+version+'-'+index+'"';
-   res.setHeader('Cache-Control','public, max-age=300, s-maxage=300, stale-while-revalidate=60');
+   res.setHeader('Cache-Control','public, max-age=86400, s-maxage=300, stale-while-revalidate=60');
    res.setHeader('ETag',etag);
    if(req.headers?.['if-none-match']===etag){res.statusCode=304;res.end();return;}
    const image=await client.storage.from('armin-drafts').download(reference.slice('storage://armin-drafts/'.length));

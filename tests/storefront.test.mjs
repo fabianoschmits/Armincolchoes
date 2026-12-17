@@ -29,7 +29,7 @@ test('generated storefront preserves source mode and requires a live catalog bef
  const generated=buildStorefront(source,config);
  new vm.Script(generated);
  assert.ok(generated.includes('/rest/v1/catalog_showcase'));
- assert.ok(generated.includes("cache: 'no-store'"));
+ assert.ok(generated.includes("cache:'default'"));assert.ok(!generated.includes("catalog_showcase?select=*&limit=1000',"+'{headers:{apikey:arminConfig.supabasePublishableKey},cache: \'no-store\''));
  assert.ok(generated.includes('products.splice'));
  assert.ok(!generated.includes('PRIVATE_KEY'));
  assert.throws(()=>buildStorefront(source.replace('function galleryMarkup','function changedGallery'),config));
