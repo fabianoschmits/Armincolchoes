@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createTeamHandler } from '../api/team.mjs';
 function fixture(role='admin', options={}) {
  const state={created:[],removed:[],rpc:[],directoryReads:0,authUpdates:[],access:{role:'seller',active:true},authUser:{id:'11111111-1111-4111-8111-111111111111',user_metadata:{full_name:'Nome anterior',other:'preserved'}}};
- const client={auth:{getUser:async()=>({data:{user:{id:options.actorId||'current'}},error:null})},from(){let target;const q={select:()=>q,eq:(_column,value)=>{target=value;return q;},maybeSingle:async()=>({data:target===(options.actorId||'current')?{role,active:options.active!==false}:null,error:null})};return q;},rpc:async(name,args)=>{if(name==='admin_list_staff'){state.directoryReads++;return {data:options.targetMissing?[]:[{user_id:state.authUser.id,role:state.access.role,active:state.access.active}],error:null};}state.rpc.push({name,args});if(!options.rpcError&&args){state.access={role:args.p_role,active:args.p_active};}return {data:[{user_id:'new',role:args?.p_role||'seller',active:true}],error:options.rpcError||null};}};
+ const client={auth:{getUser:async()=>({data:{user:{id:options.actorId||'current'}},error:null})},from(){let target;const q={select:()=>q,eq:(_column,value)=>{target=value;return q;},maybeSingle:async()=>({data:target===(options.actorId||'current')?{role,active:options.active!==false}:null,error:null})};return q;},rpc:async(name,args)=>{if(name==='admin_list_staff'){state.directoryReads++;return {data:options.targetMissing?[]:[{user_id:state.authUser.id,role:state.access.role,active:state.access.active,full_name:'Nome anterior'}],error:null};}state.rpc.push({name,args});if(!options.rpcError&&args){state.access={role:args.p_role,active:args.p_active};}return {data:[{user_id:'new',role:args?.p_role||'seller',active:true}],error:options.rpcError||null};}};
  const privileged={auth:{admin:{createUser:async payload=>{state.created.push(payload);return {data:{user:{id:'new'}},error:options.createError||null};},deleteUser:async id=>{state.removed.push(id);return {error:null};},getUserById:async()=>({data:{user:structuredClone(state.authUser)},error:null}),updateUserById:async(id,attrs)=>{state.authUpdates.push({id,attrs});const error=options.authUpdateError||(options.rollbackError&&state.authUpdates.length>1?options.rollbackError:null);if(!error){if(attrs.user_metadata)Object.assign(state.authUser.user_metadata,attrs.user_metadata);if(attrs.password)state.authUser.password=attrs.password;}return {data:{user:state.authUser},error};}}}};
  const handler=createTeamHandler({consumeLimit:async()=>true,env:{SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_test',...(options.serviceKeyMissing?{}:{SUPABASE_SERVICE_ROLE_KEY:'sb_secret_server_only'})},createClientFn:(_url,key)=>key.startsWith('sb_secret_')?privileged:client});
  async function call(method,body,headers={}){let status;let result;const response={setHeader(){},status(code){status=code;return response;},json(data){result=data;},end(){}};await handler({method,body,headers:{host:'demo.test',origin:'https://demo.test',authorization:'Bearer test.jwt.token',...headers}},response);return {status,result};}
@@ -136,4 +136,24 @@ test('team management resolves other staff through the authorized directory unde
  assert.equal((await call('PATCH',{userId:staffId,role:'seller',active:true})).status,200);
  assert.equal((await call('DELETE',{userId:staffId})).status,200);
  assert.equal(state.directoryReads,2);
+});
+
+test('admin promotes a seller to admin even when the form resends the unchanged name without service key',async()=>{
+ const {call,state}=fixture('admin',{serviceKeyMissing:true});
+ const response=await call('PATCH',{userId:staffId,fullName:'Nome anterior',role:'admin',active:true,phone:'',password:''});
+ assert.equal(response.status,200);
+ assert.equal(state.access.role,'admin');
+ assert.equal(state.authUpdates.length,0);
+ assert.deepEqual(state.rpc[0].args,{p_user_id:staffId,p_role:'admin',p_active:true});
+});
+test('team errors carry type message, real detail and source code',async()=>{
+ const {call}=fixture('admin',{rpcError:{code:'22023',message:'Mantenha pelo menos um administrador ativo'}});
+ const response=await call('PATCH',{userId:staffId,fullName:'Nome anterior',role:'seller',active:false});
+ assert.equal(response.status,400);
+ assert.equal(response.result.error.code,'VALIDATION');
+ assert.match(response.result.error.message,/Confira os dados/);
+ assert.equal(response.result.error.detail,'Mantenha pelo menos um administrador ativo');
+ assert.equal(response.result.error.sourceCode,'22023');
+ const badRole=await fixture().call('PATCH',{userId:staffId,role:'owner',active:true});
+ assert.match(badRole.result.error.message,/Papel inválido/);
 });

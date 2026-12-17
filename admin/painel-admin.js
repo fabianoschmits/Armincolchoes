@@ -89,12 +89,14 @@ const find = id => { const p = activeProducts().find(item => item.id === id); re
 const brandNames = () => brands.filter(b=>b.active!==false||b.name===current?.brand).map(b => b.name);
 const categoryNames = () => categories.length ? categories.filter(c=>c.active!==false||c.name===current?.cat).map(c => c.name) : ['Colchões', 'Camas box', 'Bases', 'Acessórios'];
 
-function notify(message) {
+function notify(message, isError = false) {
   const toast = $('#toast');
   toast.textContent = message;
   toast.classList.add('show');
+  toast.classList.toggle('error', isError);
+  toast.setAttribute('role', isError ? 'alert' : 'status');
   clearTimeout(timer);
-  timer = setTimeout(() => toast.classList.remove('show'), 3500);
+  timer = setTimeout(() => toast.classList.remove('show'), isError ? 10000 : 3500);
 }
 
 function errorMessage(error) {
@@ -107,7 +109,7 @@ function errorMessage(error) {
 function showError(target, error) {
   const element = typeof target === 'string' ? $(target) : target;
   const message = errorMessage(error);
-  if (!element) { notify(message); return; }
+  if (!element) { notify(message, true); return; }
   const conflict = error?.code === 'CONFLICT' || /conflito|outro usu[aá]rio|alterado por|concorr[eê]ncia/i.test(error?.message || '');
   element.innerHTML = '<p>' + esc(message) + '</p>' + (conflict && current ? '<button type="button" class="btn out small" data-reload-current>Recarregar anúncio</button>' : '') + (error?.code === 'NETWORK' && element.id === 'moveerror' ? '<button type="button" class="btn out small" data-refresh-stock>Recarregar estoque</button>' : '');
   element.hidden = false;
@@ -547,7 +549,7 @@ async function saveTeamAccess(form) {
   const payload={userId:form.dataset.id,fullName:form.elements.fullName?.value?.trim()||'',role:self?'admin':form.elements.role.value,active:self?true:form.elements.active.checked,phone:form.elements.phone.value,password:form.elements.password?.value||''};
   const save=async()=>{await operation(async isActive=>{
     await backend.updateStaff(payload);
-    if(!isActive())return;dialog.close();notify('Acesso atualizado.');await renderTeam();
+    if(!isActive())return;dialog.close();notify('Acesso atualizado. Papel: '+(payload.role==='admin'?'Administrador':'Vendedor')+'.');await renderTeam();
   },'#teamaccesserror');};
   const roleChanged=member&&!self&&payload.role!==member.role;
   const deactivating=member&&member.active&&!payload.active;

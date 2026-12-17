@@ -409,6 +409,7 @@ dialog .admin-dialog-actions .btn{min-height:44px}
 dialog:has(#publication-preview){width:min(1120px,calc(100vw - 40px));max-width:calc(100vw - 40px)}
 #publication-preview{height:60dvh;min-height:320px;border-radius:8px}
 #toast{border-radius:8px;max-width:calc(100vw - 32px);font-size:13px;line-height:1.5;z-index:100}
+#toast.error{background:#8f2d24;color:#fff}
 @media(min-width:1600px){.workspace>main{padding-top:38px}.editor{grid-template-columns:minmax(0,1fr) 320px;gap:28px}}
 @media(max-width:1180px){.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.tools .filter-search{grid-column:1/-1}.tools .filterbuttons{grid-column:1/-1;justify-content:flex-end}.editor{grid-template-columns:minmax(0,1fr) 250px;gap:18px}.workspace>main{padding-left:24px;padding-right:24px}.management-row{gap:16px}.management-row-actions{flex-wrap:wrap}.head h1{font-size:32px}}
 @media(max-width:1000px) and (min-width:801px){:root{--sidebar-width:220px}.editor{grid-template-columns:minmax(0,1fr)}.sidepreview{position:static;display:grid;grid-template-columns:1fr 1fr;align-items:start}.sidepreview .card{margin:0}.admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace>main{padding-left:22px;padding-right:22px}.workspace>header{padding-left:22px;padding-right:22px}.management-charts{grid-template-columns:1fr}}

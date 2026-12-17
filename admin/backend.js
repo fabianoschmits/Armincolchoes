@@ -20,7 +20,47 @@ const messages = {
   RATE_LIMITED: 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.',
   ACCOUNT_EXISTS: 'Não foi possível criar esta conta. Confira o e-mail ou consulte a equipe existente.'
 };
-const failure = code => Object.assign(new Error(messages[code] || messages.NETWORK), { code: messages[code] ? code : 'NETWORK' });
+const errorTypes = {
+  AUTH_REQUIRED: 'Erro de autenticação', ACCESS_DENIED: 'Erro de permissão', ACCOUNT_INACTIVE: 'Conta inativa',
+  INVALID_CREDENTIALS: 'Erro de autenticação', AMBIGUOUS_NAME: 'Erro de autenticação',
+  AUTH_UPDATED_ACCESS_FAILED: 'Erro parcial de atualização', BRAND_IN_USE: 'Erro de vínculo',
+  CATEGORY_IN_USE: 'Erro de vínculo', GROUP_IN_USE: 'Erro de vínculo', DUPLICATION_INCOMPLETE: 'Erro parcial de duplicação',
+  VALIDATION: 'Erro de validação', CONFLICT: 'Erro de conflito', NETWORK: 'Erro de rede/servidor',
+  RATE_LIMITED: 'Limite de tentativas', ACCOUNT_EXISTS: 'Conta já existente'
+};
+// Fabiano pediu o tipo e a mensagem real do erro nas notificações do painel.
+// O detalhe é sanitizado: sem tokens/chaves, sem details/hint crus do banco.
+export function sanitizeErrorDetail(value) {
+  let text = String(value ?? '').trim();
+  if (!text || /^(team request failed|failed to fetch|load failed)$/i.test(text)) return '';
+  if (/secret|private|raw sql|\bsql\b|relation |column |constraint|violates|duplicate key|syntax error/i.test(text)) return '';
+  text = text.replace(/sb_(secret|publishable)_[A-Za-z0-9_-]+/gi, '[chave oculta]')
+    .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[token oculto]')
+    .replace(/Bearer\s+\S+/gi, 'Bearer [oculto]').replace(/\s+/g, ' ');
+  return text.length > 320 ? text.slice(0, 317) + '…' : text;
+}
+export function describeError(error) {
+  const code = messages[error?.code] ? error.code : 'NETWORK';
+  const parts = [code];
+  if (error?.sourceCode && String(error.sourceCode) !== code) parts.push('código ' + error.sourceCode);
+  if (Number(error?.status)) parts.push('HTTP ' + Number(error.status));
+  const detail = sanitizeErrorDetail(error?.detail);
+  const base = sanitizeErrorDetail(error?.userMessage) || messages[code];
+  return (errorTypes[code] || 'Erro') + ' (' + parts.join(' · ') + '): ' + base +
+    (detail && detail !== base ? ' Detalhe: ' + detail : '');
+}
+const failure = (code, source) => {
+  const safeCode = messages[code] ? code : 'NETWORK';
+  const error = Object.assign(new Error(''), {
+    code: safeCode,
+    sourceCode: source?.sourceCode ?? (source?.code && String(source.code) !== safeCode ? String(source.code) : ''),
+    status: Number(source?.status ?? source?.statusCode ?? 0) || 0,
+    detail: sanitizeErrorDetail(source?.detail ?? source?.message),
+    userMessage: sanitizeErrorDetail(source?.userMessage)
+  });
+  error.message = describeError(error);
+  return error;
+};
 const productIdValid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(value);
 const imageLifetime = 7200;
 const productColumns = '*,product_images(position,url,alt_text),stock_movements(delta,reason,created_at),carousel_highlights(position)';
@@ -28,12 +68,12 @@ const productColumns = '*,product_images(position,url,alt_text),stock_movements(
 export function normalizeBackendError(error) {
   const code = String(error?.code ?? '');
   const status = Number(error?.status ?? error?.statusCode ?? 0);
-  if (Object.hasOwn(messages, code)) return failure(code);
-  if (code === '40001' || status === 409) return failure('CONFLICT');
-  if (code === '42501' || status === 403) return failure('ACCESS_DENIED');
-  if (status === 401 || /^(invalid_credentials|bad_jwt|session_not_found|refresh_token_not_found|refresh_token_already_used|user_not_found|reauthentication_needed)$/.test(code) || error?.name === 'AuthSessionMissingError') return failure('AUTH_REQUIRED');
-  if (/^(22|23)/.test(code) || code === 'P0001' || status === 400 || status === 422 || /^validation_/.test(code)) return failure('VALIDATION');
-  return failure('NETWORK');
+  if (Object.hasOwn(messages, code)) return failure(code, error);
+  if (code === '40001' || status === 409) return failure('CONFLICT', error);
+  if (code === '42501' || status === 403) return failure('ACCESS_DENIED', error);
+  if (status === 401 || /^(invalid_credentials|bad_jwt|session_not_found|refresh_token_not_found|refresh_token_already_used|user_not_found|reauthentication_needed)$/.test(code) || error?.name === 'AuthSessionMissingError') return failure('AUTH_REQUIRED', error);
+  if (/^(22|23)/.test(code) || code === 'P0001' || status === 400 || status === 422 || /^validation_/.test(code)) return failure('VALIDATION', error);
+  return failure('NETWORK', error);
 }
 
 // A supplied client lets callers isolate the network boundary; production uses the bundled SDK.
@@ -110,9 +150,9 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     assertCurrent(generation);
     if(session.error||!session.data?.session?.access_token)throw failure('AUTH_REQUIRED');
     const response=await request('/api/team',{method,headers:{Authorization:'Bearer '+session.data.session.access_token,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
-    const result=await response.json();
+    const result=await response.json().catch(()=>null);
     assertCurrent(generation);
-    if(!response.ok)throw Object.assign(new Error('Team request failed'),{code:result.error?.code,status:response.status});
+    if(!response.ok)throw Object.assign(new Error(result?.error?.message||'A API da equipe não respondeu como esperado.'),{code:result?.error?.code||'NETWORK',status:response.status,detail:result?.error?.detail||'',sourceCode:result?.error?.sourceCode||'',userMessage:result?.error?.message||''});
     return result.data;
   }
 

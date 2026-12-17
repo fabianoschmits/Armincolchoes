@@ -308,12 +308,20 @@ test('duplication copies private images under the new id and safely reuses local
  assert.equal(original.stock,2);
 });
 
-test('error mapping never exposes backend messages', () => {
+test('error mapping shows type, code and real detail without leaking secrets or raw details', () => {
   for (const [error, code] of [[{ code: '42501' }, 'ACCESS_DENIED'], [{ code: '23505' }, 'VALIDATION'], [{ code: '22023' }, 'VALIDATION'], [{ status: 401 }, 'AUTH_REQUIRED'], [{ message: 'Failed to fetch' }, 'NETWORK'], [{ code: '40001' }, 'CONFLICT']]) {
     const mapped = normalizeBackendError({ ...error, details: 'SQL private values' });
     assert.equal(mapped.code, code);
     assert.equal(mapped.message.includes('private'), false);
+    assert.match(mapped.message, /Erro|Conta|Limite/);
+    assert.ok(mapped.message.includes(code));
   }
+  const real = normalizeBackendError({ code: '22023', message: 'Mantenha pelo menos um administrador ativo' });
+  assert.match(real.message, /Erro de validação \(VALIDATION · código 22023\)/);
+  assert.match(real.message, /Detalhe: Mantenha pelo menos um administrador ativo/);
+  const secret = normalizeBackendError({ code: 'NETWORK', status: 503, detail: 'falha sb_secret_abc123456789' });
+  assert.match(secret.message, /HTTP 503/);
+  assert.equal(secret.message.includes('sb_secret_abc'), false);
 });
 test('name login errors and partial account updates provide actionable messages',()=>{
  assert.match(normalizeBackendError({code:'INVALID_CREDENTIALS'}).message,/nome|senha/i);
