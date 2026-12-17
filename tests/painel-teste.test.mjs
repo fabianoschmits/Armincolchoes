@@ -17,3 +17,12 @@ test('painel teste usa backend real e build próprio', () => {
   assert.match(html, /noindex/);
   assert.match(assets, /admin-test\/app\.js/);
 });
+
+test('painel teste segue o tema principal do site, sem Natal', async () => {
+  const css = await readFile(new URL('../admin-test/app.css', import.meta.url), 'utf8');
+  assert.match(app, /dataset\.siteTheme=theme==='azul-posts'\?'azul':'padrao'/);
+  assert.match(app, /store_settings_public\?select=theme/);
+  assert.doesNotMatch(app, /applySiteTheme\([^)]*celebration/);
+  assert.match(css, /html\[data-site-theme="azul"\]/);
+  assert.match(css, /html\[data-site-theme="padrao"\]/);
+});
