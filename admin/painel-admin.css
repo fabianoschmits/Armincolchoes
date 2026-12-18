@@ -950,3 +950,26 @@ html{touch-action:manipulation}
 /* Menus expandidos com cor leve */
 .workspace-nav-toggle[aria-expanded="true"]{background:var(--sand,#f3ead9);color:var(--navy)}
 .tools.filters-collapsible .filters-toggle[aria-expanded="true"]{background:var(--sand,#f3ead9);border-color:var(--line);color:var(--navy)}
+
+/* Opcoes de selecionar: cards pequenos e organizados (Fabiano 2026-12-18) */
+.admin-bulk{padding:0 0 12px;margin:0 0 14px}
+.admin-bulk .bulk-start{min-height:38px;padding:7px 16px;border-radius:999px;font-size:13px}
+.admin-bulk.is-selecting{display:grid;gap:9px;padding:11px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 4px 14px rgba(20,47,73,.05)}
+.bulk-head{display:flex;align-items:center;gap:8px;min-width:0}
+.bulk-count{flex:0 0 auto;padding:5px 10px;border-radius:999px;background:var(--sand,#f3ead9);color:var(--navy);font-size:12px;font-weight:700;white-space:nowrap}
+.admin-bulk .bulk-select-all{display:flex;align-items:center;gap:7px;min-height:34px;margin:0;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:12px;line-height:1.15;cursor:pointer}
+.admin-bulk .bulk-cancel{min-height:34px;margin-left:auto;padding:5px 12px;border-radius:999px;font-size:12px;white-space:nowrap}
+.bulk-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.admin-bulk .bulk-action{width:100%;min-height:44px;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.2;text-align:center;justify-content:center;white-space:normal}
+.admin-bulk .bulk-action[disabled]{opacity:.48}
+.admin-bulk .bulk-action-primary{border-color:var(--navy)}
+@media(max-width:760px){
+ .bulk-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-bulk .bulk-action{min-height:42px}
+ .bulk-head{flex-wrap:wrap}
+ .admin-bulk .bulk-select-all{flex:1 1 auto;justify-content:center}
+}
+@media(max-width:380px){
+ .admin-bulk .bulk-select-all{order:3;flex-basis:100%}
+ .admin-bulk .bulk-cancel{margin-left:auto}
+}
