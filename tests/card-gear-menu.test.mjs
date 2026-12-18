@@ -9,8 +9,11 @@ test('cards de anuncios e estoque usam engrenagem no canto superior direito',()=
  assert.match(painel,/const gearOptions=.*Editar.*Prévia.*\+extra/s);
  assert.match(painel,/stock-product">'\+cardGearMenu\(name,.*Ajustar estoque/s);
  assert.doesNotMatch(painel,/card-actions|card-more-actions|Mais ações/);
- assert.match(css,/\.card-gear\{position:absolute;top:10px;right:10px;z-index:20\}/);
- assert.match(css,/\.card-gear-list\{position:absolute;top:calc\(100% \+ 8px\);right:0;/);
+ assert.match(css,/\.card-gear\{position:absolute;top:10px;right:10px;z-index:40\}/);
+ assert.match(css,/\.card-gear-list\{position:absolute;top:calc\(100% \+ 8px\);right:0;z-index:41;/);
+ // Menu por cima do card, sem corte na parte de baixo (Fabiano 2026-12-18)
+ assert.match(css,/\.admin-product:has\(\.card-gear\)\{overflow:visible\}/);
+ assert.match(css,/\.admin-product:has\(\.card-gear\[open\]\)\{z-index:30\}/);
  assert.match(css,/\.admin-product:has\(\.card-gear\) \.admin-select\{right:62px\}/);
 });
 test('menu da engrenagem fecha fora, ao escolher e com Escape',()=>{
