@@ -507,14 +507,15 @@ function productCard(p){
  const extra=(!p.deletedAt?'<button type="button" class="btn out small" data-duplicate="'+id+'">Duplicar anúncio</button>':'')+(['announced','zero'].includes(state)?'<button type="button" class="btn out small" data-share-product="'+id+'">Compartilhar produto</button>':'')+(!p.deletedAt&&!stockView?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(canManageProducts()?actions:'');
  const name=esc(p.name||'Sem título');
  const quickPrice=canManageProducts()&&!p.deletedAt?'<button type="button" class="card-quick-edit" data-quick-price="'+id+'" aria-label="Editar preço e oferta de '+name+'">editar</button>':'';
+ const quickEdit=section=>canManageProducts()&&!p.deletedAt?'<button type="button" class="card-quick-edit" data-quick-section="'+section+'" data-quick-id="'+id+'" aria-label="Editar '+({size:'tamanho',code:'código',stock:'estoque'}[section])+' de '+name+'">editar</button>':'';
  const lowStock=Number(p.stock||0)<=Number(p.minimum||0);
  if(stockView){
   // Estoque e so estoque: sem editar/previa/mais acoes de anuncio (isso fica em Anuncios da loja).
   const stockState=Number(p.stock||0)>0?'Disponível':'Sem estoque';
-  return '<article class="admin-product management-product stock-product">'+cardGearMenu(name,!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+'<div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small><strong class="product-name">'+name+'</strong><small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+quickPrice+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+'</div></article>';
+  return '<article class="admin-product management-product stock-product">'+cardGearMenu(name,!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+'<div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small><strong class="product-name">'+name+'</strong><small class="product-size">Tamanho: '+esc(productSizeLabel(p))+quickEdit('size')+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+quickEdit('code')+'</small><div class="admin-price">'+money(p.price)+quickPrice+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+quickEdit('stock')+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+'</div></article>';
  }
  const gearOptions=p.deletedAt?(canManageProducts()?actions:''):('<a class="btn small" href="'+href+'">Editar</a><button type="button" class="btn out small" data-view="'+id+'">Prévia</button>'+extra);
- return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+cardGearMenu(name,gearOptions)+cardCarousel(p,href)+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+quickPrice+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div></div></article>';
+ return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+cardGearMenu(name,gearOptions)+cardCarousel(p,href)+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<small class="product-size">Tamanho: '+esc(productSizeLabel(p))+quickEdit('size')+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+quickEdit('code')+'</small><div class="admin-price">'+money(p.price)+quickPrice+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+quickEdit('stock')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div></div></article>';
 }
 
 function listPage() {
@@ -611,6 +612,64 @@ async function saveQuickPrice(form){
   if(listRoutes.has(route))updateList();
   notify(wasAnnounced?'Preço e oferta salvos e loja atualizada.':'Preço e oferta salvos.');
  },'#quickpriceerror');
+}
+
+function quickSectionFields(product,section){
+ const disabled=canManageProducts()?'':' disabled';
+ if(section==='size'){
+  const options=[...new Set([...Object.keys(sizes),product.size].filter(Boolean))];
+  const measure=(key,label)=>'<label class="field" for="quick-'+key+'">'+label+'<input id="quick-'+key+'" name="'+key+'" type="number" inputmode="decimal" min="0.01" max="1000" step="any" value="'+esc(product[key]??'')+'"'+disabled+'></label>';
+  return '<label class="field full" for="quick-size">Tamanho<select id="quick-size" name="size"'+disabled+'>'+opts(options,product.size||'')+'</select></label>'+measure('width','Largura (cm)')+measure('length','Comprimento (cm)')+measure('height','Altura (cm)')+'<p class="field full field-note">Confira as medidas reais deste tamanho. Para base king em duas peças, mantenha a largura cadastrada por peça quando for assim que a loja controla o produto.</p>';
+ }
+ if(section==='code'){
+  return '<label class="field full" for="quick-sku"><span class="field-label">Código'+fieldHelpButton('code','código')+'</span><input id="quick-sku" name="sku" type="text" maxlength="80" value="'+esc(product.sku||'')+'" placeholder="Código interno da loja"'+disabled+'></label>'
+  +'<label class="field full" for="quick-ean"><span class="field-label">Código de barras / EAN'+fieldHelpButton('ean','código de barras / EAN')+'</span><input id="quick-ean" name="ean" type="text" inputmode="numeric" maxlength="30" value="'+esc(product.ean||'')+'" placeholder="Opcional"'+disabled+'></label>';
+ }
+ return '<label class="field" for="quick-stock">Quantidade disponível<input id="quick-stock" name="stock" type="number" inputmode="numeric" min="0" max="1000000" step="1" required value="'+Number(product.stock||0)+'"'+disabled+'></label>'
+ +'<label class="field" for="quick-minimum"><span class="field-label">Estoque mínimo'+fieldHelpButton('minimumStock','estoque mínimo')+'</span><input id="quick-minimum" name="minimum" type="number" inputmode="numeric" min="0" max="1000000" step="1" required value="'+Number(product.minimum||0)+'"'+disabled+'></label>'
+ +'<p class="field full field-note">Para registrar venda, retirada ou reposição com observação e histórico, use “Ajustar estoque” na engrenagem do card.</p>';
+}
+function openQuickSection(id,section){
+ if(!canManageProducts()||!['size','code','stock'].includes(section))return;
+ const product=find(id);
+ if(!product||product.deletedAt)return;
+ const titles={size:'Tamanho e medidas',code:'Código',stock:'Estoque'};
+ const saves={size:'Salvar tamanho',code:'Salvar código',stock:'Salvar estoque'};
+ showDialog(dialogHead(titles[section],product.name||'Sem título')+'<form id="quicksectionform" data-id="'+esc(product.id)+'" data-section="'+section+'" class="form" novalidate><div class="fields">'+quickSectionFields(product,section)+'</div>'+errorBox('quicksectionerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">'+saves[section]+'</button></div></form>');
+}
+async function saveQuickSection(form){
+ const product=find(form.dataset.id),section=form.dataset.section;
+ if(!product||!canManageProducts())return;
+ clearError('#quicksectionerror');
+ await operation(async isActive=>{
+  const draft=clone(product);
+  if(section==='size'){
+   draft.size=form.elements.size.value;
+   for(const key of ['width','length','height']){
+    const raw=form.elements[key].value.trim();
+    draft[key]=raw===''? '' : Number(raw);
+    if(raw!==''&&(!Number.isFinite(draft[key])||draft[key]<=0||draft[key]>1000))throw new Error('Informe medidas maiores que zero, em centímetros, ou deixe o campo vazio.');
+   }
+  }else if(section==='code'){
+   draft.sku=form.elements.sku.value.trim();
+   draft.ean=form.elements.ean.value.trim();
+   if(draft.sku&&products.some(item=>item.id!==draft.id&&norm(item.sku)===norm(draft.sku)))throw new Error('Já existe outro anúncio com este código. Confira o código interno da loja.');
+   if(draft.ean&&!/^[0-9 -]+$/.test(draft.ean))throw new Error('O código de barras / EAN deve conter somente números.');
+  }else if(section==='stock'){
+   draft.stock=Number(form.elements.stock.value);
+   draft.minimum=Number(form.elements.minimum.value);
+   if(!Number.isInteger(draft.stock)||draft.stock<0||draft.stock>1000000)throw new Error('Informe uma quantidade de estoque inteira, de 0 em diante.');
+   if(!Number.isInteger(draft.minimum)||draft.minimum<0||draft.minimum>1000000)throw new Error('Informe um estoque mínimo inteiro, de 0 em diante.');
+  }else return;
+  const wasAnnounced=draft.listingState==='announced';
+  const saved=await backend.saveListing(draft);
+  if(!isActive())return;
+  updateCache(saved);
+  dialog.close();
+  if(listRoutes.has(route))updateList();
+  const labels={size:'Tamanho e medidas salvos',code:'Código salvo',stock:'Estoque salvo'};
+  notify(labels[section]+(wasAnnounced?' e loja atualizada.':'.'));
+ },'#quicksectionerror');
 }
 
 function editor() {
@@ -1272,12 +1331,13 @@ function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; p
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform','quickpriceform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform','quickpriceform','quicksectionform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
   if(form.id==='confirmform'){const pending=pendingConfirmAction;if(pending)void operation(async isActive=>{await pending.run(isActive);if(isActive())pendingConfirmAction=null;},pending.errorTarget);return;}
   if(form.id==='duplicateform'){void duplicateCurrent(form);return;}
   if(form.id==='quickpriceform'){void saveQuickPrice(form);return;}
+  if(form.id==='quicksectionform'){void saveQuickSection(form);return;}
   if(form.id==='transitionform'){void confirmTransition();return;}
   if (form.id === 'publishform') { void publishCurrent(); return; }
   if (form.id === 'profileform') { void saveProfile(form); return; }
