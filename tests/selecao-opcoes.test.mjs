@@ -14,4 +14,9 @@ test('opções de seleção em cards pequenos organizados', () => {
   assert.match(css, /\.bulk-actions\{display:grid/);
   assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css, /\.admin-bulk \.bulk-action\{[^}]*min-height:44px/);
+  // Cancelar fica bem embaixo, depois das opções de seleção
+  assert.ok(js.indexOf('bulk-actions') < js.indexOf('bulk-foot'), 'cancelar depois das ações');
+  assert.match(js, /bulk-foot"><button[^>]*bulk-cancel[^>]*>Cancelar seleção/);
+  assert.match(css, /\.bulk-foot\{display:flex\}/);
+  assert.match(css, /\.admin-bulk \.bulk-cancel\{width:100%/);
 });
