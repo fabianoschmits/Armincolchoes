@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const painel=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
+const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
+test('cards de anuncios e estoque usam engrenagem no canto superior direito',()=>{
+ assert.match(painel,/function cardGearMenu\(name,options\)/);
+ assert.match(painel,/aria-label="Opções de /);
+ assert.match(painel,/const gearOptions=.*Editar.*Prévia.*\+extra/s);
+ assert.match(painel,/stock-product">'\+cardGearMenu\(name,.*Ajustar estoque/s);
+ assert.doesNotMatch(painel,/card-actions|card-more-actions|Mais ações/);
+ assert.match(css,/\.card-gear\{position:absolute;top:10px;right:10px;z-index:20\}/);
+ assert.match(css,/\.card-gear-list\{position:absolute;top:calc\(100% \+ 8px\);right:0;/);
+ assert.match(css,/\.admin-product:has\(\.card-gear\) \.admin-select\{right:62px\}/);
+});
+test('menu da engrenagem fecha fora, ao escolher e com Escape',()=>{
+ assert.match(painel,/closest\('\.card-gear>summary'\)/);
+ assert.match(painel,/closest\('\.card-gear-list a,\.card-gear-list button'\)/);
+ assert.match(painel,/function closeMenus\(\)\{document\.querySelectorAll\('\.card-gear\[open\]'\)/);
+});

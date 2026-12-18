@@ -9,24 +9,22 @@ const head = (title, desc, create = false) =>
 
 export function skeletonAdminCard(stock = false) {
   if (stock) {
-    return '<article class="admin-product management-product stock-product" aria-hidden="true">' +
+    return '<article class="admin-product management-product stock-product" aria-hidden="true"><span class="card-gear" aria-hidden="true"><span class="sk sk-fill"></span></span>' +
       '<div class="admin-photo stock-photo"><div class="sk sk-fill"></div></div>' +
       '<div class="admin-product-body stock-body"><small class="product-meta">' + line('sk-w40') + '</small>' +
       '<strong class="product-name">' + line('sk-w90') + line('sk-w60') + '</strong>' +
       '<small class="stock-sku">' + line('sk-w40') + '</small>' +
       '<div class="admin-price">' + line('sk-w50', 'sk-line-lg') + '</div>' +
-      '<div class="stockline"><span>' + line('sk-w70') + '</span></div>' +
-      '<div class="card-actions stock-actions"><span class="btn small sk-btn"></span></div></div></article>';
+      '<div class="stockline"><span>' + line('sk-w70') + '</span></div></div></article>';
   }
-  return '<article class="admin-product management-product" aria-hidden="true">' +
+  return '<article class="admin-product management-product" aria-hidden="true"><span class="card-gear" aria-hidden="true"><span class="sk sk-fill"></span></span>' +
     '<div class="admin-photo card-carousel"><div class="sk sk-fill"></div></div>' +
     '<div class="admin-product-body"><small class="product-meta">' + line('sk-w40') + '</small>' +
     '<strong class="product-name">' + line('sk-w90') + line('sk-w60') + '</strong>' +
     '<small class="stock-sku">' + line('sk-w40') + '</small>' +
     '<div class="admin-price">' + line('sk-w50', 'sk-line-lg') + '</div>' +
     '<div class="stockline"><span>' + line('sk-w60') + '</span><small>' + line('sk-w40') + '</small></div>' +
-    '<div class="card-actions"><span class="btn small sk-btn"></span><span class="btn out small sk-btn"></span></div>' +
-    '<details class="card-more-actions"><summary>Mais ações</summary></details></div></article>';
+    '</div></article>';
 }
 
 export function skeletonAdsList(route = 'anuncios', title = 'Anúncios da loja') {

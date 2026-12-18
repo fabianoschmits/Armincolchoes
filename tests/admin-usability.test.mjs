@@ -166,17 +166,16 @@ test('saving the current admin never submits a self-demotion from form state',as
  assert.equal(payload.fullName,'Admin');
 });
 
-test('stock management names its task and offers adjustment without opening the actions menu',()=>{
+test('stock management offers adjustment in the gear menu',()=>{
  const context=vm.createContext({route:'estoque',routeSections:{},listingLabels:{all:'Todos os anúncios'},canManageProducts:()=>true,heading:(title,description)=>'<h1>'+title+'</h1><p>'+description+'</p>',query:'',brand:'',status:'',brandNames:()=>[],opts:()=>'',errorBox:()=>''});
  vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
  vm.runInContext(functionSource('listPage'),context);
  assert.match(context.listPage(),/<h1>Estoque<\/h1>/);
  const {context:cards,current}=editorContext();
  Object.assign(cards,{route:'estoque',listingSection:()=> 'announced',listingActions:()=>['pause'],isAdmin:()=>true,actionLabels:{pause:'Pausar'},listingLabels:{announced:'Anunciados'},safeImg:value=>value,pic:()=>'',pill:()=>'',selecting:false});
- vm.runInContext(functionSource('productCard'),cards);
+ vm.runInContext(functionSource('cardGearMenu'),cards);vm.runInContext(functionSource('productCard'),cards);
  const markup=cards.productCard(current);
- const mainActions=/<div class="card-actions[^\"]*">([\s\S]*?)<\/div>/.exec(markup)?.[1]||'';
- assert.match(mainActions,/data-move="p1"/);
+ assert.match(markup,/class="card-gear"/);assert.match(markup,/aria-label="Opções de /);assert.match(markup,/data-move="p1"/);assert.doesNotMatch(markup,/card-actions|Mais ações/);
 });
 
 test('quick taxonomy creation accepts backend limits and internal brand logo references',()=>{

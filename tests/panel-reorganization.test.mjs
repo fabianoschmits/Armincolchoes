@@ -88,8 +88,8 @@ test('mobile panel drawer starts at the top without empty space',async()=>{
 test('estoque: card so de estoque, selo fora da foto e sem acoes de anuncio',async()=>{
  const painel=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
  const css=await readFile(new URL('../admin/painel-admin.css',import.meta.url),'utf8');
- const stockCard=painel.slice(painel.indexOf('if(stockView){'),painel.indexOf("return '<article class=\"admin-product management-product\">'"));
- assert.match(stockCard,/Ajustar estoque/);
+ const stockCard=painel.slice(painel.indexOf('if(stockView){'),painel.indexOf('const gearOptions='));
+ assert.match(stockCard,/cardGearMenu/);assert.match(stockCard,/Ajustar estoque/);
  assert.doesNotMatch(stockCard,/Editar|Prévia|Mais ações|cardstatus|#\/editar\//);
  assert.match(painel,/const bulk=route!=='estoque'/);
  assert.match(painel,/Produtos em estoque/);

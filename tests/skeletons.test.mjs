@@ -23,7 +23,7 @@ test('painel: skeleton por rota espelha cards e paginas reais', () => {
   assert.match(ads, /Anúncios da loja/);
   assert.match(ads, /admin-grid/);
   assert.match(ads, /admin-product management-product/);
-  assert.match(ads, /card-more-actions/);
+  assert.match(ads, /card-gear/);assert.doesNotMatch(ads, /card-actions|card-more-actions|Mais ações/);
   assert.match(panelSkeleton('estoque'), /admin-stock-list/);
   assert.match(panelSkeleton('inicio'), /lifecycle-stats/);
   assert.match(panelSkeleton('inicio'), /overview-card/);
