@@ -1531,6 +1531,8 @@ document.addEventListener('click', event => {
   }
   const quickPriceBtn=event.target.closest('[data-quick-price]');
   if(quickPriceBtn&&!mutationBusy){openQuickPrice(quickPriceBtn.dataset.quickPrice);return;}
+  const quickSectionBtn=event.target.closest('[data-quick-section]');
+  if(quickSectionBtn&&!mutationBusy){openQuickSection(quickSectionBtn.dataset.quickId,quickSectionBtn.dataset.quickSection);return;}
   const button = event.target.closest('button');
   if (!button || button.disabled || mutationBusy) return;
   if(button.dataset.navGroup){toggleNavGroup(button.dataset.navGroup);return;}

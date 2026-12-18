@@ -12,6 +12,8 @@ test('cards têm editar pequeno ao lado de tamanho, código e estoque', () => {
 });
 
 test('cada editar abre modal só da sua seção e salva pelo mesmo caminho', () => {
+  assert.match(js, /const quickSectionBtn=event\.target\.closest\('\[data-quick-section\]'\);/);
+  assert.match(js, /openQuickSection\(quickSectionBtn\.dataset\.quickId,quickSectionBtn\.dataset\.quickSection\)/);
   assert.match(js, /function openQuickSection\(id,section\)/);
   assert.match(js, /Tamanho e medidas/);
   assert.match(js, /measure\('width','Largura \(cm\)'\)/);
