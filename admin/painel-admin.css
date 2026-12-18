@@ -843,3 +843,37 @@ html{touch-action:manipulation}
 .collection-order-row .btn{min-width:44px;min-height:44px}
 .editor-heading>a,.editor-heading>div>a{min-height:44px}
 .stock-history>summary,.photo-url-disclosure>summary,.commercial-disclosure>summary{min-height:44px;display:flex;align-items:center}
+
+/* Estatísticas em abas, cards compactos (2026-12-17). */
+.stats-page{gap:14px}
+.stats-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.stats-tabs button{flex:1 0 auto;min-height:42px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--navy);font:600 13px 'DM Sans',Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.stats-tabs button.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.stats-toolbar{padding:10px 14px;gap:10px;align-items:center}
+.stats-toolbar>.field{flex:0 1 220px;min-width:150px}
+.stats-toolbar .btn{min-height:42px}
+.stats-note{margin:0}
+.stats-cards{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.stats-cards>div{padding:12px 14px;border-right:1px solid var(--line);border-bottom:0}
+.stats-cards>div:last-child{border-right:0}
+.stats-cards dt{font-size:12px;line-height:1.35}
+.stats-cards dd{margin-top:3px}
+.stats-cards .metric-value{font-size:24px;line-height:1.15}
+.stats-charts{gap:14px}
+.stats-charts .management-chart{padding:14px 16px}
+.stats-charts .management-chart h2{font-size:17px;margin-bottom:8px}
+.stats-charts .interest-bars li{margin-top:10px;gap:4px 12px}
+@media(max-width:800px){
+ .stats-page{gap:12px}
+ .stats-tabs button{flex:0 0 auto;padding:8px 14px}
+ .stats-toolbar{padding:10px 12px;flex-wrap:nowrap}
+ .stats-toolbar>.field{flex:1 1 auto;min-width:0}
+ .stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats-cards>div{padding:11px 12px;border-bottom:1px solid var(--line)}
+ .stats-cards>div:nth-child(2n){border-right:0}
+ .stats-cards>div:nth-last-child(-n+2){border-bottom:0}
+ .stats-cards>div:nth-child(3):last-child{grid-column:1/-1;border-right:0}
+ .stats-cards .metric-value{font-size:22px}
+ .stats-charts{gap:12px}
+ .stats-charts .management-chart{padding:13px 14px}
+}

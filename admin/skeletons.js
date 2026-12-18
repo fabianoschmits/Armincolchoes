@@ -62,15 +62,15 @@ export function skeletonManagement(title) {
 }
 
 export function skeletonStats() {
-  const metrics = Array.from({ length: 8 }, () =>
+  const metrics = Array.from({ length: 4 }, () =>
     '<div aria-hidden="true"><dt>' + line('sk-w70') + '</dt><dd class="metric-value">' + line('sk-w40', 'sk-line-lg') + '</dd></div>').join('');
-  const charts = Array.from({ length: 4 }, () =>
+  const charts = Array.from({ length: 2 }, () =>
     '<section class="management-chart" aria-hidden="true"><h2>' + line('sk-w50') + '</h2>' +
     Array.from({ length: 5 }, () => '<p>' + line('sk-w90') + '</p>').join('') + '</section>').join('');
   return '<section class="management-page">' + head('Estatísticas', 'Acompanhe o interesse dos visitantes nos produtos e catálogos.') +
     '<form class="management-toolbar" aria-hidden="true"><label class="field"><span>Período</span><div class="sk sk-field"></div></label>' +
     '<span class="btn out sk-btn"></span></form>' +
-    '<dl class="metrics-summary">' + metrics + '</dl>' +
+    '<dl class="metrics-summary stats-cards">' + metrics + '</dl>' +
     '<div class="management-charts">' + charts + '</div></section>';
 }
 

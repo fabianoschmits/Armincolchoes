@@ -30,7 +30,7 @@ const themePreview=s=>{const theme=s.theme==='azul-posts'?'azul-posts':'atual',b
  +'<div class="tp-footer">Eletro Armin · Venâncio Aires/RS</div></div>'
  +'<small class="form-help">Miniatura ao vivo: muda com as opções acima, sem salvar nada.</small></div>';};
 export function createCommercialController({backend,getIdentity,getBusy=()=>false,getProducts=()=>[],getBrands,getCategories,getGroups,getCurrentBrandId=()=>null,main,dialog,showDialog,dialogHead,operation,notify,reload,onGroupSaved,onCollectionsRoute}){
- let request=0,route='',rows=[],regions=[],groups=[],publicProducts=[],settings={},editing=null,ordered=[],search='',statsDays=30,shareProduct=null,pendingConfirm=null,tvOrdered=[],tvSearch='',tvMessages=[];
+ let request=0,route='',rows=[],regions=[],groups=[],publicProducts=[],settings={},editing=null,ordered=[],search='',statsDays=30,statsTab='resumo',statsData=null,shareProduct=null,pendingConfirm=null,tvOrdered=[],tvSearch='',tvMessages=[];
  const filters={};
  const collectionSelection=createPageSelection();
  const isAdmin=()=>getIdentity()?.role==='admin';
@@ -173,8 +173,32 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  function statsPage(data){
   const totals=data.totals||{},events={page_view:'Visitas às páginas',search:'Buscas realizadas',product_view:'Visualizações de produtos',favorite_add:'Adições aos favoritos',selection_add:'Adições ao carrinho',whatsapp_contact:'Contatos iniciados',product_share:'Compartilhamentos',collection_view:'Acessos a catálogos'};
   const products=data.products||[];
-  const daily=(data.daily||[]).map(row=>({name:row.date.split('-').reverse().join('/'),count:Number(row.visits||0)}));const charts=[['Visitas por dia',daily,'name','count'],['Páginas mais visitadas',data.pages||[],'name','count'],['Produtos mais visualizados',[...products].sort((a,b)=>b.views-a.views),'name','views'],['Favoritos',[...products].sort((a,b)=>b.favorites-a.favorites),'name','favorites'],['Adicionados à seleção',[...products].sort((a,b)=>b.selections-a.selections),'name','selections'],['Compartilhamentos',[...products].sort((a,b)=>b.shares-a.shares),'name','shares'],['Interesse por marca',data.brands||[],'name','count'],['Interesse por tamanho',data.sizes||[],'name','count'],['Contatos iniciados por vendedor',data.sellers||[],'name','contacts'],['Acessos aos catálogos',data.collections||[],'title','views']];
-  return '<section class="management-page">'+heading(labels.estatisticas,'Acompanhe o interesse dos visitantes nos produtos e catálogos.')+'<form id="commercial-stats" class="management-toolbar"><label class="field">Período<select name="days">'+[7,30,90].map(days=>'<option value="'+days+'" '+(statsDays===days?'selected':'')+'>'+days+' dias</option>').join('')+'</select></label><button class="btn out" type="submit">Atualizar indicadores</button></form>'+((data.totals&&Object.values(data.totals).some(value=>Number(value)>0))?'':'<p class="form-help"><strong>Ainda não há registros neste período.</strong> As estatísticas só contam visitantes que aceitam os cookies estatísticos no aviso de privacidade do site; por isso os números tendem a ser menores que o total de visitas.</p>')+'<p class="form-help">Cliques no WhatsApp indicam interesse. Não confirmam envio de mensagens, vendas ou faturamento.</p><dl class="metrics-summary">'+Object.entries(events).map(([key,label])=>'<div><dt>'+label+'</dt><dd class="metric-value">'+Number(totals[key]||0)+'</dd></div>').join('')+'</dl><div class="management-charts">'+charts.map(([title,items,label,value])=>'<section class="management-chart"><h2>'+title+'</h2>'+chart(items,label,value)+'</section>').join('')+'</div><p class="audit-note">Os indicadores respeitam o consentimento e as preferências de privacidade dos visitantes. Prévias administrativas não são contabilizadas. Eventos brutos têm retenção limitada.</p></section>';
+  const daily=(data.daily||[]).map(row=>({name:row.date.split('-').reverse().join('/'),count:Number(row.visits||0)}));
+  const positive=(items,value)=>items.filter(item=>Number(item[value])>0);
+  const byProduct=value=>positive([...products].sort((a,b)=>Number(b[value]||0)-Number(a[value]||0)),value);
+  const chartSections={
+   daily:['Visitas por dia',daily,'name','count'],
+   pages:['Páginas mais visitadas',positive(data.pages||[],'count'),'name','count'],
+   viewed:['Produtos mais visualizados',byProduct('views'),'name','views'],
+   favorites:['Favoritos',byProduct('favorites'),'name','favorites'],
+   selections:['Adicionados ao carrinho',byProduct('selections'),'name','selections'],
+   shares:['Compartilhamentos',byProduct('shares'),'name','shares'],
+   brands:['Interesse por marca',positive(data.brands||[],'count'),'name','count'],
+   sizes:['Interesse por tamanho',positive(data.sizes||[],'count'),'name','count'],
+   sellers:['Contatos iniciados por vendedor',positive(data.sellers||[],'contacts'),'name','contacts'],
+   collections:['Acessos aos catálogos',positive(data.collections||[],'views'),'title','views']};
+  const tabs=[
+   ['resumo','Resumo',['page_view','product_view','selection_add','whatsapp_contact'],['daily','viewed']],
+   ['visitas','Visitas',['page_view','search','collection_view'],['daily','pages','collections']],
+   ['produtos','Produtos',['product_view','favorite_add','selection_add','product_share'],['viewed','favorites','selections','shares']],
+   ['interesse','Interesse',['search','favorite_add'],['brands','sizes']],
+   ['contatos','Contatos',['whatsapp_contact','collection_view','product_share'],['sellers','collections','shares']]];
+  const active=tabs.find(tab=>tab[0]===statsTab)||tabs[0];
+  const cards='<dl class="metrics-summary stats-cards">'+active[2].map(key=>'<div><dt>'+events[key]+'</dt><dd class="metric-value">'+Number(totals[key]||0).toLocaleString('pt-BR')+'</dd></div>').join('')+'</dl>';
+  const charts='<div class="management-charts stats-charts">'+active[3].map(key=>{const [title,items,label,value]=chartSections[key];return '<section class="management-chart"><h2>'+title+'</h2>'+chart(items,label,value)+'</section>';}).join('')+'</div>';
+  const tabNav='<nav class="stats-tabs" role="tablist" aria-label="Categorias das estatísticas">'+tabs.map(([key,label])=>'<button type="button" role="tab" aria-selected="'+(key===active[0])+'" class="'+(key===active[0]?'active':'')+'" data-commercial-action="stats-tab" data-id="'+key+'">'+label+'</button>').join('')+'</nav>';
+  const empty=(data.totals&&Object.values(data.totals).some(value=>Number(value)>0))?'':'<p class="form-help stats-note"><strong>Ainda não há registros neste período.</strong> As estatísticas só contam visitantes que aceitam os cookies estatísticos no aviso de privacidade do site; por isso os números tendem a ser menores que o total de visitas.</p>';
+  return '<section class="management-page stats-page">'+heading(labels.estatisticas,'Acompanhe o interesse dos visitantes nos produtos e catálogos.')+tabNav+'<form id="commercial-stats" class="management-toolbar stats-toolbar"><label class="field">Período<select name="days">'+[7,30,90].map(days=>'<option value="'+days+'" '+(statsDays===days?'selected':'')+'>'+days+' dias</option>').join('')+'</select></label><button class="btn out" type="submit">Atualizar</button></form>'+empty+cards+charts+'<p class="audit-note">Cliques no WhatsApp indicam interesse, sem confirmar envio de mensagens, vendas ou faturamento. Os indicadores respeitam o consentimento e as preferências de privacidade dos visitantes; prévias administrativas não são contabilizadas e eventos brutos têm retenção limitada.</p></section>';
  }
  async function render(next){
   route=next;const serial=++request,userId=getIdentity()?.id;
@@ -187,7 +211,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    if(route==='colecoes'){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);html=collectionPage();}
    if(route==='entregas'){regions=await backend.loadDeliveryRegions();html=deliveryPage();}
    if(route==='configuracoes'||route==='vitrine'){const sub=location.hash.split('/')[2];settingsSection=route==='vitrine'||sub==='tv'?'tv':(settingsSections.some(([key])=>key===sub)?sub:'loja');settings=await backend.loadStoreSettings();if(settingsSection==='tv'){publicProducts=await backend.loadPublicProducts();const ids=new Set(tvProducts().map(p=>p.id));tvOrdered=(Array.isArray(settings.tv_product_ids)?settings.tv_product_ids:[]).filter(id=>ids.has(id));tvSearch='';tvMessages=normalizeTvMessages(settings.tv_messages);if(!tvMessages.length&&!Array.isArray(settings.tv_messages))tvMessages=normalizeTvMessages(tvMessageDefaults);}html=settingsPage();}
-   if(route==='estatisticas')html=statsPage(await backend.loadStatistics(statsDays));
+   if(route==='estatisticas'){if(!statsData)statsData=await backend.loadStatistics(statsDays);html=statsPage(statsData);}
    if(serial===request&&current()&&getIdentity()?.id===userId)main.innerHTML=html;
   }catch(error){if(serial===request&&current())main.innerHTML=heading(labels[route],'')+'<div class="admin-error" role="alert">'+esc(error.message)+'</div>'+button('Tentar novamente','data-commercial-action="retry"');}
  }
@@ -204,7 +228,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  document.addEventListener('submit',event=>{
   const form=event.target;if(!form.id?.startsWith('commercial-'))return;event.preventDefault();if(!getIdentity()||getBusy()||!form.reportValidity())return;
   if(form.id==='commercial-filters'){const data=formData(form);filters[route]={query:String(data.query||''),status:String(data.status||'all')};refreshList();return;}
-  if(form.id==='commercial-stats'){statsDays=Number(form.elements.days.value);void render(route);return;}
+  if(form.id==='commercial-stats'){statsDays=Number(form.elements.days.value);statsData=null;void render(route);return;}
   if(form.id==='commercial-confirm'){const pending=pendingConfirm;if(!pending)return;void operation(async active=>{await pending.task();if(!active())return;pendingConfirm=null;dialog.close();await pending.success();},'#commercialerror');return;}
   if(form.id==='commercial-settings'&&['temas','condicoes'].includes(form.dataset?.settingsSection)){
    const data={...settings,...formData(form)},section=form.dataset?.settingsSection;
@@ -247,7 +271,8 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    form.querySelector('[data-settings-fields] input,[data-settings-fields] select,[data-settings-fields] textarea')?.focus();return;
   }
   if(action==='filters-reset'){filters[route]={query:'',status:'all'};const form=main.querySelector('#commercial-filters');if(form){form.elements.query.value='';if(form.elements.status)form.elements.status.value='all';}refreshList();return;}
-  if(action==='retry'){void render(route);return;}
+  if(action==='stats-tab'){statsTab=id;if(statsData&&route==='estatisticas')main.innerHTML=statsPage(statsData);return;}
+  if(action==='retry'){statsData=null;void render(route);return;}
   if(action==='taxonomy-new'||action==='taxonomy-edit'){openTaxonomy(b.dataset.kind||route,id);return;}
   if(action==='taxonomy-delete'){const item=(route==='marcas'?getBrands():getCategories()).find(row=>String(row.id)===String(id));const linked=item?linkedCount(route,item):0;openConfirm({title:'Excluir '+(route==='marcas'?'marca':'categoria'),description:'Excluir "'+(item?.name||'este cadastro')+'"? '+(linked?linked+' anúncio(s) vinculado(s) impedem a exclusão: altere e publique esses anúncios antes.':'Nenhum anúncio está vinculado. Esta ação não pode ser desfeita.'),actionLabel:'Excluir',run:()=>backend[route==='marcas'?'deleteBrand':'deleteCategory'](id),success:async()=>{await reload();await render(route);notify('Cadastro excluído.');}});return;}
   if(action==='group-delete'){const item=groups.find(row=>row.id===id);const linked=item?linkedCount('familias',item):0;openConfirm({title:'Excluir família',description:'Excluir a família "'+(item?.name||'')+'"? '+(linked?linked+' anúncio(s) vinculado(s) impedem a exclusão: desvincule e publique esses anúncios antes.':'Nenhum anúncio está vinculado. Esta ação não pode ser desfeita.'),actionLabel:'Excluir família',run:()=>backend.deleteGroup(id),success:async()=>{await reload();await render('familias');notify('Família excluída.');}});return;}
