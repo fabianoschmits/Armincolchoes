@@ -79,6 +79,7 @@ window.addEventListener('scroll',()=>{if(!mutationBusy)rememberPage();},{passive
 window.addEventListener('pagehide',rememberPage);
 window.addEventListener('beforeunload',event=>{rememberEditorDraft();if(editorDrafts.hasChanges()){event.preventDefault();event.returnValue='';}});
 document.addEventListener('click',event=>{const gearSummary=event.target.closest('.card-gear>summary');document.querySelectorAll('.card-gear[open]').forEach(menu=>{if(!gearSummary||menu!==gearSummary.parentElement)menu.removeAttribute('open');});if(event.target.closest('.card-gear-list a,.card-gear-list button'))event.target.closest('.card-gear')?.removeAttribute('open');if(!event.target.closest('#side,#menu')){$('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');}if(!event.target.closest('#admin-account,#account-toggle')){const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}});
+document.addEventListener('click',event=>{const helpBtn=event.target.closest('[data-field-help]');if(helpBtn){event.preventDefault();event.stopPropagation();showFieldHelp(helpBtn);}},true);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeFieldHelp();const accountOpen=$('#account-menu')&&!$('#account-menu').hidden;closeMenus();if(accountOpen)$('#account-toggle')?.focus();}});
 
 
@@ -104,11 +105,155 @@ function notify(message, isError = false, duration = isError ? 10000 : 3500) {
 const FIELD_HELP={
  old:'Preço anterior: é o valor mais alto de antes da oferta. Se ele for maior que o preço de venda, o anúncio mostra esse valor riscado ao lado do preço atual. Deixe vazio se não houver oferta.',
  offerStart:'Iniciar oferta programada: escolha a data em que a oferta começa a aparecer no anúncio. Antes dessa data, o preço anterior não é destacado como oferta. Deixe vazio para a oferta valer imediatamente.',
- offerEnd:'Encerrar oferta programada: escolha a data em que a oferta deixa de aparecer no anúncio. Deixe vazio para manter a oferta sem data de encerramento.'
+ offerEnd:'Encerrar oferta programada: escolha a data em que a oferta deixa de aparecer no anúncio. Deixe vazio para manter a oferta sem data de encerramento.',
+ installments:'Número de parcelas: vem no padrão do site, 10x sem juros e bloqueado. Toque em Editar dentro do campo só se este anúncio tiver menos parcelas.',
+ interestFree:'Sem juros: o cliente paga o preço dividido nas parcelas, sem acréscimo pelo parcelamento divulgado.',
+ salePrice:'Preço de venda: é o valor atual que o cliente vê e paga pelo produto. Se deixar vazio ou zero, o anúncio mostra Consultar preço.',
+ code:'Código: é o código interno da loja para identificar este produto. Ele ajuda a encontrar o anúncio na pesquisa e não é o código de barras.',
+ ean:'Código de barras / EAN: é o número do código de barras do fabricante, quando houver. Se não souber, deixe vazio; o código interno da loja vai no campo Código.',
+ description:'Descrição comercial: texto que apresenta o produto ao cliente. Escreva os benefícios e informações importantes, sem repetir preço ou estoque.',
+ technology:'Tecnologia: é o tipo de construção do colchão, como espuma, molas ensacadas ou híbrido. Escolha a opção que corresponde ao produto real.',
+ density:'Densidade: indica a firmeza e a qualidade da espuma, quando o fabricante informa esse dado. Se não houver essa informação, deixe vazio.',
+ measures:'Medidas: confira largura, comprimento e altura reais do produto em centímetros. Elas ajudam o cliente a saber se o tamanho cabe no quarto e na base.',
+ supportedWeight:'Peso suportado por pessoa: é o limite indicado pelo fabricante para cada pessoa, não o peso do colchão. Se não souber, deixe vazio.',
+ warranty:'Garantia: informe o prazo e as condições oferecidas pela loja ou pelo fabricante, do jeito que o cliente pode consultar depois.',
+ materials:'Materiais: descreva os materiais principais do produto, como tecido, espuma e tipo de mola, quando essas informações forem conhecidas.',
+ features:'Diferenciais: liste os pontos fortes deste modelo, um por linha se preferir. Evite promessas que a loja não possa comprovar.',
+ family:'Família do produto: agrupa tamanhos ou versões do mesmo modelo. Cada anúncio continua com preço, fotos e estoque próprios.',
+ variations:'Variações: ligam versões do mesmo modelo, como tamanhos diferentes, para o cliente encontrar as opções relacionadas.',
+ carousel:'Carrossel principal: é a faixa de destaques da página inicial da loja. Use apenas para produtos que a loja quer destacar.',
+ carouselPosition:'Posição no carrossel: define a ordem em que o produto aparece nos destaques da página inicial. Posições menores aparecem antes.',
+ photoCover:'Foto de capa: é a primeira foto do anúncio e a imagem que aparece nas listas da loja. Escolha a foto mais clara do produto.',
+ photoUrl:'Foto por endereço: cole o endereço completo de uma imagem já publicada na internet. Confira se a foto é realmente deste produto.',
+ minimumStock:'Estoque mínimo: quando a quantidade chegar neste número ou ficar abaixo dele, o painel avisa para repor. Ele não altera o estoque sozinho.',
+ stockMovement:'Movimentação de estoque: registre venda ou retirada quando sair produto e reposição ou entrada quando chegar produto. Isso mantém o histórico correto.',
+ stockQuantity:'Quantidade: informe quantas unidades entraram ou saíram nesta movimentação, sempre um número maior que zero.',
+ stockNote:'Observação: anote o motivo da movimentação, como venda presencial ou chegada de mercadoria, para a equipe entender depois.',
+ duplicateFamily:'Manter a família do produto: a cópia continua ligada aos outros tamanhos ou versões do mesmo modelo.',
+ duplicatePrice:'Copiar o preço como referência: a cópia começa com o mesmo preço do anúncio original, mas você pode alterar antes de publicar.',
+ unpublished:'Alterações não publicadas: o anúncio foi editado no painel, mas a loja ainda mostra a versão anterior. Salve e publique para atualizar.',
+ draft:'Rascunhos: anúncios guardados no painel que ainda não aparecem para os clientes na loja.',
+ archived:'Arquivados: anúncios retirados da loja sem serem excluídos. Eles podem voltar depois, quando a loja quiser anunciar novamente.',
+ deleted:'Excluídos: anúncios removidos da loja que ainda podem ser recuperados para rascunhos. Deletar por completo apaga para sempre.',
+ outOfStock:'Sem estoque: anúncios publicados cuja quantidade chegou a zero. Eles não devem ser vendidos até haver reposição.',
+ createCatalog:'Criar catálogo: monta uma seleção com os produtos marcados para compartilhar um link com o cliente. São até 30 produtos publicados.',
+ selectAll:'Todos desta página: marca somente os produtos visíveis nesta página, não todos os anúncios da loja.',
+ statusFilter:'Status: filtra os anúncios pela situação do estoque, para encontrar rapidamente os disponíveis ou os sem estoque.',
+ role:'Papel da conta: vendedor gerencia anúncios e estoque; administrador também gerencia equipe, configurações, TV e estatísticas.',
+ activeAccount:'Conta ativa: quando desligada, a pessoa não consegue entrar no painel. Os anúncios e o histórico dela continuam guardados.',
+ salesContact:'Contato de venda: marcado, a pessoa aparece para o cliente escolher no carrinho e recebe a solicitação no WhatsApp, mesmo sendo administradora.',
+ temporaryPassword:'Senha temporária: é a primeira senha da pessoa. Ela deve trocar depois pelo menu da conta e não deve compartilhar com ninguém.',
+ commercialWhatsapp:'WhatsApp comercial: é o número que recebe as solicitações dos clientes pelo site. Informe com DDD e confira antes de salvar.',
+ permission:'Permissão: mostra o nível de acesso da sua conta. Vendedor gerencia produtos e estoque; administrador também gerencia a loja e a equipe.',
+ officialSite:'Site oficial: endereço da marca na internet, usado apenas como referência no cadastro. Não é o endereço da loja.',
+ brandLogo:'Logo: endereço da imagem da marca. Use uma imagem oficial e legível; se não tiver, deixe vazio.',
+ catalogValidity:'Validade do catálogo: até esta data o link compartilhado continua abrindo para o cliente. Depois, ele deixa de funcionar.',
+ catalogOrder:'Ordem dos produtos: define a sequência em que os produtos aparecem no catálogo compartilhado com o cliente.',
+ catalogActive:'Catálogo ativo: quando desligado, o link não deve ser usado para atendimento, mesmo que já tenha sido compartilhado.',
+ deliveryRegion:'Cidade ou região de entrega: área atendida pela loja para entregar. Só regiões confirmadas devem aparecer para o cliente.',
+ freight:'Frete: valor estimado da entrega para aquela cidade ou região. O valor final deve ser confirmado no atendimento.',
+ deliveryTime:'Prazo de entrega: tempo estimado para entregar depois da compra confirmada. Não prometa um prazo que a loja não consiga cumprir.',
+ deliveryConfirmed:'Região confirmada: só marque quando a loja tiver certeza de que atende o local e de que o frete está correto.',
+ pickup:'Retirada na loja: explica como o cliente retira o produto, onde fica a loja e se precisa combinar antes.',
+ installmentsLimit:'Parcelamento sem juros: é o máximo de parcelas divulgado no site. O padrão da loja é 10x sem juros; alterar aqui muda cards, produto, carrinho, WhatsApp e TV.',
+ paymentTerms:'Condições comerciais: regras de pagamento e parcelamento mostradas ao cliente. Mantenha iguais às condições reais da loja.',
+ mainTheme:'Tema principal: define as cores gerais do site. Tema clássico é o visual padrão da loja; Tema azul usa as cores dos posts.',
+ celebrationTheme:'Tema comemorativo: decoração temporária sobre o tema principal, como Natal. Ele não muda produtos, preços ou funcionamento da loja.',
+ themeBackground:'Fundo do tema: escolha se o fundo fica fixo ou muda suavemente. Isso é só aparência e não altera o conteúdo.',
+ tvMode:'Produtos da TV: escolha se a vitrine mostra só conjuntos completos, todos os produtos do site ou apenas os anúncios selecionados.',
+ tvTime:'Tempo por anúncio: quantos segundos cada produto fica na TV antes de passar para o próximo.',
+ tvPhrases:'Frases entre os anúncios: mensagens da loja que aparecem de vez em quando na TV, sem foto nem preço.',
+ tvFrequency:'Frequência das frases: de quantos em quantos anúncios, mais ou menos, uma frase da loja aparece na TV.',
+ tvDuration:'Duração da frase: quantos segundos a frase fica na tela antes de voltar aos produtos.',
+ tvTheme:'Tema da TV: define as cores da vitrine. O tema comemorativo adiciona a decoração da época, como Natal.',
+ statsPeriod:'Período: intervalo usado para contar visitas e interesses. Mudar o período não apaga nem altera os dados.',
+ statsVisits:'Visitas às páginas: quantas vezes as páginas da loja foram abertas por visitantes que aceitaram as estatísticas.',
+ statsSearches:'Buscas realizadas: quantas pesquisas os clientes fizeram no site. O painel não mostra o que cada pessoa pesquisou.',
+ statsViews:'Visualizações de produtos: quantas vezes as páginas dos produtos foram abertas no período escolhido.',
+ statsFavorites:'Adições aos favoritos: quantas vezes clientes marcaram produtos como favoritos. Indica interesse, não venda.',
+ statsCart:'Adições ao carrinho: quantas vezes produtos entraram na seleção do cliente. Indica interesse, não confirma compra.',
+ statsContacts:'Contatos iniciados: cliques para chamar a loja, como no WhatsApp. Não confirma que a mensagem foi enviada nem que houve venda.',
+ statsShares:'Compartilhamentos: quantas vezes produtos ou catálogos foram compartilhados pelo site.',
+ statsCatalogs:'Acessos a catálogos: quantas vezes os links de catálogos personalizados foram abertos.',
+ auditLog:'Logs e auditoria: histórico de ações importantes no painel, para saber quem alterou o quê e quando.',
+ auditAction:'Ação: tipo de alteração registrada, como criar, editar, publicar, arquivar ou excluir.',
+ auditUser:'Usuário: pessoa da equipe responsável pela ação registrada no histórico.',
+ storeHours:'Horário de funcionamento: horários mostrados ao cliente para atendimento e retirada. Mantenha atualizados em feriados e datas especiais.'
 };
+const FIELD_HELP_RULES=[
+ ['old',/^preco anterior/],['offerStart',/^iniciar oferta programada/],['offerEnd',/^encerrar oferta programada/],
+ ['salePrice',/^preco de venda/],['installments',/^numero de parcelas/],['interestFree',/^sem juros/],['code',/^codigo$/],['ean',/codigo de barras|ean/],['description',/^descricao comercial/],['technology',/^tecnologia$/],
+ ['density',/^densidade/],['measures',/^(largura|comprimento|altura) \(cm\)/],['supportedWeight',/peso suportado/],
+ ['warranty',/^garantia/],['materials',/^materiais/],['features',/^diferenciais/],['family',/familia do produto/],
+ ['variations',/^variacoes$/],['carouselPosition',/posicao.*carrossel|posicao [0-9]/],['carousel',/carrossel principal|destaque no carrossel|exibir.*carrossel/],
+ ['photoCover',/fotos do produto|foto de capa/],['photoUrl',/foto por endereco|adicionar foto por endereco/],
+ ['minimumStock',/estoque minimo/],['stockMovement',/tipo de movimentacao|movimentacao de estoque|registrar venda ou reposicao/],
+ ['stockQuantity',/^quantidade$/],['stockNote',/^observacao/],['duplicateFamily',/manter a familia/],['duplicatePrice',/copiar o preco/],
+ ['unpublished',/alteracoes nao publicadas/],['draft',/^rascunhos?$/],['archived',/^arquivados?$/],['deleted',/^excluidos?$/],
+ ['outOfStock',/^sem estoque$/],['createCatalog',/criar catalogo/],['selectAll',/todos desta pagina/],['statusFilter',/^status$/],
+ ['role',/papel da conta/],['activeAccount',/^conta ativa/],['salesContact',/contato de venda/],['temporaryPassword',/senha temporaria/],
+ ['commercialWhatsapp',/whatsapp comercial/],['permission',/^permissao$/],['officialSite',/site oficial/],['brandLogo',/^logo/],
+ ['catalogValidity',/validade.*catalogo|validade$/],['catalogOrder',/ordem.*produtos|ordem.*catalogo/],['catalogActive',/catalogo ativo|^ativo$/],
+ ['deliveryRegion',/cidade.*regiao|regiao de entrega|^cidade$|^regiao$/],['freight',/^frete|valor.*frete|tarifa/],
+ ['deliveryTime',/prazo.*entrega/],['deliveryConfirmed',/regiao confirmada|confirmada.*entrega/],['pickup',/retirada na loja/],
+ ['installmentsLimit',/parcelamento sem juros|maximo de parcelas/],['paymentTerms',/condicoes comerciais/],
+ ['mainTheme',/tema principal/],['celebrationTheme',/tema comemorativo/],['themeBackground',/fundo.*tema|fundo fixo|fundo variando/],
+ ['tvMode',/produtos da tv|todos os produtos do site|todos os conjuntos|anuncios selecionados/],['tvTime',/tempo por anuncio|segundos por anuncio/],
+ ['tvPhrases',/frases entre os anuncios/],['tvFrequency',/frequencia.*frases|a cada quantos anuncios/],['tvDuration',/duracao da frase/],
+ ['tvTheme',/tema da tv/],['statsPeriod',/^periodo$|ultimos [0-9]+ dias/],['statsVisits',/visitas as paginas|visitas por dia|paginas mais visitadas/],
+ ['statsSearches',/buscas realizadas/],['statsViews',/visualizacoes de produtos|produtos mais visualizados/],
+ ['statsFavorites',/adicoes aos favoritos|favoritos/],['statsCart',/adicoes ao carrinho/],['statsContacts',/contatos iniciados|contatos por vendedor/],
+ ['statsShares',/^compartilhamentos$/],['statsCatalogs',/acessos a catalogos/],['auditLog',/logs e auditoria/],
+ ['auditAction',/^acao$/],['auditUser',/^usuario$/],['storeHours',/horario de funcionamento|^horarios?$/]
+];
 function fieldHelpButton(key,label){
  return '<button type="button" class="field-help" data-field-help="'+key+'" aria-label="Explicar '+esc(label)+'" title="O que é isto?">i</button>';
 }
+function helpOwnText(element){
+ let text='';
+ const walk=node=>{
+  if(node.nodeType===3){text+=' '+node.textContent;return;}
+  if(node.nodeType!==1||['INPUT','SELECT','TEXTAREA','BUTTON','OPTION','SCRIPT','STYLE'].includes(node.tagName)||node.classList.contains('field-help'))return;
+  [...node.childNodes].forEach(walk);
+ };
+ [...element.childNodes].forEach(walk);
+ return text.replace(/\s+/g,' ').trim();
+}
+function decorateHelpIcons(root=document){
+ const targets=root.querySelectorAll('label,legend,h1,h2,h3,summary,th,dt,.field-label,.stat-label,.stats-label,.metric-label,small,span');
+ targets.forEach(element=>{
+  if(element.closest('#side,.card-gear,.field-help-toast,[data-help-decorated]')||element.querySelector('.field-help'))return;
+  const label=helpOwnText(element);
+  if(!label||label.length>90)return;
+  const normalized=norm(label);
+  const rule=FIELD_HELP_RULES.find(([,pattern])=>pattern.test(normalized));
+  if(!rule)return;
+  const [key]=rule;
+  if(element.dataset.helpDecorated===key)return;
+  const button=document.createElement('button');
+  button.type='button';button.className='field-help';button.dataset.fieldHelp=key;
+  button.setAttribute('aria-label','Explicar '+label);button.title='O que é isto?';button.textContent='i';
+  const labelSpan=element.querySelector(':scope > .field-label');
+  const control=element.querySelector(':scope > input,:scope > select,:scope > textarea,:scope > .stepper,:scope > .field-with-action,:scope > .installments-field');
+  if(labelSpan)labelSpan.append(button);
+  else if(element.tagName==='LABEL'&&control&&!element.classList.contains('check')){
+   const wrap=document.createElement('span');wrap.className='field-label';
+   [...element.childNodes].forEach(node=>{if(node!==control&&!(node.nodeType===1&&node.matches('input,select,textarea,.stepper,.field-with-action,.installments-field,small')))wrap.append(node);});
+   wrap.append(button);element.insertBefore(wrap,control);
+  }
+  else element.append(button);
+  element.dataset.helpDecorated=key;
+ });
+}
+let helpDecorateTimer=null;
+function scheduleHelpDecoration(){
+ clearTimeout(helpDecorateTimer);
+ helpDecorateTimer=setTimeout(()=>decorateHelpIcons(document),40);
+}
+new MutationObserver(mutations=>{
+ if(mutations.some(mutation=>[...mutation.addedNodes].some(node=>node.nodeType===1&&!node.classList?.contains('field-help')&&!node.classList?.contains('field-help-toast'))))scheduleHelpDecoration();
+}).observe(document.body,{childList:true,subtree:true});
+scheduleHelpDecoration();
 let fieldHelpToast=null,fieldHelpTimer=null;
 function closeFieldHelp(){
  if(fieldHelpToast)fieldHelpToast.remove();
@@ -127,15 +272,15 @@ function showFieldHelp(button){
  const width=Math.min(320,window.innerWidth-24);
  toast.style.width=width+'px';
  const height=toast.offsetHeight;
- const left=Math.max(12,Math.min(rect.right+10,window.innerWidth-width-12));
- let top=rect.top+rect.height/2-height/2;
- if(left<rect.right)top=rect.bottom+10;
+ let left=rect.right+10;
+ if(left+width>window.innerWidth-12&&rect.left-width-10>=12){left=rect.left-width-10;toast.classList.add('left');}
+ else if(left+width>window.innerWidth-12){left=Math.max(12,window.innerWidth-width-12);toast.classList.add('below');}
+ let top=toast.classList.contains('below')?rect.bottom+10:rect.top+rect.height/2-height/2;
  top=Math.max(12,Math.min(top,window.innerHeight-height-12));
  toast.style.left=left+'px';
  toast.style.top=top+'px';
  fieldHelpTimer=setTimeout(closeFieldHelp,9000);
 }
-
 function errorMessage(error) {
   if (error?.code === 'CONFLICT' || /conflito|outro usu[aá]rio|alterado por|concorr[eê]ncia/i.test(error?.message || '')) {
     return 'Este anúncio foi alterado em outra sessão. Suas alterações foram mantidas. Recarregue os dados antes de salvar novamente.';

@@ -1001,3 +1001,10 @@ html{touch-action:manipulation}
 
 .field-help-toast{position:fixed;z-index:200;max-width:calc(100vw - 24px);padding:12px 14px;border-radius:10px;background:var(--navy,#142f46);color:#fff;box-shadow:0 12px 30px rgba(20,47,70,.32);font-size:13px;line-height:1.55;pointer-events:auto}
 .field-help-toast:after{content:'';position:absolute;left:-6px;top:50%;width:12px;height:12px;background:inherit;transform:translateY(-50%) rotate(45deg)}
+
+/* Ajuda contextual em todas as paginas e modais dos vendedores (Fabiano 2026-12-18) */
+.field-help{margin-left:6px;vertical-align:middle}
+label>.field-help{margin:0 0 4px 6px}
+h1>.field-help,h2>.field-help,h3>.field-help,summary>.field-help,th>.field-help,dt>.field-help{margin-left:8px}
+.field-help-toast.left:after{left:auto;right:-6px}
+.field-help-toast.below:after{left:18px;top:-6px;transform:rotate(45deg)}
