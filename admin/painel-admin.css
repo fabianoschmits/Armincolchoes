@@ -166,10 +166,16 @@ body{font-size:14px;line-height:1.55}
 #side .brand{margin:0 12px 26px;gap:10px}
 #side .brand img{width:170px;max-width:100%}
 #side .brand small{font-size:11px;letter-spacing:.06em;text-transform:none}
-#side nav{gap:22px;padding-bottom:24px}
+#side nav{gap:8px;padding-bottom:24px}
 #side nav .workspace-new-ad{display:flex;align-items:center;gap:9px;min-height:44px;padding:11px 14px;border:1px solid var(--navy);border-radius:var(--control-radius);background:var(--navy);color:#fff;font-weight:600;margin-bottom:0}
 .workspace-nav-group{display:grid;gap:6px;min-width:0}
-.workspace-nav-heading{font:500 12px/1.4 'DM Sans',Arial,sans-serif;color:var(--muted);padding:0 12px;margin:0;text-transform:none;letter-spacing:0}
+.workspace-nav-heading{font:500 12px/1.4 'DM Sans',Arial,sans-serif;color:var(--muted);padding:0;margin:0;text-transform:none;letter-spacing:0}
+.workspace-nav-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:var(--control-radius);background:transparent;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+.workspace-nav-toggle:hover{background:var(--bg)}
+.workspace-nav-toggle:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.workspace-nav-chevron{flex:0 0 auto;transition:transform .18s ease}
+.workspace-nav-toggle[aria-expanded="true"] .workspace-nav-chevron{transform:rotate(180deg)}
+.workspace-nav-list[hidden]{display:none}
 .workspace-nav-list{display:grid;gap:3px}
 #side nav .workspace-nav-link{display:flex;align-items:center;gap:11px;min-height:43px;padding:9px 12px;border:1px solid transparent;border-radius:var(--control-radius);font-size:13px;font-weight:400;line-height:1.35}
 #side nav .workspace-nav-link:hover{background:var(--bg);font-weight:400}

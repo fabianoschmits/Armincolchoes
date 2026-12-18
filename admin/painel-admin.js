@@ -119,6 +119,29 @@ function showError(target, error) {
 function errorBox(id) { return '<div id="' + id + '" class="admin-error" role="alert" tabindex="-1" hidden></div>'; }
 function clearError(id) { const el = $(id); if (el) { el.hidden = true; el.replaceChildren(); } }
 
+function expandedNavGroups(){
+ const key='armin-nav-expanded-'+identity.id;
+ try{
+  const saved=localStorage.getItem(key);
+  if(saved!==null)return JSON.parse(saved).filter(id=>navigationGroups(identity.role).some(group=>group.id===id));
+ }catch{}
+ const active=activeNavigationRoute(location.hash||'#/inicio');
+ const group=navigationGroups(identity.role).find(item=>item.items.some(link=>link.route===active));
+ const initial=group&&group.label?[group.id]:[];
+ try{localStorage.setItem(key,JSON.stringify(initial));}catch{}
+ return initial;
+}
+function toggleNavGroup(id){
+ const key='armin-nav-expanded-'+identity.id;
+ const expanded=new Set(expandedNavGroups());
+ if(expanded.has(id))expanded.delete(id);else expanded.add(id);
+ try{localStorage.setItem(key,JSON.stringify([...expanded]));}catch{}
+ const open=expanded.has(id);
+ const button=document.querySelector('[data-nav-group="'+CSS.escape(id)+'"]');
+ const list=document.getElementById('workspace-nav-'+id+'-list');
+ if(button)button.setAttribute('aria-expanded',String(open));
+ if(list)list.hidden=!open;
+}
 function syncWorkspaceNavigation(){
  const active=activeNavigationRoute(location.hash||'#/inicio');
  document.querySelectorAll('#side nav a').forEach(link=>{
@@ -132,7 +155,7 @@ function updateShell() {
   const accountWasOpen=Boolean(identity&&$('#account-menu')&&!$('#account-menu').hidden);
   $('#side nav').hidden = !identity;
   const nav=$('#side nav');
-  nav.innerHTML=identity?navigationMarkup(identity.role):'';
+  nav.innerHTML=identity?navigationMarkup(identity.role,expandedNavGroups()):'';
   syncWorkspaceNavigation();
   const menuButton=$('#menu');
   if(menuButton)menuButton.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
@@ -276,7 +299,7 @@ function overviewCount(route){
  return '';
 }
 function overviewPage(){
- const groupsHtml=navigationGroups(identity.role).filter(group=>group.id!=='inicio').map(group=>'<section class="overview-group"><h2>'+esc(group.label)+'</h2><div class="overview-grid">'+group.items.map(item=>{const count=overviewCount(item.route);return '<a class="overview-card" href="#/'+item.route+'"><strong>'+esc(item.label)+'</strong><span>'+esc(overviewDescriptions[item.route]||'')+'</span>'+(count?'<small>'+esc(count)+'</small>':'')+'</a>';}).join('')+'</div></section>').join('');
+ const groupsHtml=navigationGroups(identity.role).filter(group=>group.id!=='inicio').map(group=>({...group,items:group.items.filter(item=>item.overview!==false)})).filter(group=>group.items.length).map(group=>'<section class="overview-group"><h2>'+esc(group.label)+'</h2><div class="overview-grid">'+group.items.map(item=>{const count=overviewCount(item.route);return '<a class="overview-card" href="#/'+item.route+'"><strong>'+esc(item.label)+'</strong><span>'+esc(overviewDescriptions[item.route]||'')+'</span>'+(count?'<small>'+esc(count)+'</small>':'')+'</a>';}).join('')+'</div></section>').join('');
  return heading('Visão geral','Panorama da loja. Cada seção cuida das suas próprias opções.')+'<div id="stats">'+statCards()+'</div>'+groupsHtml;
 }
 function cardCarousel(p,href){
@@ -307,7 +330,7 @@ function productCard(p){
   const stockState=Number(p.stock||0)>0?'Disponível':'Sem estoque';
   return '<article class="admin-product management-product stock-product">'+cardGearMenu(name,!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+'<div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small><strong class="product-name">'+name+'</strong><small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+'</div></article>';
  }
- const gearOptions=(!p.deletedAt?'<a class="btn small" href="'+href+'">Editar</a>':'')+'<button type="button" class="btn out small" data-view="'+id+'">Prévia</button>'+extra;
+ const gearOptions=p.deletedAt?(canManageProducts()?actions:''):('<a class="btn small" href="'+href+'">Editar</a><button type="button" class="btn out small" data-view="'+id+'">Prévia</button>'+extra);
  return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+cardGearMenu(name,gearOptions)+cardCarousel(p,href)+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div></div></article>';
 }
 
@@ -837,8 +860,8 @@ function openTransition(targets,action){
  const valid=targets.every(p=>listingActions(listingSection(p),isAdmin()).includes(action));
  if(!valid){showError('#listerror',new Error('A seleção contém anúncios incompatíveis com esta ação. Escolha anúncios do mesmo estado.'));return;}
  pendingTransition={targets:targets.map(p=>({id:p.id,updatedAt:p.updatedAt})),action};
- const note={pause:'Os anúncios sairão da vitrine e ficarão em Pausados. Estoque e dados serão preservados.',draft:'Os anúncios sairão da vitrine e ficarão privados em Rascunhos. Para anunciar novamente, revise e publique cada produto.',delete:'Os anúncios sairão da vitrine e ficarão em Excluídos, onde poderão ser restaurados.',restore:'Os anúncios voltarão como rascunhos privados. Revise cada produto antes de publicar novamente.',remove:'Os anúncios serão apagados para sempre, junto com as fotos do banco de dados. Não há como restaurar depois.'}[action];
- showDialog(dialogHead(actionLabels[action])+'<form id="transitionform"><p>'+targets.length+' anúncio(s) selecionado(s).</p><ul class="admin-delete-list">'+targets.map(p=>'<li>'+esc(p.name||'Sem título')+'</li>').join('')+'</ul><p>'+note+'</p>'+errorBox('transitionerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Confirmar: '+actionLabels[action].toLowerCase()+'</button></div></form>');
+ const note={pause:'Os anúncios sairão da vitrine e ficarão em Arquivados. Estoque e dados serão preservados.',draft:'Os anúncios sairão da vitrine e ficarão privados em Rascunhos. Para anunciar novamente, revise e publique cada produto.',delete:'Os anúncios sairão da vitrine e ficarão em Excluídos, onde poderão ser restaurados.',restore:'Os anúncios serão recuperados para Rascunhos, privados. Revise cada produto antes de publicar novamente.',remove:'Atenção: os anúncios serão excluídos por completo do site, para sempre, junto com as fotos do banco de dados. Não há como recuperar depois.'}[action];
+ showDialog(dialogHead(actionLabels[action])+'<form id="transitionform"><p>'+targets.length+' anúncio(s) selecionado(s).</p><ul class="admin-delete-list">'+targets.map(p=>'<li>'+esc(p.name||'Sem título')+'</li>').join('')+'</ul><p>'+note+'</p>'+errorBox('transitionerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn'+(action==='remove'?' admin-danger':'')+'" type="submit">'+(action==='remove'?'Sim, excluir por completo do site':'Confirmar: '+actionLabels[action].toLowerCase())+'</button></div></form>');
 }
 async function confirmTransition(){if(!pendingTransition)return;const pending=pendingTransition;await operation(async isActive=>{const result=await backend.transitionListings(pending.targets,pending.action);if(!isActive())return;const data=await backend.load({includeDeleted:true});if(!isActive())return;products=data.products;brands=data.brands;selecting=false;selection.setContext('transition-'+Date.now(),[]);pendingTransition=null;dialog.close();if(current)location.hash='/anuncios';else updateList();notify(pending.action==='remove'?(result?.photosFailed?'Anúncios apagados, mas algumas fotos não puderam ser removidas do armazenamento.':'Anúncios e fotos apagados permanentemente.'):'Estado dos anúncios atualizado.');},'#transitionerror');}
 
@@ -1184,6 +1207,7 @@ document.addEventListener('click', event => {
   if(togglePassword){const input=togglePassword.closest('.password-field')?.querySelector('input');if(input){const show=input.type==='password';input.type=show?'text':'password';togglePassword.textContent=show?'Ocultar':'Mostrar';togglePassword.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');input.focus();}return;}
   const button = event.target.closest('button');
   if (!button || button.disabled || mutationBusy) return;
+  if(button.dataset.navGroup){toggleNavGroup(button.dataset.navGroup);return;}
   if (button.id === 'menu') { const open=$('#side').classList.toggle('open');button.setAttribute('aria-expanded',String(open));return; }
   if(button.id==='account-toggle'){const menu=$('#account-menu');if(menu){menu.hidden=!menu.hidden;button.setAttribute('aria-expanded',String(!menu.hidden));}return;}
   if (button.hasAttribute('data-close')) { dialog.close(); pendingDelete = []; return; }

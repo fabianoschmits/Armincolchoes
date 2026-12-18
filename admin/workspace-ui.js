@@ -3,8 +3,14 @@ const GROUPS = [
  {id:'inicio',label:'',items:[
   {route:'inicio',label:'Início',icon:'house'}
  ]},
- {id:'catalogo',label:'Catálogo',items:[
-  {route:'anuncios',label:'Anúncios da loja',icon:'store'},
+ {id:'produtos',label:'Produtos da loja',items:[
+  {route:'anuncios',label:'Anunciados',icon:'store',overview:false},
+  {route:'rascunhos',label:'Rascunhos',icon:'file',overview:false},
+  {route:'pausados',label:'Arquivados',icon:'archive',overview:false},
+  {route:'sem-estoque',label:'Sem estoque',icon:'package-x',overview:false},
+  {route:'excluidos',label:'Excluídos',icon:'trash',overview:false}
+ ]},
+ {id:'catalogo',label:'Catálogo e estoque',items:[
   {route:'estoque',label:'Estoque',icon:'boxes'},
   {route:'marcas',label:'Marcas',icon:'tag'},
   {route:'categorias',label:'Categorias',icon:'grid'},
@@ -29,7 +35,7 @@ const GROUPS = [
 
 const TITLES = {
  inicio:'Visão geral',anuncios:'Anúncios da loja',estoque:'Estoque',
- rascunhos:'Rascunhos',pausados:'Pausados','sem-estoque':'Sem estoque',excluidos:'Excluídos',
+ rascunhos:'Rascunhos',pausados:'Arquivados','sem-estoque':'Sem estoque',excluidos:'Excluídos',
  marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',
  colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',
  configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine',equipe:'Equipe',logs:'Logs e auditoria',
@@ -85,6 +91,10 @@ const ICONS = {
  user:'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
  key:'<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+ file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+ archive:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
+ 'package-x':'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m14.5 9.5-5 5"/><path d="m9.5 9.5 5 5"/>',
+ trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
  tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'
 };
 
@@ -107,15 +117,17 @@ function linkMarkup(item){
  return '<a class="workspace-nav-link" href="#/'+escapeHtml(item.route)+'" data-nav-route="'+escapeHtml(item.route)+'"'+(item.id?' id="'+escapeHtml(item.id)+'"':'')+'>'+iconMarkup(item.icon)+'<span class="workspace-nav-label">'+escapeHtml(item.label)+'</span></a>';
 }
 
-/** HTML for the existing sidebar nav; the caller owns the surrounding nav element. */
-export function navigationMarkup(role){
+/** HTML for the existing sidebar nav; categories start retracted unless expandedGroups says otherwise. */
+export function navigationMarkup(role,expandedGroups=[]){
  const groups=navigationGroups(role);
  if(!groups.length)return '';
+ const expanded=new Set(expandedGroups);
  return groups.map(group=>{
-  const items='<div class="workspace-nav-list">'+group.items.map(linkMarkup).join('')+'</div>';
-  if(!group.label)return '<div class="workspace-nav-group workspace-nav-home">'+items+'</div>';
+  if(!group.label)return '<div class="workspace-nav-group workspace-nav-home"><div class="workspace-nav-list">'+group.items.map(linkMarkup).join('')+'</div></div>';
   const headingId='workspace-nav-'+group.id;
-  return '<section class="workspace-nav-group" aria-labelledby="'+escapeHtml(headingId)+'"><h2 class="workspace-nav-heading" id="'+escapeHtml(headingId)+'">'+escapeHtml(group.label)+'</h2>'+items+'</section>';
+  const listId=headingId+'-list';
+  const open=expanded.has(group.id);
+  return '<section class="workspace-nav-group" aria-labelledby="'+escapeHtml(headingId)+'"><h2 class="workspace-nav-heading" id="'+escapeHtml(headingId)+'"><button type="button" class="workspace-nav-toggle" data-nav-group="'+escapeHtml(group.id)+'" aria-expanded="'+open+'" aria-controls="'+escapeHtml(listId)+'"><span>'+escapeHtml(group.label)+'</span><svg class="workspace-nav-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2><div class="workspace-nav-list" id="'+escapeHtml(listId)+'"'+(open?'':' hidden')+'>'+group.items.map(linkMarkup).join('')+'</div></section>';
  }).join('');
 }
 
@@ -135,6 +147,6 @@ export function routeTitle(route){
 /** Product lifecycle tabs and editor details belong to the catalog navigation item. */
 export function activeNavigationRoute(route){
  const [key]=routeParts(route);
- if(['anuncios','rascunhos','pausados','sem-estoque','excluidos','editar'].includes(key))return 'anuncios';
+ if(key==='editar')return 'anuncios';
  return Object.hasOwn(TITLES,key)?key:'';
 }
