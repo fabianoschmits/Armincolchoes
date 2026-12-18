@@ -927,3 +927,22 @@ html{touch-action:manipulation}
 @media(max-width:420px){.card-gear{top:2px;right:2px}.admin-product:has(.card-gear) .admin-select{right:60px}}
 @media(prefers-reduced-motion:reduce){.card-gear>summary svg{transition:none}}
 .card-gear>.sk{display:block;width:32px;height:32px;margin:6px;border-radius:50%}
+
+/* Filtros organizados: busca + botao pequeno de expandir ao lado; avancados em largura total */
+.tools.filters-collapsible{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.tools.filters-collapsible .filter-search{grid-column:auto;min-width:0}
+.tools.filters-collapsible .filters-toggle{position:relative;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+.tools.filters-collapsible .filters-count{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tools .filters-advanced{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;width:100%}
+.tools .filters-advanced label{min-width:0}
+.tools .filters-advanced select{width:100%}
+@media(max-width:760px){
+ .tools.filters-collapsible{padding:14px;gap:10px}
+ .tools .filters-advanced{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .tools .filters-advanced .filterbuttons{grid-column:1/-1;display:flex;gap:9px}
+ .tools .filters-advanced .filterbuttons .btn{flex:1;min-height:44px}
+ .audit-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .audit-filters .field:first-child{grid-column:1/-1}
+ .audit-filters .field,.audit-filters .btn{width:auto}
+ .audit-filters .btn{grid-column:1/-1;width:100%}
+}
