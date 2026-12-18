@@ -17,6 +17,11 @@ test('cards de anuncios e estoque usam engrenagem no canto superior direito',()=
  assert.match(css,/\.card-photo-nav:before\{[^}]*inset:6px;border-radius:50%;background:rgba\(24,46,70,\.20\);backdrop-filter:blur\(2px\)/);
  assert.doesNotMatch(css,/\.card-gear>summary\{[^}]*rgba\(255,255,255,\.94\)/);
  assert.doesNotMatch(css,/\.card-photo-nav\{[^}]*rgba\(255,255,255,\.92\)/);
+ // Icone simetrico e alinhado: circulos em 12,12, dentes a cada 45 graus
+ assert.match(painel,/<circle cx="12" cy="12" r="6\.2"\/><circle cx="12" cy="12" r="3\.1"\/>/);
+ assert.match(painel,/M12 2\.9v2\.9M12 18\.2v2\.9M2\.9 12h2\.9M18\.2 12h2\.9M5\.6 5\.6l2 2M16\.4 16\.4l2 2M18\.4 5\.6l-2 2M7\.6 16\.4l-2 2/);
+ assert.doesNotMatch(painel,/M19\.4 13a7\.5/);
+ assert.match(css,/\.card-gear>summary svg\{[^}]*display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1\.9;/);
  assert.match(css,/\.card-gear-list\{position:absolute;top:calc\(100% \+ 8px\);right:0;z-index:41;/);
  // Menu por cima do card, sem corte na parte de baixo (Fabiano 2026-12-18)
  assert.match(css,/\.admin-product:has\(\.card-gear\)\{overflow:visible\}/);

@@ -910,7 +910,7 @@ html{touch-action:manipulation}
 .card-gear>summary:before{content:'';position:absolute;inset:6px;border-radius:50%;background:rgba(24,46,70,.20);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);transition:background .2s}
 .card-gear>summary:hover:before,.card-gear>summary:focus-visible:before{background:rgba(24,46,70,.34)}
 .card-gear>summary::-webkit-details-marker{display:none}
-.card-gear>summary svg{position:relative;width:20px;height:20px;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(24,46,70,.45));transition:transform .18s ease}
+.card-gear>summary svg{position:relative;display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;filter:drop-shadow(0 1px 2px rgba(24,46,70,.45));transition:transform .18s ease}
 .card-gear[open]>summary{color:#fff}
 .card-gear[open]>summary:before{background:rgba(24,46,70,.55)}
 .card-gear[open]>summary svg{transform:rotate(45deg)}
