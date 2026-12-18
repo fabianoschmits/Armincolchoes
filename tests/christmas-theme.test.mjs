@@ -151,3 +151,13 @@ test('section titles: light cord under the name, no garland bar and no sprig',as
  assert.doesNotMatch(css,/ramo\.svg/);
  assert.doesNotMatch(css,/\.product figure:after/);
 });
+
+test('favorite button keeps the same position in every theme, Christmas included',async()=>{
+ const css=await readFile(new URL('../site/style.css',import.meta.url),'utf8');
+ // Base position on the card photo (desktop and mobile).
+ assert.match(css,/\.product figure \.fav\{top:4px;right:4px/);
+ assert.match(css,/@media\(max-width:650px\)\{\n \.product figure \.fav\{width:34px;height:34px;top:3px;right:3px\}/);
+ // No theme overlay may move it: no Christmas (or blue-theme) rule for .fav.
+ assert.doesNotMatch(css,/html\[data-christmas="on"\][^{]*\.fav[^{]*\{[^}]*top:/);
+ assert.doesNotMatch(css,/html\[data-theme="azul-posts"\][^{]*\.fav[^{]*\{[^}]*top:/);
+});
