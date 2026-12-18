@@ -978,3 +978,23 @@ html{touch-action:manipulation}
 .undo-bar{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:120;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:12px;background:var(--navy,#142f46);color:#fff;box-shadow:0 10px 28px rgba(20,47,70,.32);font-size:13px;line-height:1.35}
 .undo-bar .undo-btn{flex:0 0 auto;min-height:38px;padding:7px 16px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .undo-bar .undo-btn:hover,.undo-bar .undo-btn:focus-visible{background:rgba(255,255,255,.16)}
+
+/* Edicao rapida de preco/oferta no card + secao de precos (Fabiano 2026-12-18) */
+.card-quick-edit{display:inline-block;margin-left:7px;padding:3px 2px;border:0;background:transparent;color:var(--muted);font:500 10.5px/1.2 'DM Sans',Arial,sans-serif;text-decoration:underline;text-underline-offset:2px;vertical-align:baseline;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card-quick-edit:hover,.card-quick-edit:focus-visible{color:var(--navy)}
+.card-quick-edit:focus-visible{outline:2px solid var(--focus,#466788);outline-offset:1px;border-radius:3px}
+.field-label{display:inline-flex;align-items:center;gap:6px}
+.field-help{flex:0 0 auto;width:18px;height:18px;min-height:18px;padding:0;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--navy);font:700 11px/1 'DM Sans',Arial,sans-serif;cursor:pointer}
+.field-help:hover,.field-help:focus-visible{background:var(--sand,#f3ead9)}
+.field-help:focus-visible{outline:2px solid var(--focus,#466788);outline-offset:1px}
+.installments-field{position:relative}
+.installments-field input{width:100%;padding-right:86px}
+.installments-field input[readonly]{background:var(--bg);color:var(--muted)}
+.installments-edit{position:absolute;top:50%;right:6px;transform:translateY(-50%);min-height:34px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--navy);font:600 12px/1 'DM Sans',Arial,sans-serif;cursor:pointer}
+.installments-edit:hover:not(:disabled),.installments-edit:focus-visible{background:var(--sand,#f3ead9)}
+.installments-edit:disabled{opacity:.55;cursor:not-allowed}
+.field-note{font-size:11.5px;line-height:1.45;color:var(--muted);font-weight:400}
+.price-interest-free{align-self:end}
+.price-interest-free small{color:var(--muted)}
+#quickpriceform .fields{gap:16px}
+@media(max-width:760px){#quickpriceform .fields{grid-template-columns:minmax(0,1fr)}#quickpriceform .price-interest-free{min-height:36px}}

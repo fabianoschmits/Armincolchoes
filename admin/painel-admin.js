@@ -89,14 +89,25 @@ const find = id => { const p = activeProducts().find(item => item.id === id); re
 const brandNames = () => brands.filter(b=>b.active!==false||b.name===current?.brand).map(b => b.name);
 const categoryNames = () => categories.length ? categories.filter(c=>c.active!==false||c.name===current?.cat).map(c => c.name) : ['Colchões', 'Camas box', 'Bases', 'Acessórios'];
 
-function notify(message, isError = false) {
+function notify(message, isError = false, duration = isError ? 10000 : 3500) {
   const toast = $('#toast');
+  // Toast precisa aparecer tambem com modal aberto: entra na camada do dialog.
+  if (dialog.open && toast.parentElement !== dialog) dialog.append(toast);
+  else if (!dialog.open && toast.parentElement === dialog) document.body.append(toast);
   toast.textContent = message;
   toast.classList.add('show');
   toast.classList.toggle('error', isError);
   toast.setAttribute('role', isError ? 'alert' : 'status');
   clearTimeout(timer);
-  timer = setTimeout(() => toast.classList.remove('show'), isError ? 10000 : 3500);
+  timer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+const FIELD_HELP={
+ old:'Preço anterior: é o valor mais alto de antes da oferta. Se ele for maior que o preço de venda, o anúncio mostra esse valor riscado ao lado do preço atual. Deixe vazio se não houver oferta.',
+ offerStart:'Iniciar oferta programada: escolha a data em que a oferta começa a aparecer no anúncio. Antes dessa data, o preço anterior não é destacado como oferta. Deixe vazio para a oferta valer imediatamente.',
+ offerEnd:'Encerrar oferta programada: escolha a data em que a oferta deixa de aparecer no anúncio. Deixe vazio para manter a oferta sem data de encerramento.'
+};
+function fieldHelpButton(key,label){
+ return '<button type="button" class="field-help" data-field-help="'+key+'" aria-label="Explicar '+esc(label)+'" title="O que é isto?">i</button>';
 }
 
 function errorMessage(error) {
@@ -324,14 +335,15 @@ function productCard(p){
  const actions=listingActions(state,isAdmin()).map(action=>'<button type="button" class="btn out small" data-transition="'+action+'" data-target-id="'+id+'">'+actionLabels[action]+'</button>').join('');
  const extra=(!p.deletedAt?'<button type="button" class="btn out small" data-duplicate="'+id+'">Duplicar anúncio</button>':'')+(['announced','zero'].includes(state)?'<button type="button" class="btn out small" data-share-product="'+id+'">Compartilhar produto</button>':'')+(!p.deletedAt&&!stockView?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+(canManageProducts()?actions:'');
  const name=esc(p.name||'Sem título');
+ const quickPrice=canManageProducts()&&!p.deletedAt?'<button type="button" class="card-quick-edit" data-quick-price="'+id+'" aria-label="Editar preço e oferta de '+name+'">editar</button>':'';
  const lowStock=Number(p.stock||0)<=Number(p.minimum||0);
  if(stockView){
   // Estoque e so estoque: sem editar/previa/mais acoes de anuncio (isso fica em Anuncios da loja).
   const stockState=Number(p.stock||0)>0?'Disponível':'Sem estoque';
-  return '<article class="admin-product management-product stock-product">'+cardGearMenu(name,!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+'<div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small><strong class="product-name">'+name+'</strong><small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+'</div></article>';
+  return '<article class="admin-product management-product stock-product">'+cardGearMenu(name,!p.deletedAt?'<button type="button" class="btn out small stock-action" data-move="'+id+'">Ajustar estoque</button>':'')+'<div class="admin-photo stock-photo">'+pic(p.images?.[0],p.name)+'</div><div class="admin-product-body stock-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small><strong class="product-name">'+name+'</strong><small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+quickPrice+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong> un. · Mínimo '+Number(p.minimum||0)+'</span><span class="pill '+(Number(p.stock||0)>0?'':'zero')+'">'+stockState+'</span>'+(lowStock?'<small class="stock-replenish">Repor estoque</small>':'')+'</div>'+'</div></article>';
  }
  const gearOptions=p.deletedAt?(canManageProducts()?actions:''):('<a class="btn small" href="'+href+'">Editar</a><button type="button" class="btn out small" data-view="'+id+'">Prévia</button>'+extra);
- return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+cardGearMenu(name,gearOptions)+cardCarousel(p,href)+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div></div></article>';
+ return '<article class="admin-product management-product">'+(canManageProducts()&&selecting?'<label class="admin-select"><input type="checkbox" data-select-id="'+id+'" aria-label="Selecionar '+name+'"></label>':'')+cardGearMenu(name,gearOptions)+cardCarousel(p,href)+'<div class="admin-product-body"><small class="product-meta">'+esc(p.brand||'Sem marca')+'</small>'+(p.deletedAt?'<strong class="product-name">'+name+'</strong>':'<a class="product-name" href="'+href+'">'+name+'</a>')+'<small class="product-size">Tamanho: '+esc(productSizeLabel(p))+'</small><small class="stock-sku">Código: '+esc(p.sku||'Não informado')+'</small><div class="admin-price">'+money(p.price)+quickPrice+'</div><div class="stockline"><span>Estoque: <strong>'+Number(p.stock||0)+'</strong>'+(stockView?' un. · Mínimo '+Number(p.minimum||0):'')+'</span><small>'+listingLabels[state]+(stockView&&lowStock?' · Repor estoque':'')+(['announced','zero'].includes(state)&&hasUnpublishedChanges(p,brands)?' · Alterações não publicadas':'')+'</small></div></div></article>';
 }
 
 function listPage() {
@@ -387,6 +399,49 @@ function section(key,title,description,content,fields=true){
   return '<details id="editor-section-'+key+'" class="card editor-section editor-section-'+priority+'" data-editor-section="'+key+'" '+(editorSections().isOpen(current.id,key)?'open':'')+'><summary><span class="editor-section-label"><strong>'+title+'</strong><small data-editor-summary="'+key+'">'+esc(description)+'</small></span><span class="editor-section-icon" aria-hidden="true">+</span></summary><div class="editor-section-content '+(fields?'fields':'')+'">'+content+'</div></details>';
 }
 
+function priceOfferFields(product,prefix){
+ const disabled=canManageProducts()?'':' disabled';
+ const date=value=>value?String(value).slice(0,10):'';
+ return '<label class="field" for="'+prefix+'-price">Preço de venda (R$)<input id="'+prefix+'-price" name="price" type="text" inputmode="decimal" data-money autocomplete="off" value="'+esc(formatMoneyInput(product.price))+'"'+disabled+'></label>'
+ +'<label class="field" for="'+prefix+'-old"><span class="field-label">Preço anterior (R$)'+fieldHelpButton('old','preço anterior')+'</span><input id="'+prefix+'-old" name="old" type="text" inputmode="decimal" data-money autocomplete="off" value="'+esc(formatMoneyInput(product.old))+'" placeholder="Opcional"'+disabled+'></label>'
+ +'<div class="field"><label for="'+prefix+'-installments">Número de parcelas</label><div class="installments-field"><input id="'+prefix+'-installments" name="installments" type="number" inputmode="numeric" min="1" max="10" step="1" value="10" readonly'+disabled+'><button type="button" class="installments-edit" data-unlock-installments aria-label="Editar número de parcelas"'+disabled+'>Editar</button></div><small class="field-note">Padrão do site: 10x sem juros, bloqueado. Toque em Editar para alterar neste anúncio.</small></div>'
+ +'<label class="check price-interest-free"><input type="checkbox" name="interestFree" checked disabled> Sem juros <small>(padrão do site)</small></label>'
+ +'<label class="field" for="'+prefix+'-offerStart"><span class="field-label">Iniciar oferta programada'+fieldHelpButton('offerStart','iniciar oferta programada')+'</span><input id="'+prefix+'-offerStart" name="offerStart" type="date" value="'+esc(date(product.offerStart))+'"'+disabled+'></label>'
+ +'<label class="field" for="'+prefix+'-offerEnd"><span class="field-label">Encerrar oferta programada'+fieldHelpButton('offerEnd','encerrar oferta programada')+'</span><input id="'+prefix+'-offerEnd" name="offerEnd" type="date" value="'+esc(date(product.offerEnd))+'"'+disabled+'></label>';
+}
+function openQuickPrice(id){
+ if(!canManageProducts())return;
+ const product=find(id);
+ if(!product)return;
+ showDialog(dialogHead('Preço e oferta',product.name||'Sem título')+'<form id="quickpriceform" data-id="'+esc(product.id)+'" class="form" novalidate><div class="fields">'+priceOfferFields(product,'quick')+'</div>'+errorBox('quickpriceerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar preço e oferta</button></div></form>');
+}
+async function saveQuickPrice(form){
+ const product=find(form.dataset.id);
+ if(!product||!canManageProducts())return;
+ clearError('#quickpriceerror');
+ await operation(async isActive=>{
+  const draft=clone(product);
+  draft.price=parseMoney(form.elements.price.value)??'';
+  draft.old=parseMoney(form.elements.old.value)??'';
+  draft.installments=Number(form.elements.installments.value);
+  draft.interestFree=true;
+  draft.offerStart=form.elements.offerStart.value||'';
+  draft.offerEnd=form.elements.offerEnd.value||'';
+  if(draft.price!==''&&(!Number.isFinite(Number(draft.price))||Number(draft.price)<=0))throw new Error('Informe um preço maior que zero ou deixe o campo vazio.');
+  if(Number(draft.old)>0&&!Number(draft.price))throw new Error('Informe o preço de venda para usar o preço anterior.');
+  if(Number(draft.old)>0&&Number(draft.old)<=Number(draft.price))throw new Error('O preço anterior precisa ser maior que o preço de venda.');
+  if(!Number.isInteger(draft.installments)||draft.installments<1||draft.installments>10)throw new Error('O número de parcelas deve ficar entre 1 e 10, o padrão do site.');
+  if(draft.offerStart&&draft.offerEnd&&draft.offerEnd<=draft.offerStart)throw new Error('A data de encerramento precisa ser depois da data de início da oferta.');
+  const wasAnnounced=draft.listingState==='announced';
+  const saved=await backend.saveListing(draft);
+  if(!isActive())return;
+  updateCache(saved);
+  dialog.close();
+  if(listRoutes.has(route))updateList();
+  notify(wasAnnounced?'Preço e oferta salvos e loja atualizada.':'Preço e oferta salvos.');
+ },'#quickpriceerror');
+}
+
 function editor() {
   const saved = Boolean(current.updatedAt);
   const disabled = canManageProducts() ? '' : ' disabled';
@@ -397,8 +452,7 @@ function editor() {
     field('sku','Código')+field('ean','Código de barras / EAN')+field('description','Descrição comercial','textarea',[],true));
   const characteristics=section('characteristics','Características','Tamanho, tecnologia e materiais.',
     field('size','Tamanho','select',Object.keys(sizes))+field('type','Tecnologia','select',['Espuma','Molas ensacadas','Molas','Híbrido','Látex'])+field('comfort','Conforto','select',['Macio','Intermediário','Firme'])+field('density','Densidade')+field('width','Largura (cm)','number')+field('length','Comprimento (cm)','number')+field('height','Altura (cm)','number')+field('weight','Peso suportado por pessoa (kg)','number')+field('color','Cor / acabamento')+field('warranty','Garantia')+field('materials','Materiais','textarea',[],true)+field('features','Diferenciais','textarea',[],true));
-  const prices=section('prices','Preços e ofertas','Preço, parcelamento e período de oferta.',
-    field('price','Preço de venda (R$)','number')+field('old','Preço anterior (R$)','number')+field('installments','Parcelas','number')+field('offerStart','Início da oferta','date')+field('offerEnd','Fim da oferta','date')+'<label class="check"><input type="checkbox" name="interestFree" '+(current.interestFree?'checked':'')+disabled+'> Sem juros</label>');
+  const prices=section('prices','Preços e ofertas','Preço, parcelamento e período de oferta.',priceOfferFields(current,'editor'));
   const stock=section('stock','Estoque','Quantidade visível somente à equipe da loja.',
     '<label class="field" for="editor-stock">Quantidade disponível<input id="editor-stock" name="stock" type="number" inputmode="numeric" value="'+Number(current.stock||0)+'" min="0" max="1000000" step="1" required'+disabled+'></label>'+field('minimum','Estoque mínimo','number')+'<div class="field full" id="stocknote"></div><div class="stock-editor-actions full"><p data-stock-move-note>'+(saved?'Para registrar uma saída ou entrada com observação, use uma movimentação de estoque.':'Para movimentar com observação, salve o rascunho primeiro.')+'</p><button type="button" class="btn out" data-editor-stock-move data-move="'+esc(current.id)+'"'+(!saved?' disabled':disabled)+'>Registrar venda ou reposição</button></div><details class="stock-history full"><summary>Histórico recente de estoque</summary><div id="history"></div></details>');
   const photos=section('photos','Fotos do produto','A primeira imagem é a capa.',
@@ -517,7 +571,7 @@ function updateEditorSummaries(){
   const summaries={
     info:[current.name||'Nome do produto',current.brand,current.cat].filter(Boolean).join(' · '),
     characteristics:[current.size,current.type,current.comfort].filter(Boolean).join(' · ')||'Tamanho, tecnologia e materiais',
-    prices:money(current.price)+' · '+(current.installments||10)+'x'+(current.interestFree?' sem juros':''),
+    prices:money(current.price)+' · '+(Number(current.installments)>=1&&Number(current.installments)<=10?Number(current.installments):10)+'x sem juros',
     stock:Number(current.stock||0)+' un. disponíveis · Mínimo '+Number(current.minimum||0),
     photos:current.images.length+' de 6 fotos'+(current.images.length?' · Primeira foto como capa':' · Adicione a foto de capa'),
     variations:groups.find(item=>item.id===current.productGroupId)?.name||'Sem família',
@@ -1047,11 +1101,12 @@ function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; p
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform','quickpriceform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
   if(form.id==='confirmform'){const pending=pendingConfirmAction;if(pending)void operation(async isActive=>{await pending.run(isActive);if(isActive())pendingConfirmAction=null;},pending.errorTarget);return;}
   if(form.id==='duplicateform'){void duplicateCurrent(form);return;}
+  if(form.id==='quickpriceform'){void saveQuickPrice(form);return;}
   if(form.id==='transitionform'){void confirmTransition();return;}
   if (form.id === 'publishform') { void publishCurrent(); return; }
   if (form.id === 'profileform') { void saveProfile(form); return; }
@@ -1219,6 +1274,19 @@ document.addEventListener('click', event => {
   if(modeBtn){carouselPreviewMode=modeBtn.dataset.carouselMode;refreshCarouselEditor();return;}
   const togglePassword=event.target.closest('[data-toggle-password]');
   if(togglePassword){const input=togglePassword.closest('.password-field')?.querySelector('input');if(input){const show=input.type==='password';input.type=show?'text':'password';togglePassword.textContent=show?'Ocultar':'Mostrar';togglePassword.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');input.focus();}return;}
+  const helpBtn=event.target.closest('[data-field-help]');
+  if(helpBtn){event.preventDefault();notify(FIELD_HELP[helpBtn.dataset.fieldHelp]||'',false,9000);return;}
+  const unlockInstallmentsBtn=event.target.closest('[data-unlock-installments]');
+  if(unlockInstallmentsBtn&&!unlockInstallmentsBtn.disabled&&!mutationBusy){
+    const input=unlockInstallmentsBtn.closest('.installments-field')?.querySelector('input[name="installments"]');
+    if(input){
+      if(input.readOnly){input.readOnly=false;unlockInstallmentsBtn.textContent='Padrão';unlockInstallmentsBtn.setAttribute('aria-label','Voltar ao padrão do site, 10 parcelas');input.focus();input.select();}
+      else{input.value='10';input.readOnly=true;unlockInstallmentsBtn.textContent='Editar';unlockInstallmentsBtn.setAttribute('aria-label','Editar número de parcelas');if(input.closest('#editorform')){syncForm();updatePreview();}}
+    }
+    return;
+  }
+  const quickPriceBtn=event.target.closest('[data-quick-price]');
+  if(quickPriceBtn&&!mutationBusy){openQuickPrice(quickPriceBtn.dataset.quickPrice);return;}
   const button = event.target.closest('button');
   if (!button || button.disabled || mutationBusy) return;
   if(button.dataset.navGroup){toggleNavGroup(button.dataset.navGroup);return;}
