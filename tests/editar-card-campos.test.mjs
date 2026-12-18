@@ -11,6 +11,13 @@ test('cards têm editar pequeno ao lado de tamanho, código e estoque', () => {
   assert.match(js, /class="card-quick-edit" data-quick-section=/);
 });
 
+test('foto e nome do card não entram na edição; editar completo fica na engrenagem', () => {
+  assert.doesNotMatch(js, /<a class="card-slide"/);
+  assert.doesNotMatch(js, /<a class="product-name"/);
+  assert.match(js, /<div class="card-slide" draggable="false">/);
+  assert.match(js, /gearOptions=.*<a class="btn small" href=".*">Editar<\/a>/);
+});
+
 test('cada editar abre modal só da sua seção e salva pelo mesmo caminho', () => {
   assert.match(js, /const quickSectionBtn=event\.target\.closest\('\[data-quick-section\]'\);/);
   assert.match(js, /openQuickSection\(quickSectionBtn\.dataset\.quickId,quickSectionBtn\.dataset\.quickSection\)/);
