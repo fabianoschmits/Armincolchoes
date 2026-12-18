@@ -6,14 +6,16 @@ begin
  if has_table_privilege('authenticated','public.staff_contacts','INSERT') then raise exception 'direct contact writes';end if;
  if has_table_privilege('anon','public.staff_contact_audit','SELECT') then raise exception 'anonymous audit access';end if;
  if has_function_privilege('anon','public.staff_save_contact(text,uuid)','EXECUTE') then raise exception 'anonymous writes';end if;
- if not has_function_privilege('anon','public.seller_directory()','EXECUTE') then raise exception 'directory unavailable';end if;
+ if has_function_privilege('anon','public.seller_directory()','EXECUTE') then raise exception 'anonymous directory access';end if;
+ if has_function_privilege('anon','public.seller_directory_server()','EXECUTE') then raise exception 'anonymous server directory access';end if;
+ if not has_function_privilege('service_role','public.seller_directory_server()','EXECUTE') then raise exception 'server directory unavailable';end if;
 end $$;
 insert into auth.users(id,email,raw_user_meta_data) values
  ('b8972dc7-2e86-447c-b71d-a94e7ded3031','whatsapp-fixture-a@example.invalid','{"full_name":"Contato A"}'),
  ('b8972dc7-2e86-447c-b71d-a94e7ded3032','whatsapp-fixture-b@example.invalid','{"full_name":"Contato B"}');
-insert into public.staff(user_id,role,active) values
- ('b8972dc7-2e86-447c-b71d-a94e7ded3031','seller',true),
- ('b8972dc7-2e86-447c-b71d-a94e7ded3032','seller',false);
+insert into public.staff(user_id,role,active,sales_contact) values
+ ('b8972dc7-2e86-447c-b71d-a94e7ded3031','seller',true,true),
+ ('b8972dc7-2e86-447c-b71d-a94e7ded3032','seller',false,true);
 select set_config('request.jwt.claims','{"sub":"b8972dc7-2e86-447c-b71d-a94e7ded3031","role":"authenticated"}',true);
 set local role authenticated;
 select public.staff_save_contact('5551999991234');
@@ -33,11 +35,12 @@ do $$ begin
  if not exists(select 1 from public.staff_contact_audit where subject_id='b8972dc7-2e86-447c-b71d-a94e7ded3031') then raise exception 'contact audit missing';end if;
 end $$;
 reset role;
-set local role anon;
-select count(*) from public.seller_directory();
+-- Promocao a admin nao tira o contato de venda marcado.
+update public.staff set role='admin' where user_id='b8972dc7-2e86-447c-b71d-a94e7ded3031';
+select count(*) from public.seller_directory_server();
 do $$ begin
- if not exists(select 1 from public.seller_directory() where id='b8972dc7-2e86-447c-b71d-a94e7ded3031') then raise exception 'active seller missing';end if;
- if exists(select 1 from public.seller_directory() where id='b8972dc7-2e86-447c-b71d-a94e7ded3032') then raise exception 'inactive seller exposed';end if;
+ if not exists(select 1 from public.seller_directory_server() where id='b8972dc7-2e86-447c-b71d-a94e7ded3031') then raise exception 'admin sales contact missing';end if;
+ if exists(select 1 from public.seller_directory_server() where id='b8972dc7-2e86-447c-b71d-a94e7ded3032') then raise exception 'inactive contact exposed';end if;
 end $$;
 reset role;
 select set_config('request.jwt.claims','{}',true);

@@ -52,7 +52,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient,c
    }
    let phone;try{if(body.phone!==undefined&&body.phone!=='')phone=normalizePhone(body.phone);}catch{return send(400,'VALIDATION',null,{message:'WhatsApp comercial inválido. Confira o DDD e o número.'});}
    if(req.method==='PATCH'){
-    if(!/^[0-9a-f-]{36}$/i.test(body.userId||''))return send(400,'VALIDATION',null,{message:'Identificador da conta inválido.'});if(!['admin','seller'].includes(body.role))return send(400,'VALIDATION',null,{message:'Papel inválido: escolha Vendedor ou Administrador.',detail:'Papel recebido: '+String(body.role??'(vazio)')});if(typeof body.active!=='boolean')return send(400,'VALIDATION',null,{message:'Situação da conta inválida.'});
+    if(!/^[0-9a-f-]{36}$/i.test(body.userId||''))return send(400,'VALIDATION',null,{message:'Identificador da conta inválido.'});if(!['admin','seller'].includes(body.role))return send(400,'VALIDATION',null,{message:'Papel inválido: escolha Vendedor ou Administrador.',detail:'Papel recebido: '+String(body.role??'(vazio)')});if(typeof body.active!=='boolean')return send(400,'VALIDATION',null,{message:'Situação da conta inválida.'});if(body.salesContact!==undefined&&typeof body.salesContact!=='boolean')return send(400,'VALIDATION',null,{message:'Contato de venda inválido: marque ou desmarque a opção.'});
     const newPassword=body.password===undefined||body.password===''?null:body.password;
     if(newPassword!==null&&(typeof newPassword!=='string'||newPassword.length<10||newPassword.length>72))return send(400,'VALIDATION',null,{message:'A nova senha precisa ter de 10 a 72 caracteres.'});
     let newName=body.fullName===undefined||body.fullName===''?null:typeof body.fullName==='string'?body.fullName.trim():'';
@@ -85,7 +85,7 @@ export function createTeamHandler({env=process.env,createClientFn=createClient,c
     }
     let result;
     try{
-     result=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active,...(phone?{p_phone:phone}:{})});
+     result=await client.rpc(phone?'admin_manage_staff_contact':'admin_manage_staff',{p_user_id:body.userId,p_role:body.role,p_active:body.active,...(phone?{p_phone:phone}:{}),...(body.salesContact!==undefined?{p_sales_contact:body.salesContact}:{})});
     }catch(error){result={error:{code:'NETWORK',message:error?.message}};}
     if(result.error){
      let nameRestored=true;

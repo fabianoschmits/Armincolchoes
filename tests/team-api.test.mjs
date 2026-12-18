@@ -157,3 +157,10 @@ test('team errors carry type message, real detail and source code',async()=>{
  const badRole=await fixture().call('PATCH',{userId:staffId,role:'owner',active:true});
  assert.match(badRole.result.error.message,/Papel inválido/);
 });
+
+test('sales contact flag is independent from role and validated',async()=>{
+ const {call,state}=fixture();
+ assert.equal((await call('PATCH',{userId:staffId,role:'admin',active:true,salesContact:true})).status,200);
+ assert.deepEqual(state.rpc[0].args,{p_user_id:staffId,p_role:'admin',p_active:true,p_sales_contact:true});
+ assert.equal((await call('PATCH',{userId:staffId,role:'admin',active:true,salesContact:'sim'})).status,400);
+});

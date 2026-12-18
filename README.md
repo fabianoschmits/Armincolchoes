@@ -46,7 +46,7 @@ Em **Entregas e fretes**, administradores cadastram cidades, ajustam tarifas, ob
 
 O painel utiliza autenticação do Supabase, com entrada por nome ou e-mail. Senhas novas exigem pelo menos oito caracteres. O acesso possui limitação persistente de tentativas, com expiração do bloqueio. As senhas existentes não são alteradas automaticamente.
 
-Administradores gerenciam vendedores, nomes, WhatsApp comercial e permissões. A desativação preserva a identidade histórica da conta. O sistema protege contra autoexclusão e remoção do último administrador ativo. A equipe pode editar o próprio perfil e trocar a senha informando a atual.
+Administradores gerenciam vendedores, nomes, WhatsApp comercial e permissões. Quem aparece como contato de venda para os clientes é uma marcação própria da conta (Equipe → Gerenciar conta), independente do papel: uma administradora que também vende pode aparecer, e um administrador sem a marcação não aparece. A desativação preserva a identidade histórica da conta. O sistema protege contra autoexclusão e remoção do último administrador ativo. A equipe pode editar o próprio perfil e trocar a senha informando a atual.
 
 **Logs e auditoria** registram alterações em produtos, estoque, publicação, marcas, categorias, famílias, regiões, configurações e catálogos, com responsável e comparação dos dados. Logins e sessões registram duração observada e saída confirmada, sem representar trabalho contínuo ou monitorar navegação.
 
