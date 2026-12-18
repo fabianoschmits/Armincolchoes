@@ -5,18 +5,18 @@ import vm from 'node:vm';
 import {validateStoreSettings} from '../admin/commercial-model.js';
 
 test('christmas overlay validates in store settings model, default off',()=>{
- assert.equal(validateStoreSettings({max_installments:12}).theme_christmas,false);
- assert.equal(validateStoreSettings({max_installments:12,theme_christmas:'ligado'}).theme_christmas,true);
- assert.equal(validateStoreSettings({max_installments:12,theme_christmas:true}).theme_christmas,true);
- assert.equal(validateStoreSettings({max_installments:12,theme_christmas:'desligado'}).theme_christmas,false);
- assert.equal(validateStoreSettings({max_installments:12,theme_christmas:'sim'}).theme_christmas,false);
+ assert.equal(validateStoreSettings({max_installments:10}).theme_christmas,false);
+ assert.equal(validateStoreSettings({max_installments:10,theme_christmas:'ligado'}).theme_christmas,true);
+ assert.equal(validateStoreSettings({max_installments:10,theme_christmas:true}).theme_christmas,true);
+ assert.equal(validateStoreSettings({max_installments:10,theme_christmas:'desligado'}).theme_christmas,false);
+ assert.equal(validateStoreSettings({max_installments:10,theme_christmas:'sim'}).theme_christmas,false);
  // Tema comemorativo extensivel: padrao nenhum, natal sobreposto.
- assert.equal(validateStoreSettings({max_installments:12}).theme_celebration,'nenhum');
- assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'natal'}).theme_celebration,'natal');
- assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'natal'}).theme_christmas,true);
- assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'nenhum',theme_christmas:true}).theme_christmas,false);
- assert.equal(validateStoreSettings({max_installments:12,theme_celebration:'pascoa'}).theme_celebration,'nenhum');
- assert.equal(validateStoreSettings({max_installments:12,theme_christmas:true}).theme_celebration,'natal');
+ assert.equal(validateStoreSettings({max_installments:10}).theme_celebration,'nenhum');
+ assert.equal(validateStoreSettings({max_installments:10,theme_celebration:'natal'}).theme_celebration,'natal');
+ assert.equal(validateStoreSettings({max_installments:10,theme_celebration:'natal'}).theme_christmas,true);
+ assert.equal(validateStoreSettings({max_installments:10,theme_celebration:'nenhum',theme_christmas:true}).theme_christmas,false);
+ assert.equal(validateStoreSettings({max_installments:10,theme_celebration:'pascoa'}).theme_celebration,'nenhum');
+ assert.equal(validateStoreSettings({max_installments:10,theme_christmas:true}).theme_celebration,'natal');
 });
 
 test('serialized helpers toggle christmas overlay over both base themes',async()=>{

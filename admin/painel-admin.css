@@ -884,3 +884,11 @@ html{touch-action:manipulation}
 .editor-actionbar{top:auto;bottom:0;z-index:12;padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin:16px 0 0;border-top:1px solid var(--line)}
 .profile-card .form-actions{position:sticky;bottom:0;z-index:12;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
 @media(max-width:760px){.settings-actions .btn{flex:1}.editor-actionbar{flex-wrap:wrap}.editor-actions{display:flex;gap:8px;flex:1}.editor-actions .btn{flex:1;min-height:46px}}
+
+/* Login: estado Entrando visivel */
+.login-spinner{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:login-spin .7s linear infinite}
+@keyframes login-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.login-spinner{animation-duration:1.6s}}
+.admin-login .btn[disabled]{opacity:.75;cursor:wait}
+.login-status{margin:10px 0 0;text-align:center;color:var(--navy);font-weight:600}
+.tv-messages>[data-commercial-action="tv-messages-toggle"]{margin-top:12px;width:100%}

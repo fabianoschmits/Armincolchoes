@@ -74,8 +74,8 @@ test('collections limit thirty unique product ids and bounded expiration',()=>{
 test('delivery and store settings use bounded explicit public commercial fields',()=>{
  assert.throws(()=>validateRegion({municipality:'Cidade',urban_price:-1,rural_price:80}));
  const region=validateRegion({municipality:'Cidade',urban_price:60,rural_price:85,active:true,confirmed:false,position:1});assert.equal(region.confirmed,false);assert.equal(region.urban_price,60);
- assert.throws(()=>validateStoreSettings({max_installments:13}));
- const settings=validateStoreSettings({max_installments:12,phone:'(51) 99961-1488',service_role:'never'});assert.equal(settings.phone,'5551999611488');assert.ok(!Object.hasOwn(settings,'service_role'));
+ assert.throws(()=>validateStoreSettings({max_installments:11}));
+ const settings=validateStoreSettings({max_installments:10,phone:'(51) 99961-1488',service_role:'never'});assert.equal(settings.phone,'5551999611488');assert.ok(!Object.hasOwn(settings,'service_role'));
 });
 
 function commercialFixture(){

@@ -9,8 +9,8 @@ export const DEFAULT_INSTALLMENTS = 10;
 
 export function effectiveInstallments(product, storeMax) {
   const fromStore = Number(storeMax);
-  return Number.isInteger(fromStore) && fromStore >= 1 && fromStore <= 12
-    ? fromStore : DEFAULT_INSTALLMENTS;
+  return Number.isInteger(fromStore) && fromStore >= 1
+    ? Math.min(fromStore, DEFAULT_INSTALLMENTS) : DEFAULT_INSTALLMENTS;
 }
 
 export function interestFree(product) {
@@ -28,8 +28,8 @@ export function paymentPlanLabel(product, storeMax) {
 // Texto geral da loja (ajuda, checkout, FAQ): teto divulgado sem produto.
 export function paymentTermsLabel(storeMax) {
   const fromStore = Number(storeMax);
-  const limit = Number.isInteger(fromStore) && fromStore >= 1 && fromStore <= 12
-    ? fromStore : DEFAULT_INSTALLMENTS;
+  const limit = Number.isInteger(fromStore) && fromStore >= 1
+    ? Math.min(fromStore, DEFAULT_INSTALLMENTS) : DEFAULT_INSTALLMENTS;
   return 'até ' + limit + 'x sem juros';
 }
 

@@ -12,7 +12,7 @@ export function formatPhoneInput(value){
  return area+(local?' '+local.slice(0,split)+(local.length>split?'-'+local.slice(split):''):'');
 }
 export function buildWhatsAppMessage({sellerName='',name,items,payment,installments=1,maxInstallments=DEFAULT_INSTALLMENTS,surchargeNotice='',delivery,cep='',city='',address='',area='urban',freight=null}){
- if(!['pix','card','cash'].includes(payment)||!['pickup','ship'].includes(delivery)||!Number.isInteger(Number(installments))||Number(installments)<1||Number(installments)>Math.min(12,Math.max(1,Number(maxInstallments)||DEFAULT_INSTALLMENTS))||!Array.isArray(items)||!items.length||items.length>100)throw new Error('Revise os dados da solicitação.');
+ if(!['pix','card','cash'].includes(payment)||!['pickup','ship'].includes(delivery)||!Number.isInteger(Number(installments))||Number(installments)<1||Number(installments)>Math.min(DEFAULT_INSTALLMENTS,Math.max(1,Number(maxInstallments)||DEFAULT_INSTALLMENTS))||!Array.isArray(items)||!items.length||items.length>100)throw new Error('Revise os dados da solicitação.');
  const plain=value=>String(value||'').replace(/&(amp|lt|gt|quot|#39);/g,(_,entity)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[entity])).replace(/[\r\n\x00-\x1f]/g,' ').trim().slice(0,300);
  const money=value=>Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  let total=0;const lines=items.map(({product:p,quantity:n})=>{

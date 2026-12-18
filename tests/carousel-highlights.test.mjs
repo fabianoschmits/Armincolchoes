@@ -45,7 +45,7 @@ test('normalizeCatalog parses carousel_position and storefront carousel renders 
     esc: x => x,
     brl: v => 'R$ ' + v,
     img: (s, a) => `<img src="${s}" alt="${a}">`,
-    paymentPlan: () => 'Em até 12x no cartão',
+    paymentPlan: () => 'ou 10x sem juros',
     priceLabel: p => p.priceOnRequest||!(p.price>1)?'Consultar preço':'R$ '+p.price
   });
   vm.runInContext(generated.slice(start, end), ctx);

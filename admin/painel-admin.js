@@ -176,7 +176,7 @@ function clearSession(message = '') {
 
 function renderLogin(message = '') {
   $('#crumb').textContent = 'Entrar';
-  main.innerHTML = '<section class="card admin-login"><div class="sectionhead"><h1>Acesse o painel</h1><p>Entre com seu nome ou e-mail da Eletro Armin.</p></div><form id="loginform" class="form"><label class="field">Nome ou e-mail<input type="text" name="email" required autocomplete="username" autocapitalize="none" placeholder="Seu nome ou e-mail"></label><label class="field password-field">Senha<input type="password" name="password" required autocomplete="current-password"><button type="button" class="password-toggle" data-toggle-password aria-label="Mostrar senha">Mostrar</button></label>' + errorBox('loginerror') + '<button type="submit" class="btn">Entrar</button></form></section>';
+  main.innerHTML = '<section class="card admin-login"><div class="sectionhead"><h1>Acesse o painel</h1><p>Entre com seu nome ou e-mail da Eletro Armin.</p></div><form id="loginform" class="form"><label class="field">Nome ou e-mail<input type="text" name="email" required autocomplete="username" autocapitalize="none" placeholder="Seu nome ou e-mail"></label><label class="field password-field">Senha<input type="password" name="password" required autocomplete="current-password"><button type="button" class="password-toggle" data-toggle-password aria-label="Mostrar senha">Mostrar</button></label>' + errorBox('loginerror') + '<button type="submit" class="btn" data-login-submit>Entrar</button><p class="login-status" data-login-status role="status" aria-live="polite" hidden></p></form></section>';
   if (message) showError('#loginerror', new Error(message));
 }
 
@@ -948,8 +948,13 @@ async function login(form) {
   const data = new FormData(form);
   authBusy = true;
   loadError = null;
-  const button = form.querySelector('button');
-  button.disabled = true;
+  const button = form.querySelector('[data-login-submit]') || form.querySelector('button[type="submit"]');
+  const status = form.querySelector('[data-login-status]');
+  const controls = [...form.querySelectorAll('input, button')];
+  controls.forEach(control => { control.disabled = true; });
+  form.setAttribute('aria-busy', 'true');
+  if (button) button.innerHTML = '<span class="login-spinner" aria-hidden="true"></span>Entrando…';
+  if (status) { status.textContent = 'Entrando… conferindo suas credenciais.'; status.hidden = false; }
   clearError('#loginerror');
   try {
     identity = await backend.signIn(String(data.get('email')).trim(), String(data.get('password')));
@@ -962,11 +967,11 @@ async function login(form) {
   } catch (error) {
     if (error?.code === 'AUTH_REQUIRED' || error?.code === 'ACCESS_DENIED') {
       if (identity) clearSession(errorMessage(error));
-      else { form.elements.password.value = ''; showError('#loginerror', error.code === 'AUTH_REQUIRED' ? new Error('E-mail ou senha inválidos.') : error); }
+      else { form.elements.password.value = ''; showError('#loginerror', error.code === 'AUTH_REQUIRED' ? new Error('Credenciais erradas: nome ou senha incorretos. Confira os dados e tente novamente.') : error); }
     }
     else if (identity) renderLoadError(error);
     else { form.elements.password.value = ''; showError('#loginerror', error); }
-  } finally { authBusy = false; if (button.isConnected) button.disabled = false; main.removeAttribute('aria-busy'); }
+  } finally { authBusy = false; if (form.isConnected) { controls.forEach(control => { control.disabled = false; }); form.removeAttribute('aria-busy'); if (button) button.textContent = 'Entrar'; if (status) status.hidden = true; } main.removeAttribute('aria-busy'); }
 }
 
 async function signOut(confirmed=false) {

@@ -90,14 +90,14 @@ test('collections preserve chosen variations and omit withdrawn products and exp
 
 test('commercial metadata reads active public entities and validates external brand URLs',async()=>{
  const urls=[];const responses=[[{name:'Nova & marca',website:'javascript:alert(1)',logo_url:'https://example.com/logo.png'}],[{name:'Acessórios'}],[{municipality:'Lajeado',urban_price:120,rural_price:145,confirmed:false}],[{phone:'(51) 3741-1802',max_installments:6,address:'Endereço existente',private_token:'never'}]];
- const ctx=vm.createContext({arminConfig:{supabaseUrl:'https://public.test',supabasePublishableKey:'public'},fetch:async url=>{urls.push(url);return {ok:true,json:async()=>responses.shift()};},AbortSignal,safePublicUrl,URL,brandLogos:{},publicBrands:[],publicCategories:[],deliveryRegions:[],normalizeDeliveryRegions,storeSettings:{max_installments:12}});
+ const ctx=vm.createContext({arminConfig:{supabaseUrl:'https://public.test',supabasePublishableKey:'public'},fetch:async url=>{urls.push(url);return {ok:true,json:async()=>responses.shift()};},AbortSignal,safePublicUrl,URL,brandLogos:{},publicBrands:[],publicCategories:[],deliveryRegions:[],normalizeDeliveryRegions,storeSettings:{max_installments:9}});
  vm.runInContext(loadCommercialMetadata.toString(),ctx);await ctx.loadCommercialMetadata();
  assert.match(urls[0],/brands.*active=eq.true/);assert.match(urls[1],/categories.*active=eq.true/);assert.match(urls[2],/delivery_regions_public/);assert.match(urls[3],/store_settings_public/);
  assert.equal(ctx.publicBrands[0].website,'');assert.equal(ctx.publicBrands[0].logo,'https://example.com/logo.png');assert.equal(ctx.publicCategories[0],'Acessórios');assert.equal(ctx.storeSettings.max_installments,6);assert.equal(ctx.storeSettings.private_token,undefined);
 });
 test('cleared public settings remove stale values and hide the phone until a valid number is configured again',async()=>{
- const settings={phone:'555137411802',address:'Endereço antigo',hours:'Horário antigo',commercial_terms:'Condições antigas',max_installments:12};
- const cleared={phone:null,address:null,hours:null,commercial_terms:null,surcharge_notice:null,pickup_info:null,delivery_info:null,max_installments:12};
+ const settings={phone:'555137411802',address:'Endereço antigo',hours:'Horário antigo',commercial_terms:'Condições antigas',max_installments:10};
+ const cleared={phone:null,address:null,hours:null,commercial_terms:null,surcharge_notice:null,pickup_info:null,delivery_info:null,max_installments:10};
  let fails=false;const ctx=vm.createContext({arminConfig:{supabaseUrl:'https://public.test',supabasePublishableKey:'public'},fetch:async url=>{if(fails)throw Error('offline');return {ok:true,json:async()=>url.includes('store_settings_public')?[cleared]:[]};},AbortSignal,safePublicUrl,URL,brandLogos:{},publicBrands:[],publicCategories:[],deliveryRegions:[],normalizeDeliveryRegions,storeSettings:settings});
  vm.runInContext(loadCommercialMetadata.toString(),ctx);await ctx.loadCommercialMetadata();
  for(const name of ['phone','address','hours','commercial_terms','surcharge_notice','pickup_info','delivery_info'])assert.equal(settings[name],'',name+' honors explicit null');
