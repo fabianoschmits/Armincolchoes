@@ -74,7 +74,9 @@ export function hasUnpublishedChanges(model,brands=[]){
  try{
   const payload=toProductPayload(model,brands).p_product;
   return Object.entries(payload).some(([key,value])=>{
-   const old=key==='product_group_id'?(snapshot.product?.[key]??null):snapshot.product?.[key];
+   // Snapshots antigos podem não ter campos criados depois (ex.: ean, warranty):
+   // campo ausente equivale a vazio, não é alteração não publicada.
+   const old=snapshot.product?.[key]??null;
    return ['offer_start','offer_end'].includes(key)&&old&&value?Date.parse(old)!==Date.parse(value):JSON.stringify(old)!==JSON.stringify(value);
   })||JSON.stringify(snapshot.images)!==JSON.stringify(model.images)||snapshot.product?.stock!==model.stock||(model.draftCarouselPosition??null)!==(model.carouselPosition??null);
  }catch{return true;}

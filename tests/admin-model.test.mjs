@@ -79,4 +79,8 @@ test('published revision becomes pending when commercial fields, stock or photos
  assert.equal(hasUnpublishedChanges({...model,price:'1.699,90'},brands),true);
  assert.equal(hasUnpublishedChanges({...model,stock:3},brands),true);
  assert.equal(hasUnpublishedChanges({...model,images:['/catalogo/linha-0.svg']},brands),true);
+ // Snapshot antigo sem campos criados depois: ausente = vazio, sem falso positivo.
+ const legacy={...payload,stock:2};delete legacy.ean;delete legacy.warranty;delete legacy.materials;delete legacy.weight_per_person_kg;delete legacy.draft_carousel_position;
+ assert.equal(hasUnpublishedChanges({...model,publicationSnapshot:{product:legacy,images:['/fallback.svg']}},brands),false);
+ assert.equal(hasUnpublishedChanges({...model,ean:'789',publicationSnapshot:{product:legacy,images:['/fallback.svg']}},brands),true);
 });
