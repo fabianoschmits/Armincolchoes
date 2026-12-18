@@ -281,9 +281,9 @@ function overviewPage(){
 }
 function cardCarousel(p,href){
  const imgs=(p.images||[]).filter(Boolean);
- const slides=(imgs.length?imgs:[null]).map((ref,i)=>p.deletedAt?'<div class="card-slide">'+pic(ref,p.name)+'</div>':'<a class="card-slide" href="'+href+'" aria-label="Editar anúncio, foto '+(i+1)+' de '+Math.max(imgs.length,1)+'">'+pic(ref,p.name)+'</a>').join('');
+ const slides=(imgs.length?imgs:[null]).map((ref,i)=>p.deletedAt?'<div class="card-slide" draggable="false">'+pic(ref,p.name)+'</div>':'<a class="card-slide" draggable="false" href="'+href+'" aria-label="Editar anúncio, foto '+(i+1)+' de '+Math.max(imgs.length,1)+'">'+pic(ref,p.name)+'</a>').join('');
  const nav=imgs.length>1?'<button type="button" class="card-photo-nav prev" data-card-photo="-1" aria-label="Foto anterior">‹</button><button type="button" class="card-photo-nav next" data-card-photo="1" aria-label="Próxima foto">›</button><span class="card-photo-count" data-card-photo-count>1/'+imgs.length+'</span>':'';
- return '<div class="admin-photo card-carousel"><div class="card-track" data-card-track>'+slides+'</div><span class="cardstatus">'+pill(p)+'</span>'+nav+'</div>';
+ return '<div class="admin-photo card-carousel"><div class="card-track" data-card-track data-index="0">'+slides+'</div><span class="cardstatus">'+pill(p)+'</span>'+nav+'</div>';
 }
 function productSizeLabel(p){
  const standard={'Infantil':'70 × 150 cm','Solteiro':'88 × 188 cm','Casal':'138 × 188 cm','Queen':'158 × 198 cm','King':'193 × 203 cm'};
@@ -1075,10 +1075,61 @@ document.addEventListener('change', event => {
   if (target.id === 'upload') void uploadFiles(target);
 });
 
-document.addEventListener('scroll',event=>{const track=event.target;if(!(track instanceof Element)||!track.matches('[data-card-track]'))return;const wrap=track.closest('.card-carousel');const c=wrap?.querySelector('[data-card-photo-count]');if(c&&track.clientWidth)c.textContent=(Math.round(track.scrollLeft/track.clientWidth)+1)+'/'+track.children.length;},true);
+/* Foto do card nao trava a rolagem da pagina (Fabiano 17/12): gesto
+   vertical sempre rola a pagina (touch-action:pan-y no CSS); so gesto
+   claramente horizontal vira swipe entre fotos. Sem arrastar/selecionar
+   a imagem com o mouse. Clique simples continua abrindo a edicao. */
+function setCardPhoto(track,index,animate=true){
+ const total=track.children.length;if(!total)return;
+ const next=Math.min(total-1,Math.max(0,index));
+ track.dataset.index=String(next);
+ track.style.transition=animate?'transform .28s ease':'none';
+ track.style.transform='translateX('+(-next*100)+'%)';
+ const c=track.closest('.card-carousel')?.querySelector('[data-card-photo-count]');
+ if(c)c.textContent=(next+1)+'/'+total;
+}
+let cardSwipe=null;
+document.addEventListener('dragstart',event=>{if(event.target.closest?.('[data-card-track]'))event.preventDefault();});
+document.addEventListener('pointerdown',event=>{
+ const track=event.target.closest?.('[data-card-track]');
+ if(!track||track.children.length<2||!event.isPrimary||(event.pointerType==='mouse'&&event.button!==0))return;
+ cardSwipe={track,id:event.pointerId,x:event.clientX,y:event.clientY,lock:null,index:Number(track.dataset.index||0)};
+});
+document.addEventListener('pointermove',event=>{
+ const s=cardSwipe;if(!s||event.pointerId!==s.id)return;
+ const dx=event.clientX-s.x,dy=event.clientY-s.y;
+ if(!s.lock){
+  if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
+  /* Horizontal so quando claramente lateral; senao e rolagem da pagina. */
+  s.lock=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y';
+  if(s.lock==='y'){cardSwipe=null;return;}
+  try{s.track.setPointerCapture(event.pointerId);}catch{}
+  s.track.classList.add('dragging');s.track.style.transition='none';
+ }
+ event.preventDefault();
+ const width=s.track.clientWidth||1,total=s.track.children.length;
+ let offset=dx;
+ if((s.index===0&&dx>0)||(s.index===total-1&&dx<0))offset=dx/3;
+ s.track.style.transform='translateX(calc('+(-s.index*100)+'% + '+offset+'px))';
+ s.dx=dx;
+},{passive:false});
+function endCardSwipe(event){
+ const s=cardSwipe;if(!s||event.pointerId!==s.id)return;cardSwipe=null;
+ s.track.classList.remove('dragging');
+ if(s.lock!=='x')return;
+ const width=s.track.clientWidth||1,threshold=Math.min(64,Math.max(36,width*0.16));
+ const next=s.dx<=-threshold?s.index+1:s.dx>=threshold?s.index-1:s.index;
+ setCardPhoto(s.track,next);
+ /* O clique que fecha o swipe nao abre a edicao. */
+ s.track.dataset.suppressClick=String(Date.now()+350);
+}
+document.addEventListener('pointerup',endCardSwipe);
+document.addEventListener('pointercancel',endCardSwipe);
 document.addEventListener('click', event => {
   const photoNav=event.target.closest('[data-card-photo]');
-  if(photoNav){event.preventDefault();const wrap=photoNav.closest('.card-carousel');const track=wrap?.querySelector('[data-card-track]');if(track){const total=track.children.length;const cur=Math.round(track.scrollLeft/track.clientWidth);const next=Math.min(total-1,Math.max(0,cur+Number(photoNav.dataset.cardPhoto)));track.scrollTo({left:next*track.clientWidth,behavior:'smooth'});const c=wrap.querySelector('[data-card-photo-count]');if(c)c.textContent=(next+1)+'/'+total;}return;}
+  if(photoNav){event.preventDefault();const track=photoNav.closest('.card-carousel')?.querySelector('[data-card-track]');if(track)setCardPhoto(track,Number(track.dataset.index||0)+Number(photoNav.dataset.cardPhoto));return;}
+  const swipeTrack=event.target.closest?.('[data-card-track]');
+  if(swipeTrack&&Number(swipeTrack.dataset.suppressClick||0)>Date.now()){event.preventDefault();event.stopPropagation();return;}
   if (mutationBusy && event.target.closest('a[href^="#"]')) { event.preventDefault(); return; }
   const deleteStaffBtn=event.target.closest('[data-delete-staff]');
   if(deleteStaffBtn&&isAdmin()){
