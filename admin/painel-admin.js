@@ -220,7 +220,9 @@ function helpOwnText(element){
  return text.replace(/\s+/g,' ').trim();
 }
 function decorateHelpIcons(root=document){
- const targets=root.querySelectorAll('label,legend,h1,h2,h3,summary,th,dt,.field-label,.stat-label,.stats-label,.metric-label,small,span');
+ // Ajuda só onde o vendedor faz uma ação (campo/opção), nunca em títulos ou
+ // textos de leitura. Exceção pedida: o estado no rodapé dos cards excluídos.
+ const targets=root.querySelectorAll('label,.admin-product .stockline small');
  targets.forEach(element=>{
   if(element.closest('#side,.card-gear,.field-help-toast,[data-help-decorated]')||element.querySelector('.field-help'))return;
   const label=helpOwnText(element);
@@ -229,6 +231,16 @@ function decorateHelpIcons(root=document){
   const rule=FIELD_HELP_RULES.find(([,pattern])=>pattern.test(normalized));
   if(!rule)return;
   const [key]=rule;
+  const deletedCard=key==='deleted'&&element.matches('.admin-product .stockline small');
+  const actionable=element.tagName==='LABEL'&&(element.querySelector('input,select,textarea')||(element.htmlFor&&document.getElementById(element.htmlFor)));
+  if(!deletedCard&&!actionable)return;
+  // Uma explicação por tela/modal: se a mesma ajuda já aparece neste escopo
+  // (inclusive ícone fixo no HTML), não repetir nos demais locais iguais.
+  if(!deletedCard){
+   const scope=element.closest('dialog')||document;
+   const existing=[...scope.querySelectorAll('[data-field-help="'+key+'"]')];
+   if(existing.some(icon=>scope!==document||!icon.closest('dialog')))return;
+  }
   if(element.dataset.helpDecorated===key)return;
   const button=document.createElement('button');
   button.type='button';button.className='field-help';button.dataset.fieldHelp=key;

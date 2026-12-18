@@ -1005,6 +1005,5 @@ html{touch-action:manipulation}
 /* Ajuda contextual em todas as paginas e modais dos vendedores (Fabiano 2026-12-18) */
 .field-help{margin-left:6px;vertical-align:middle}
 label>.field-help{margin:0 0 4px 6px}
-h1>.field-help,h2>.field-help,h3>.field-help,summary>.field-help,th>.field-help,dt>.field-help{margin-left:8px}
 .field-help-toast.left:after{left:auto;right:-6px}
 .field-help-toast.below:after{left:18px;top:-6px;transform:rotate(45deg)}
