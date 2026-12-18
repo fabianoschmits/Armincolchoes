@@ -946,3 +946,7 @@ html{touch-action:manipulation}
  .audit-filters .field,.audit-filters .btn{width:auto}
  .audit-filters .btn{grid-column:1/-1;width:100%}
 }
+
+/* Menus expandidos com cor leve */
+.workspace-nav-toggle[aria-expanded="true"]{background:var(--sand,#f3ead9);color:var(--navy)}
+.tools.filters-collapsible .filters-toggle[aria-expanded="true"]{background:var(--sand,#f3ead9);border-color:var(--line);color:var(--navy)}
