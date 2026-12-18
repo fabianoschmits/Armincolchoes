@@ -877,3 +877,10 @@ html{touch-action:manipulation}
  .stats-charts{gap:12px}
  .stats-charts .management-chart{padding:13px 14px}
 }
+
+/* Editar/Salvar sempre visiveis embaixo (Fabiano 2026-12-17) */
+.settings-actions{position:sticky;bottom:0;z-index:12;margin-top:18px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.settings-actions .btn{min-height:46px}
+.editor-actionbar{top:auto;bottom:0;z-index:12;padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin:16px 0 0;border-top:1px solid var(--line)}
+.profile-card .form-actions{position:sticky;bottom:0;z-index:12;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+@media(max-width:760px){.settings-actions .btn{flex:1}.editor-actionbar{flex-wrap:wrap}.editor-actions{display:flex;gap:8px;flex:1}.editor-actions .btn{flex:1;min-height:46px}}

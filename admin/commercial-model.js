@@ -74,7 +74,7 @@ export function validateStoreSettings(data={}){
  result.theme_background=['fixo','variando'].includes(data.theme_background)?data.theme_background:'variando';
  result.theme_celebration=['nenhum','natal'].includes(data.theme_celebration)?data.theme_celebration:((data.theme_christmas===true||data.theme_christmas==='ligado'||data.theme_christmas==='true')?'natal':'nenhum');
  result.theme_christmas=result.theme_celebration==='natal';
- result.tv_mode=data.tv_mode==='selecionados'?'selecionados':'todos';
+ result.tv_mode=['selecionados','todos-produtos'].includes(data.tv_mode)?data.tv_mode:'todos';
  const tvIds=Array.isArray(data.tv_product_ids)?data.tv_product_ids:[];
  if(tvIds.length>100||tvIds.some(id=>typeof id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(id)))throw invalid('Seleção da TV inválida.');
  result.tv_product_ids=[...new Set(tvIds)];

@@ -215,10 +215,10 @@ function validImage(v){
   if(/^\/api\/product-image\?product=[A-Za-z0-9_-]{1,100}&v=[0-9a-f-]{36}&image=[0-5]$/i.test(v))return v;
   try{var u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch(e){return null}
 }
-function normalize(rows){
+function normalize(rows,allCategories){
   var now=Date.now();
   return (Array.isArray(rows)?rows:[]).filter(function(r){
-    return r&&r.available===true&&r.cat==='Camas box'&&typeof r.name==='string'&&r.name.trim();
+    return r&&r.available===true&&(allCategories||r.cat==='Camas box')&&typeof r.name==='string'&&r.name.trim();
   }).map(function(r){
     var price=Number(r.price),starts=Date.parse(r.offer_starts_at||r.offer_start),ends=Date.parse(r.offer_ends_at||r.offer_end);
     var validOffer=(!isFinite(starts)||starts<=now)&&(!isFinite(ends)||ends>=now);
@@ -233,6 +233,11 @@ function normalize(rows){
   });
 }
 function applyTvSettings(rows){
+  if(tvSettings.tv_mode==='todos-produtos'){
+    var everything=normalize(rows,true);
+    for(var i=everything.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=everything[i];everything[i]=everything[j];everything[j]=t}
+    return everything;
+  }
   var all=normalize(rows);
   if(tvSettings.tv_mode!=='selecionados'||!Array.isArray(tvSettings.tv_product_ids)||!tvSettings.tv_product_ids.length)return all;
   var byId={};all.forEach(function(p){byId[p.id]=p});
@@ -385,7 +390,7 @@ if(PREVIEW){
   window.addEventListener('message',function(e){
     if(e.origin!==location.origin||!e.data||e.data.type!=='armin-tv-preview')return;
     var d=e.data.settings||{};
-    previewSettings={tv_mode:d.tv_mode==='selecionados'?'selecionados':'todos',
+    previewSettings={tv_mode:['selecionados','todos-produtos'].includes(d.tv_mode)?d.tv_mode:'todos',
       tv_product_ids:Array.isArray(d.tv_product_ids)?d.tv_product_ids.map(String).slice(0,200):[],
       tv_seconds:Number(d.tv_seconds)||9,tv_theme:d.tv_theme==='padrao'?'padrao':'azul',
       tv_celebration:d.tv_celebration==='natal'?'natal':'nenhum',
