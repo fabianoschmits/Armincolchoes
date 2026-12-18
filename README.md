@@ -74,7 +74,7 @@ Marcas, fotografias, fontes e materiais de terceiros permanecem sujeitos aos dir
 
 ## Temas: principal e comemorativo
 
-Em Configurações da loja, o admin escolhe o tema principal (Padrão ou Tema
+Em Configurações da loja, o admin escolhe o tema principal (Tema clássico ou Tema
 azul, este com fundo fixo ou variando sutilmente) e, separado, o tema
 comemorativo sobreposto (`theme_celebration`: `nenhum` é o padrão sem
 decoração; `natal` é a comemoração atual). O comemorativo fica por cima de

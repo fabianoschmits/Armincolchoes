@@ -57,11 +57,12 @@ test('christmas decorations, admin selector, anti-flash and migration are presen
  assert.match(css,/pointer-events:none/);
  assert.match(index,/t\.christmas===true/);
  assert.match(admin,/Tema principal/);
- assert.match(admin,/\['atual','Padrão'\],\['azul-posts','Tema azul'\]/);
+ assert.match(admin,/\['atual','Tema clássico'\],\['azul-posts','Tema azul'\]/);
  assert.match(admin,/Tema comemorativo \(sobreposto\)/);
  assert.match(admin,/name="theme_celebration"/);
- assert.match(admin,/Padrão — sem tema comemorativo/);
- assert.doesNotMatch(admin,/Instagram/);
+ assert.match(admin,/Sem tema comemorativo/);
+ assert.doesNotMatch(admin,/Instagram|requintado|cores do site/);
+ assert.match(admin,/\[\['padrao','Tema clássico'\],\['azul','Tema azul'\]\]/);
  assert.match(migration,/theme_celebration text not null default 'nenhum'/);
  assert.match(migration,/check\(theme_celebration in \('nenhum','natal'\)\)/);
  assert.match(migration,/theme_celebration=case when theme_christmas then 'natal' else 'nenhum' end/);
