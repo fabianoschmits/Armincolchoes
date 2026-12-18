@@ -973,3 +973,8 @@ html{touch-action:manipulation}
 @media(max-width:380px){
  .admin-bulk .bulk-select-all{order:3;flex-basis:100%}
 }
+
+/* Desfazer acao em massa: canto inferior esquerdo com contagem (Fabiano 2026-12-18) */
+.undo-bar{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:120;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:12px 14px;border-radius:12px;background:var(--navy,#142f46);color:#fff;box-shadow:0 10px 28px rgba(20,47,70,.32);font-size:13px;line-height:1.35}
+.undo-bar .undo-btn{flex:0 0 auto;min-height:38px;padding:7px 16px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:transparent;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.undo-bar .undo-btn:hover,.undo-bar .undo-btn:focus-visible{background:rgba(255,255,255,.16)}

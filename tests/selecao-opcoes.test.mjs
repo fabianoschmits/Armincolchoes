@@ -19,4 +19,10 @@ test('opções de seleção em cards pequenos organizados', () => {
   assert.match(js, /bulk-foot"><button[^>]*bulk-cancel[^>]*>Cancelar seleção/);
   assert.match(css, /\.bulk-foot\{display:flex\}/);
   assert.match(css, /\.admin-bulk \.bulk-cancel\{width:100%/);
+  // Confirmar ação em massa + desfazer no canto inferior esquerdo por segundos
+  assert.match(js, /8 segundos/);
+  assert.match(js, /scheduleBulkTransition/);
+  assert.match(js, /data-undo-transition>Desfazer/);
+  assert.match(js, /cancelUndoTransition/);
+  assert.match(css, /\.undo-bar\{position:fixed;left:16px;bottom:/);
 });

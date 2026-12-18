@@ -52,7 +52,7 @@ let dataReady = false;
 let loadError = null;
 let epoch = 0;
 let pendingDelete = [];
-let selecting=false,pendingTransition=null,pendingConfirmAction=null,stockSort='stock-asc',lastListRoute='';
+let selecting=false,pendingTransition=null,undoTransition=null,pendingConfirmAction=null,stockSort='stock-asc',lastListRoute='';
 let identityRefresh = false;
 let teamMembers = [];
 let visibleHash='',stopRestore=()=>{};
@@ -855,15 +855,29 @@ async function refreshStock() {
 
 function openPreview(product){showDialog(dialogHead('Prévia completa',product.name)+'<iframe id="publication-preview" title="Prévia completa do produto" src="/?preview=1"></iframe><div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Fechar prévia</button></div>');sendProductPreview(product);}
 function sendProductPreview(product){const frame=$('#publication-preview');const snapshot=previewProductRow(clone(product),ref=>backend.imageUrl(ref));frame.addEventListener('load',()=>frame.contentWindow.postMessage({type:'armin-product-preview',product:snapshot},location.origin),{once:true});}
-function openTransition(targets,action){
+function openTransition(targets,action,bulk=false){
  if(!canManageProducts()||!targets.length)return;
  const valid=targets.every(p=>listingActions(listingSection(p),isAdmin()).includes(action));
  if(!valid){showError('#listerror',new Error('A seleção contém anúncios incompatíveis com esta ação. Escolha anúncios do mesmo estado.'));return;}
- pendingTransition={targets:targets.map(p=>({id:p.id,updatedAt:p.updatedAt})),action};
+ pendingTransition={targets:targets.map(p=>({id:p.id,updatedAt:p.updatedAt})),action,bulk};
  const note={pause:'Os anúncios sairão da vitrine e ficarão em Arquivados. Estoque e dados serão preservados.',draft:'Os anúncios sairão da vitrine e ficarão privados em Rascunhos. Para anunciar novamente, revise e publique cada produto.',delete:'Os anúncios sairão da vitrine e ficarão em Excluídos, onde poderão ser restaurados.',restore:'Os anúncios serão recuperados para Rascunhos, privados. Revise cada produto antes de publicar novamente.',remove:'Atenção: os anúncios serão excluídos por completo do site, para sempre, junto com as fotos do banco de dados. Não há como recuperar depois.'}[action];
- showDialog(dialogHead(actionLabels[action])+'<form id="transitionform"><p>'+targets.length+' anúncio(s) selecionado(s).</p><ul class="admin-delete-list">'+targets.map(p=>'<li>'+esc(p.name||'Sem título')+'</li>').join('')+'</ul><p>'+note+'</p>'+errorBox('transitionerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn'+(action==='remove'?' admin-danger':'')+'" type="submit">'+(action==='remove'?'Sim, excluir por completo do site':'Confirmar: '+actionLabels[action].toLowerCase())+'</button></div></form>');
+ showDialog(dialogHead(actionLabels[action])+'<form id="transitionform"><p>'+targets.length+' anúncio(s) selecionado(s).</p><ul class="admin-delete-list">'+targets.map(p=>'<li>'+esc(p.name||'Sem título')+'</li>').join('')+'</ul><p>'+note+'</p>'+(bulk?'<p>Depois de confirmar, você terá <strong>8 segundos</strong> para desfazer no canto inferior esquerdo da tela.</p>':'')+errorBox('transitionerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn'+(action==='remove'?' admin-danger':'')+'" type="submit">'+(action==='remove'?'Sim, excluir por completo do site':'Confirmar: '+actionLabels[action].toLowerCase())+'</button></div></form>');
 }
-async function confirmTransition(){if(!pendingTransition)return;const pending=pendingTransition;await operation(async isActive=>{const result=await backend.transitionListings(pending.targets,pending.action);if(!isActive())return;const data=await backend.load({includeDeleted:true});if(!isActive())return;products=data.products;brands=data.brands;selecting=false;selection.setContext('transition-'+Date.now(),[]);pendingTransition=null;dialog.close();if(current)location.hash='/anuncios';else updateList();notify(pending.action==='remove'?(result?.photosFailed?'Anúncios apagados, mas algumas fotos não puderam ser removidas do armazenamento.':'Anúncios e fotos apagados permanentemente.'):'Estado dos anúncios atualizado.');},'#transitionerror');}
+async function executeTransition(pending){await operation(async isActive=>{const result=await backend.transitionListings(pending.targets,pending.action);if(!isActive())return;const data=await backend.load({includeDeleted:true});if(!isActive())return;products=data.products;brands=data.brands;selecting=false;selection.setContext('transition-'+Date.now(),[]);pendingTransition=null;dialog.close();if(current)location.hash='/anuncios';else updateList();notify(pending.action==='remove'?(result?.photosFailed?'Anúncios apagados, mas algumas fotos não puderam ser removidas do armazenamento.':'Anúncios e fotos apagados permanentemente.'):'Estado dos anúncios atualizado.');},'#transitionerror');}
+function hideUndoBar(){document.querySelector('#undo-bar')?.remove();}
+function cancelUndoTransitionSilent(){if(!undoTransition)return;clearTimeout(undoTransition.timeout);clearInterval(undoTransition.interval);undoTransition=null;hideUndoBar();}
+function cancelUndoTransition(){if(!undoTransition)return;cancelUndoTransitionSilent();notify('Ação em massa desfeita. Nada foi alterado.');}
+function scheduleBulkTransition(pending){
+ cancelUndoTransitionSilent();
+ const seconds=8;let remaining=seconds;
+ const bar=document.createElement('div');bar.id='undo-bar';bar.className='undo-bar';bar.setAttribute('role','status');
+ bar.innerHTML='<span>'+esc(actionLabels[pending.action])+' · '+pending.targets.length+' anúncio(s) em <strong data-undo-count>'+remaining+'s</strong></span><button type="button" class="undo-btn" data-undo-transition>Desfazer</button>';
+ document.body.append(bar);
+ const interval=setInterval(()=>{remaining-=1;const el=bar.querySelector('[data-undo-count]');if(el)el.textContent=Math.max(0,remaining)+'s';if(remaining<=0)clearInterval(interval);},1000);
+ const timeout=setTimeout(()=>{clearInterval(interval);undoTransition=null;hideUndoBar();void executeTransition(pending);},seconds*1000);
+ undoTransition={pending,timeout,interval};
+}
+async function confirmTransition(){if(!pendingTransition)return;const pending=pendingTransition;pendingTransition=null;if(pending.bulk){dialog.close();scheduleBulkTransition(pending);return;}await executeTransition(pending);}
 
 
 function openDelete(targets) {
@@ -1224,7 +1238,8 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-publish')) { openPublication(); return; }
   if (button.hasAttribute('data-save')) { void saveCurrent(); return; }
   if(button.hasAttribute('data-toggle-selection')){selecting=!selecting;selection.setContext('mode-'+Date.now(),[]);updateList();return;}
-  if(button.dataset.bulkTransition){const ids=new Set(selection.snapshot().ids);openTransition(products.filter(p=>ids.has(p.id)),button.dataset.bulkTransition);return;}
+  if(button.hasAttribute('data-undo-transition')){cancelUndoTransition();return;}
+  if(button.dataset.bulkTransition){const ids=new Set(selection.snapshot().ids);openTransition(products.filter(p=>ids.has(p.id)),button.dataset.bulkTransition,true);return;}
   if(button.dataset.transition){const p=products.find(p=>p.id===button.dataset.targetId);if(p)openTransition([p],button.dataset.transition);return;}
   if (button.dataset.stat) {
     const next = button.dataset.stat;
