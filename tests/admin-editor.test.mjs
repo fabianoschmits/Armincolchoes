@@ -1,28 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as editorState from '../admin/editor-state.js';
-const {createEditorDraftMemory, createEditorSectionMemory, revealEditorControl, validateEditorForm}=editorState;
+const {createEditorSectionMemory, revealEditorControl, validateEditorForm}=editorState;
 
-test('unsaved product edits survive panel navigation and disappear after a successful save', () => {
-  const drafts=createEditorDraftMemory();
-  const saved={id:'p1',name:'Original',images:['/a.jpg']};
-  const baseline=JSON.stringify(saved);
-  const edited={...saved,name:'Alterado',images:['/b.jpg']};
-  drafts.remember(edited,baseline);
-  edited.images.push('/later.jpg');
-  assert.deepEqual(drafts.get('p1'),{product:{id:'p1',name:'Alterado',images:['/b.jpg']},baseline});
-  assert.equal(drafts.hasChanges(),true);
-  drafts.remember(saved,baseline);
-  assert.equal(drafts.get('p1'),null);
-  assert.equal(drafts.hasChanges(),false);
-});
-
-test('draft memory clears all private product edits when the staff session ends', () => {
-  const drafts=createEditorDraftMemory();
-  drafts.remember({id:'p1',name:'Alterado'},JSON.stringify({id:'p1',name:'Original'}));
-  drafts.clear();
-  assert.equal(drafts.hasChanges(),false);
-  assert.equal(drafts.get('p1'),null);
+test('unsaved product edits are not kept in temporary editor memory', () => {
+  assert.equal('createEditorDraftMemory' in editorState,false);
 });
 
 test('section expansion is remembered separately for each announcement and staff member', () => {

@@ -8,7 +8,7 @@ import {createAuditController} from './audit.js';
 import { createPageSelection } from './selection.js';
 import {listingSection,matchesListingSection,listingLabels,listingActions,actionLabels,matchesProductSearch} from './listing-state.js';
 import { createNavigationMemory, restoreNavigationPosition } from './navigation.js';
-import {createEditorDraftMemory,createEditorSectionMemory,revealEditorControl,validateEditorForm,jumpToEditorSection} from './editor-state.js';
+import {createEditorSectionMemory,revealEditorControl,validateEditorForm,jumpToEditorSection} from './editor-state.js';
 import {installPanelAccessibility} from './interactions.js';
 import {panelSkeleton,skeletonTeam} from './skeletons.js';
 
@@ -29,7 +29,6 @@ document.addEventListener('input',event=>{
  input.setSelectionRange(cursor,cursor);
 });
 const selection = createPageSelection();
-const editorDrafts=createEditorDraftMemory();
 let backend,audit,commercial;
 let editorBaseline='',pendingPublication=null,sessionSync=false;
 let identity = null;
@@ -58,18 +57,63 @@ let teamMembers = [];
 let visibleHash='',stopRestore=()=>{};
 let approvedEditorHash='';
 let newEditorId='';
+let pendingEditorExit=null,editorExitReturnFocus=null;
 try{history.scrollRestoration='manual';}catch{}
 const listRoutes=new Set(['inicio','anuncios','estoque','rascunhos','pausados','sem-estoque','excluidos']);
 const routeSections={anuncios:'announced-all',rascunhos:'draft',pausados:'paused','sem-estoque':'zero',excluidos:'deleted'};
 const currentSection=()=>routeSections[route]||selectedStat;
 const navigation=()=>createNavigationMemory(sessionStorage,'staff-'+identity.id);
 const editorSections=()=>createEditorSectionMemory(sessionStorage,identity.id);
-function rememberEditorDraft(){if(current&&$('#editorform')&&canManageProducts()){syncForm();editorDrafts.remember(current,editorBaseline);}}
-function editorHasChanges(){rememberEditorDraft();return Boolean(current&&editorDrafts.get(current.id));}
+function editorHasChanges(){
+ if(!current||!canManageProducts()||!editorBaseline)return false;
+ if($('#editorform'))syncForm();
+ return JSON.stringify(current)!==editorBaseline;
+}
+function openEditorExitDialog(exit){
+ pendingEditorExit=exit;
+ editorExitReturnFocus=document.activeElement;
+ showDialog(dialogHead(exit?.signOut?'Sair da conta?':'Sair da edição?')+'<form id="editorexitform" class="form"><p>Este anúncio tem alterações não salvas. Salve para manter as alterações ou saia sem salvar para descartá-las.</p>'+errorBox('editorexiterror')+'<div class="admin-dialog-actions editor-exit-actions"><button class="btn" type="button" data-editor-exit-save>Salvar e sair</button><button class="btn admin-danger" type="button" data-editor-exit-discard>Sair sem salvar</button><button class="btn out" type="button" data-editor-exit-cancel>Cancelar</button></div></form>');
+}
 function confirmEditorNavigation(targetHash){
  if(!editorHasChanges())return true;
- openConfirmAction({title:'Sair da edição?',description:'Este anúncio tem alterações não salvas. Você poderá retomá-las neste painel enquanto não recarregar a página nem sair da conta.',actionLabel:'Sair da edição',run:async()=>{approvedEditorHash=targetHash;dialog.close();location.hash=targetHash;}});
+ openEditorExitDialog({targetHash});
  return false;
+}
+async function completeEditorExit(exit){
+ pendingEditorExit=null;editorExitReturnFocus=null;
+ if(exit?.duplicateId){openDuplicate(exit.duplicateId);return;}
+ if(dialog.open)dialog.close();
+ if(exit?.signOut){await signOut(true);return;}
+ const targetHash=exit?.targetHash||'#/anuncios';
+ approvedEditorHash=targetHash;
+ if(location.hash===targetHash)render();else location.hash=targetHash;
+}
+function cancelEditorExit(){
+ const returnFocus=editorExitReturnFocus;
+ pendingEditorExit=null;editorExitReturnFocus=null;
+ if(dialog.open)dialog.close();
+ returnFocus?.focus?.({preventScroll:true});
+}
+function discardEditorExit(){
+ const exit=pendingEditorExit;if(!exit)return;
+ if(current&&current.id===newEditorId)newEditorId='';
+ if(exit.duplicateId&&current){current=find(current.id)||current;renderEditor();}
+ void completeEditorExit(exit);
+}
+async function saveEditorAndExit(button){
+ const exit=pendingEditorExit;if(!exit||mutationBusy)return;
+ const form=$('#editorform');if(!form)return;
+ syncForm();
+ if(!validateEditorForm(form)){pendingEditorExit=null;if(dialog.open)dialog.close();validateEditorForm(form);return;}
+ clearError('#editorexiterror');
+ const wasAnnounced=current.listingState==='announced';
+ const label=button?.textContent;
+ if(button)button.textContent='Salvando…';
+ let saved=false;
+ await operation(async isActive=>{saved=Boolean(await persistCurrent(isActive));},'#editorexiterror');
+ if(!saved){if(button?.isConnected&&label)button.textContent=label;return;}
+ notify(wasAnnounced?'Anúncio salvo e loja atualizada.':'Rascunho salvo.');
+ await completeEditorExit(exit);
 }
 function rememberPage(){if(!identity||!visibleHash||visibleHash!==(location.hash||'#/inicio'))return;navigation().set(visibleHash,{y:window.scrollY,page,query,brand,status,selectedStat});}
 function closeMenus(){document.querySelectorAll('.card-gear[open]').forEach(menu=>menu.removeAttribute('open')); $('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');panelA11y.sync();}
@@ -77,7 +121,7 @@ function returnToList(){const origin=identity&&navigation().get('editor-origin')
 document.addEventListener('click',event=>{const a=event.target.closest('a[href^="#/"]');if(!a||mutationBusy||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||a.target==='_blank')return;if(a.hash!==location.hash){if(a.hash!==approvedEditorHash&&!confirmEditorNavigation(a.hash)){event.preventDefault();event.stopImmediatePropagation();return;}approvedEditorHash=a.hash;}rememberPage();if(identity&&listRoutes.has(route)&&/^#\/(editar|novo)(\/|$)/.test(a.getAttribute('href')))navigation().set('editor-origin',{hash:location.hash||'#/inicio'});},true);
 window.addEventListener('scroll',()=>{if(!mutationBusy)rememberPage();},{passive:true});
 window.addEventListener('pagehide',rememberPage);
-window.addEventListener('beforeunload',event=>{rememberEditorDraft();if(editorDrafts.hasChanges()){event.preventDefault();event.returnValue='';}});
+window.addEventListener('beforeunload',event=>{if(editorHasChanges()){event.preventDefault();event.returnValue='';}});
 document.addEventListener('click',event=>{const gearSummary=event.target.closest('.card-gear>summary');document.querySelectorAll('.card-gear[open]').forEach(menu=>{if(!gearSummary||menu!==gearSummary.parentElement)menu.removeAttribute('open');});if(event.target.closest('.card-gear-list a,.card-gear-list button'))event.target.closest('.card-gear')?.removeAttribute('open');if(!event.target.closest('#side,#menu')){$('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');}if(!event.target.closest('#admin-account,#account-toggle')){const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}});
 document.addEventListener('click',event=>{const helpBtn=event.target.closest('[data-field-help]');if(helpBtn){event.preventDefault();event.stopPropagation();showFieldHelp(helpBtn);}},true);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeFieldHelp();const accountOpen=$('#account-menu')&&!$('#account-menu').hidden;closeMenus();if(accountOpen)$('#account-toggle')?.focus();}});
@@ -375,7 +419,7 @@ function updateShell() {
 
 function clearSession(message = '') {
   audit?.clear();commercial?.clear();
-  editorDrafts.clear();editorBaseline='';approvedEditorHash='';newEditorId='';
+  editorBaseline='';approvedEditorHash='';newEditorId='';pendingEditorExit=null;editorExitReturnFocus=null;
   epoch++;
   identity = null;
   products = [];
@@ -464,7 +508,6 @@ function openDuplicate(id){
 }
 async function duplicateCurrent(form){
  const source=products.find(p=>p.id===form.dataset.id);if(!source)return;
- rememberEditorDraft();
  await operation(async active=>{const copy=await backend.duplicateProduct(source,{keepFamily:form.elements.keepFamily.checked,copyPrice:form.elements.copyPrice.checked});if(!active())return;updateCache(copy);dialog.close();current=null;history.replaceState(null,'','#/editar/'+encodeURIComponent(copy.id));render();notify('Rascunho duplicado. Confira os dados antes de publicar.');},'#duplicateerror');
 }
 
@@ -831,7 +874,7 @@ function showPhotos() {
   updatePreview();
 }
 
-function renderEditor() { editorBaseline=editorDrafts.get(current.id)?.baseline||JSON.stringify(current); main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
+function renderEditor(preserveBaseline=false) { if(!preserveBaseline||!editorBaseline)editorBaseline=JSON.stringify(current); main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
 
 async function renderTeam() {
   const requestEpoch=epoch;
@@ -967,7 +1010,6 @@ function syncEditorSelect(name, values, selectedValue) {
 }
 
 function render() {
-  rememberEditorDraft();
   main.removeAttribute('aria-busy');
   if (!identity) { renderLogin(); return; }
   if (!dataReady) { if (loadError) renderLoadError(loadError); else renderLoading(); return; }
@@ -986,8 +1028,8 @@ function render() {
   if(commercial?.handles(route)){current=null;$('#crumb').textContent=route==='configuracoes'?({loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas',tv:'Propagandas de Vitrine'})[parts[1]]||'Configurações da loja':({'marcas':'Marcas','categorias':'Categorias','familias':'Famílias de produtos','colecoes':'Catálogos personalizados','entregas':'Entregas e fretes','estatisticas':'Estatísticas','vitrine':'Propagandas de Vitrine'})[route];syncWorkspaceNavigation();void commercial.render(route);stopRestore=restoreNavigationPosition(remembered);return;}
   if(route==='marcas'){ current=null;$('#crumb').textContent='Marcas';syncWorkspaceNavigation();main.innerHTML=brandsPage();stopRestore=restoreNavigationPosition(remembered);return; }
   if(route==='categorias'){ current=null;$('#crumb').textContent='Categorias';syncWorkspaceNavigation();main.innerHTML=categoriesPage();stopRestore=restoreNavigationPosition(remembered);return; }
-  current = route === 'novo' && canManageProducts() ? editorDrafts.get(newEditorId)?.product||blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
-  if(current){if(route==='novo')newEditorId=current.id;current=editorDrafts.get(current.id)?.product||current;}
+  current = route === 'novo' && canManageProducts() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
+  if(current&&route==='novo')newEditorId=current.id;
   photoIndex = 0;
   $('#crumb').textContent = listingLabels[routeSections[route]]||({ inicio: 'Visão geral', anuncios: 'Anúncios', estoque: 'Estoque', rascunhos: 'Rascunhos', novo: 'Novo anúncio', editar: 'Editar anúncio' })[route] || 'Visão geral';
   syncWorkspaceNavigation();
@@ -1040,7 +1082,7 @@ async function persistCurrent(isActive) {
   if (!isActive()) return null;
   updateCache(saved);
   if (current?.id === draft.id) current = clone(saved);
-  editorDrafts.remove(saved.id);editorBaseline=JSON.stringify(saved);if(newEditorId===saved.id)newEditorId='';
+  editorBaseline=JSON.stringify(saved);if(newEditorId===saved.id)newEditorId='';
   if (route === 'novo' && current?.id === saved.id) {
     history.replaceState(null, '', '#/editar/' + encodeURIComponent(saved.id));
     route = 'editar';
@@ -1159,7 +1201,7 @@ function openTransition(targets,action,bulk=false){
  const note={pause:'Os anúncios sairão da vitrine e ficarão em Arquivados. Estoque e dados serão preservados.',draft:'Os anúncios sairão da vitrine e ficarão privados em Rascunhos. Para anunciar novamente, revise e publique cada produto.',delete:'Os anúncios sairão da vitrine e ficarão em Excluídos, onde poderão ser restaurados.',restore:'Os anúncios serão recuperados para Rascunhos, privados. Revise cada produto antes de publicar novamente.',remove:'Atenção: os anúncios serão excluídos por completo do site, para sempre, junto com as fotos do banco de dados. Não há como recuperar depois.'}[action];
  showDialog(dialogHead(actionLabels[action])+'<form id="transitionform"><p>'+targets.length+' anúncio(s) selecionado(s).</p><ul class="admin-delete-list">'+targets.map(p=>'<li>'+esc(p.name||'Sem título')+'</li>').join('')+'</ul><p>'+note+'</p>'+(bulk?'<p>Depois de confirmar, você terá <strong>8 segundos</strong> para desfazer no canto inferior esquerdo da tela.</p>':'')+errorBox('transitionerror')+'<div class="admin-dialog-actions"><button class="btn out" type="button" data-close>Cancelar</button><button class="btn'+(action==='remove'?' admin-danger':'')+'" type="submit">'+(action==='remove'?'Sim, excluir por completo do site':'Confirmar: '+actionLabels[action].toLowerCase())+'</button></div></form>');
 }
-async function executeTransition(pending){await operation(async isActive=>{const result=await backend.transitionListings(pending.targets,pending.action);if(!isActive())return;const data=await backend.load({includeDeleted:true});if(!isActive())return;products=data.products;brands=data.brands;selecting=false;selection.setContext('transition-'+Date.now(),[]);pendingTransition=null;dialog.close();if(current)location.hash='/anuncios';else updateList();notify(pending.action==='remove'?(result?.photosFailed?'Anúncios apagados, mas algumas fotos não puderam ser removidas do armazenamento.':'Anúncios e fotos apagados permanentemente.'):'Estado dos anúncios atualizado.');},'#transitionerror');}
+async function executeTransition(pending){await operation(async isActive=>{const result=await backend.transitionListings(pending.targets,pending.action);if(!isActive())return;const data=await backend.load({includeDeleted:true});if(!isActive())return;products=data.products;brands=data.brands;selecting=false;selection.setContext('transition-'+Date.now(),[]);pendingTransition=null;dialog.close();if(current){approvedEditorHash='#/anuncios';location.hash='/anuncios';}else updateList();notify(pending.action==='remove'?(result?.photosFailed?'Anúncios apagados, mas algumas fotos não puderam ser removidas do armazenamento.':'Anúncios e fotos apagados permanentemente.'):'Estado dos anúncios atualizado.');},'#transitionerror');}
 function hideUndoBar(){document.querySelector('#undo-bar')?.remove();}
 function cancelUndoTransitionSilent(){if(!undoTransition)return;clearTimeout(undoTransition.timeout);clearInterval(undoTransition.interval);undoTransition=null;hideUndoBar();}
 function cancelUndoTransition(){if(!undoTransition)return;const pending=undoTransition.pending;cancelUndoTransitionSilent();const done={pause:'Arquivamento',draft:'Mudança para rascunho',delete:'Mudança para excluídos',restore:'Recuperação para rascunhos',remove:'Exclusão por completo'}[pending.action]||actionLabels[pending.action];notify(done+' de '+pending.targets.length+' anúncio(s) desfeito. Nada foi alterado.');}
@@ -1194,7 +1236,7 @@ async function confirmDelete() {
     selection.remove(acknowledged);
     dialog.close();
     pendingDelete = [];
-    if (current && acknowledged.includes(current.id)) { location.hash = '/anuncios'; }
+    if (current && acknowledged.includes(current.id)) { approvedEditorHash='#/anuncios'; location.hash = '/anuncios'; }
     else updateList();
     notify(acknowledged.length + (acknowledged.length === 1 ? ' anúncio excluído.' : ' anúncios excluídos.'));
   }, '#deleteerror');
@@ -1314,8 +1356,7 @@ async function login(form) {
 
 async function signOut(confirmed=false) {
   if (authBusy || mutationBusy) return;
-  rememberEditorDraft();
-  if(!confirmed&&editorDrafts.hasChanges()){openConfirmAction({title:'Sair da conta?',description:'Há anúncios com alterações não salvas. Sair da conta e descartar essas alterações?',actionLabel:'Sair e descartar',run:async()=>{dialog.close();await signOut(true);}});return;}
+  if(!confirmed&&editorHasChanges()){openEditorExitDialog({signOut:true});return;}
   authBusy = true;
   let failed = false;
   try { try{await backend.touchSession(true);}catch{} await backend.signOut(); }
@@ -1538,12 +1579,15 @@ document.addEventListener('click', event => {
   if(button.dataset.navGroup){toggleNavGroup(button.dataset.navGroup);return;}
   if (button.id === 'menu') { const open=$('#side').classList.toggle('open');button.setAttribute('aria-expanded',String(open));return; }
   if(button.id==='account-toggle'){const menu=$('#account-menu');if(menu){menu.hidden=!menu.hidden;button.setAttribute('aria-expanded',String(!menu.hidden));}return;}
+  if (button.hasAttribute('data-editor-exit-cancel')) { cancelEditorExit(); return; }
+  if (button.hasAttribute('data-editor-exit-discard')) { discardEditorExit(); return; }
+  if (button.hasAttribute('data-editor-exit-save')) { void saveEditorAndExit(button); return; }
   if (button.hasAttribute('data-close')) { dialog.close(); pendingDelete = []; return; }
   if (button.hasAttribute('data-retry-load')) { void authenticateAndLoad(); return; }
   if (!identity) return;
-  if(button.dataset.duplicate){openDuplicate(button.dataset.duplicate);return;}
+  if(button.dataset.duplicate){if(current?.id===button.dataset.duplicate&&editorHasChanges())openEditorExitDialog({duplicateId:button.dataset.duplicate});else openDuplicate(button.dataset.duplicate);return;}
   if(button.dataset.shareProduct){void commercial.openShare(button.dataset.shareProduct);return;}
-  if(button.hasAttribute('data-create-group')){syncForm();rememberEditorDraft();commercial.openGroup(null,true);return;}
+  if(button.hasAttribute('data-create-group')){syncForm();commercial.openGroup(null,true);return;}
   if(button.hasAttribute('data-selection-collection')){const ids=selection.snapshot().ids;if(!ids.length){notify('Selecione ao menos um produto publicado.');return;}if(ids.length>30){notify('Selecione até 30 produtos.');return;}void commercial.createFromSelection(ids);return;}
   if (button.hasAttribute('data-signout')) { void signOut(); return; }
   if (button.hasAttribute('data-password')) { openPassword(); return; }
@@ -1590,7 +1634,8 @@ document.addEventListener('click', event => {
   photoIndex = 0; showPhotos();
 });
 
-dialog.addEventListener('cancel', event => { if (mutationBusy) event.preventDefault(); else pendingDelete = []; });
+dialog.addEventListener('cancel', event => { if (mutationBusy) event.preventDefault(); else { pendingDelete = []; pendingEditorExit=null; editorExitReturnFocus=null; } });
+dialog.addEventListener('close',()=>{pendingEditorExit=null;editorExitReturnFocus=null;});
 document.addEventListener('change',event=>{
   if(!current||!canManageProducts())return;
   if(event.target.id==='carousel-enabled'){
@@ -1632,7 +1677,7 @@ function refreshIdentity() {
     if (changedRole) syncForm();
     identity = user;
     updateShell();
-    if (changedRole) { if (current) renderEditor(); else render(); }
+    if (changedRole) { if (current) renderEditor(true); else render(); }
   }).catch(error => {
     if (requestEpoch === epoch && ['AUTH_REQUIRED', 'ACCESS_DENIED'].includes(error?.code)) clearSession(errorMessage(error));
     // Transient network errors do not discard a form. RLS still controls every operation.
@@ -1644,7 +1689,7 @@ updateShell();
 try {
   backend = createAdminBackend(window.ARMIN_ADMIN_CONFIG);
   audit=createAuditController({backend,getIdentity:()=>identity,main});
-  commercial=createCommercialController({backend,getIdentity:()=>identity,getBusy:()=>mutationBusy,getProducts:()=>products,getBrands:()=>brands,getCategories:()=>categories,getGroups:()=>groups,getCurrentBrandId:()=>brands.find(item=>item.name===current?.brand)?.id??null,main,dialog,showDialog,dialogHead,operation,notify,reload:loadData,onGroupSaved:id=>{if(current){current.productGroupId=id;editorDrafts.remember(current,editorBaseline);renderEditor();updatePreview();}},onCollectionsRoute:()=>{route='colecoes';current=null;visibleHash='#/colecoes';history.replaceState(null,'',visibleHash);$('#crumb').textContent='Catálogos personalizados';syncWorkspaceNavigation();}});
+  commercial=createCommercialController({backend,getIdentity:()=>identity,getBusy:()=>mutationBusy,getProducts:()=>products,getBrands:()=>brands,getCategories:()=>categories,getGroups:()=>groups,getCurrentBrandId:()=>brands.find(item=>item.name===current?.brand)?.id??null,main,dialog,showDialog,dialogHead,operation,notify,reload:loadData,onGroupSaved:id=>{if(current){current.productGroupId=id;renderEditor(true);updatePreview();}},onCollectionsRoute:()=>{route='colecoes';current=null;visibleHash='#/colecoes';history.replaceState(null,'',visibleHash);$('#crumb').textContent='Catálogos personalizados';syncWorkspaceNavigation();}});
   backend.subscribe(event => {
     if (event === 'SIGNED_OUT') clearSession('Sua sessão terminou. Entre novamente.');
     else if (['SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) refreshIdentity();
@@ -1698,7 +1743,7 @@ function openPublication(){
     if(control){revealEditorControl(control);control.scrollIntoView({block:'center',behavior:'instant'});control.focus({preventScroll:true});}
   }
 }
-async function publishCurrent(){if(!pendingPublication||!canManageProducts())return;await operation(async isActive=>{const product=await backend.saveListing(pendingPublication,{publish:true});if(!isActive())return;updateCache(product);current=clone(product);editorDrafts.remove(product.id);editorBaseline=JSON.stringify(product);if(newEditorId===product.id)newEditorId='';pendingPublication=null;dialog.close();returnToList();notify('Anúncio publicado na loja.');},'#publisherror');}
+async function publishCurrent(){if(!pendingPublication||!canManageProducts())return;await operation(async isActive=>{const product=await backend.saveListing(pendingPublication,{publish:true});if(!isActive())return;updateCache(product);current=clone(product);editorBaseline=JSON.stringify(product);if(newEditorId===product.id)newEditorId='';pendingPublication=null;dialog.close();returnToList();notify('Anúncio publicado na loja.');},'#publisherror');}
 document.addEventListener('focusout',event=>{const field=event.target;if(!field.matches('input[data-money]'))return;try{field.value=formatMoneyInput(field.value);field.setCustomValidity('');if(field.closest('#editorform')){syncForm();updatePreview();}}catch(error){field.setCustomValidity(error.message);}});
 async function touchStaffSession(){if(!identity||!dataReady||authBusy||sessionSync||!navigator.onLine)return;sessionSync=true;try{await backend.touchSession(false);}catch{/* Connection gaps are shown as unconfirmed sessions, never invented logout times. */}finally{sessionSync=false;}}
 setInterval(()=>void touchStaffSession(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void touchStaffSession();});window.addEventListener('focus',()=>void touchStaffSession());

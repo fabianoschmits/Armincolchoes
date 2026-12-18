@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {parseMoney,formatMoneyInput} from '../admin/money.js';
 import {hasUnpublishedChanges,toProductModel,toProductPayload} from '../admin/product-model.js';
-import {createEditorDraftMemory} from '../admin/editor-state.js';
 
 const source=await readFile(new URL('../admin/painel-admin.js',import.meta.url),'utf8');
 function functionSource(name){
@@ -38,9 +37,9 @@ function editorContext(){
   const saveState={textContent:'',classList:{toggle(){}}};
   const summary={dataset:{editorSummary:'info'},textContent:''};
   const nodes={'#editorform':form,'[data-publish]':publish,'#editor-save-state':saveState};
-  const context=vm.createContext({current,brands,groups:[],mutationBusy:false,editorBaseline:JSON.stringify(current),editorDrafts:createEditorDraftMemory(),parseMoney,hasUnpublishedChanges,canManageProducts:()=>true,$:selector=>nodes[selector]??null,document:{querySelectorAll:()=>[summary]},money:value=>'R$ '+value});
+  const context=vm.createContext({current,brands,groups:[],mutationBusy:false,editorBaseline:JSON.stringify(current),parseMoney,hasUnpublishedChanges,canManageProducts:()=>true,$:selector=>nodes[selector]??null,document:{querySelectorAll:()=>[summary]},money:value=>'R$ '+value});
   vm.runInContext(source.split('\n').find(line=>line.startsWith('const esc =')),context);
-  for(const name of ['opts','groupOptions','syncForm','syncEditorSelect','updatePreview','updatePublishState','updateEditorSummaries','refreshCarouselEditor','rememberEditorDraft','editorHasChanges','confirmEditorNavigation'])vm.runInContext(functionSource(name),context);
+  for(const name of ['opts','groupOptions','syncForm','syncEditorSelect','updatePreview','updatePublishState','updateEditorSummaries','refreshCarouselEditor','editorHasChanges','confirmEditorNavigation'])vm.runInContext(functionSource(name),context);
   return {context,current,fields,form,publish,saveState,summary,nodes};
 }
 
@@ -69,7 +68,7 @@ test('changing only a carousel highlight enables publication and updates the sav
   assert.equal(saveState.textContent,'Alterações não salvas');
 });
 
-test('leaving an unchanged carousel product does not create a draft or ask to discard changes',()=>{
+test('leaving an unchanged carousel product does not ask about unsaved changes',()=>{
   const {context,current,fields}=editorContext();
   fields.namedItem('description').value=current.description;
   current.carouselPosition=1;
@@ -80,7 +79,6 @@ test('leaving an unchanged carousel product does not create a draft or ask to di
   context.window={confirm(){confirmations++;return false;}};
   assert.equal(context.confirmEditorNavigation(),true,'the unchanged product can be left freely');
   assert.equal(confirmations,0);
-  assert.equal(context.editorDrafts.hasChanges(),false);
   assert.equal(Object.hasOwn(current,'carouselSlot'),false,'slot controls are not product fields');
   assert.equal(current.draftCarouselPosition,1);
 });

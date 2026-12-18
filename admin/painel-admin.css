@@ -1007,3 +1007,11 @@ html{touch-action:manipulation}
 label>.field-help{margin:0 0 4px 6px}
 .field-help-toast.left:after{left:auto;right:-6px}
 .field-help-toast.below:after{left:18px;top:-6px;transform:rotate(45deg)}
+
+/* Sair da edicao: salvar, sair sem salvar ou cancelar (Fabiano 2026-12-18) */
+dialog .admin-dialog-actions.editor-exit-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-content:stretch}
+dialog .admin-dialog-actions.editor-exit-actions .btn{width:100%;min-width:0;white-space:normal}
+@media(max-width:640px){
+ dialog .admin-dialog-actions.editor-exit-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ dialog .admin-dialog-actions.editor-exit-actions [data-editor-exit-cancel]{grid-column:1/-1}
+}

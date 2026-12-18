@@ -1,19 +1,4 @@
-export function createEditorDraftMemory(){
-  const drafts=new Map();
-  return {
-    remember(product,baseline){
-      if(!product?.id)return;
-      if(JSON.stringify(product)===baseline)drafts.delete(product.id);
-      else drafts.set(product.id,{product:structuredClone(product),baseline});
-    },
-    get(id){return drafts.has(id)?structuredClone(drafts.get(id)):null;},
-    remove(id){drafts.delete(id);},
-    hasChanges(){return drafts.size>0;},
-    clear(){drafts.clear();}
-  };
-}
-
-// Only disclosure states are persisted. Product edits live in memory above.
+// Only disclosure states are persisted; unsaved product edits are never kept temporarily.
 export function createEditorSectionMemory(storage,staffId){
   const key='armin-editor-sections-v1-'+staffId;
   let records={};
