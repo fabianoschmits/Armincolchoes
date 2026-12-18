@@ -920,7 +920,7 @@ function openTransition(targets,action,bulk=false){
 async function executeTransition(pending){await operation(async isActive=>{const result=await backend.transitionListings(pending.targets,pending.action);if(!isActive())return;const data=await backend.load({includeDeleted:true});if(!isActive())return;products=data.products;brands=data.brands;selecting=false;selection.setContext('transition-'+Date.now(),[]);pendingTransition=null;dialog.close();if(current)location.hash='/anuncios';else updateList();notify(pending.action==='remove'?(result?.photosFailed?'Anúncios apagados, mas algumas fotos não puderam ser removidas do armazenamento.':'Anúncios e fotos apagados permanentemente.'):'Estado dos anúncios atualizado.');},'#transitionerror');}
 function hideUndoBar(){document.querySelector('#undo-bar')?.remove();}
 function cancelUndoTransitionSilent(){if(!undoTransition)return;clearTimeout(undoTransition.timeout);clearInterval(undoTransition.interval);undoTransition=null;hideUndoBar();}
-function cancelUndoTransition(){if(!undoTransition)return;cancelUndoTransitionSilent();notify('Ação em massa desfeita. Nada foi alterado.');}
+function cancelUndoTransition(){if(!undoTransition)return;const pending=undoTransition.pending;cancelUndoTransitionSilent();const done={pause:'Arquivamento',draft:'Mudança para rascunho',delete:'Mudança para excluídos',restore:'Recuperação para rascunhos',remove:'Exclusão por completo'}[pending.action]||actionLabels[pending.action];notify(done+' de '+pending.targets.length+' anúncio(s) desfeito. Nada foi alterado.');}
 function scheduleBulkTransition(pending){
  cancelUndoTransitionSilent();
  const seconds=8;let remaining=seconds;

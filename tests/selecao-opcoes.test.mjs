@@ -24,5 +24,9 @@ test('opções de seleção em cards pequenos organizados', () => {
   assert.match(js, /scheduleBulkTransition/);
   assert.match(js, /data-undo-transition>Desfazer/);
   assert.match(js, /cancelUndoTransition/);
+  // Ao desfazer, a mensagem diz o que foi feito, sem falar "ação em massa"
+  assert.doesNotMatch(js, /Ação em massa desfeita/);
+  assert.match(js, /Arquivamento/);
+  assert.match(js, /anúncio\(s\) desfeito\. Nada foi alterado\./);
   assert.match(css, /\.undo-bar\{position:fixed;left:16px;bottom:/);
 });
