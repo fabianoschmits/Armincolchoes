@@ -998,3 +998,6 @@ html{touch-action:manipulation}
 .price-interest-free small{color:var(--muted)}
 #quickpriceform .fields{gap:16px}
 @media(max-width:760px){#quickpriceform .fields{grid-template-columns:minmax(0,1fr)}#quickpriceform .price-interest-free{min-height:36px}}
+
+.field-help-toast{position:fixed;z-index:200;max-width:calc(100vw - 24px);padding:12px 14px;border-radius:10px;background:var(--navy,#142f46);color:#fff;box-shadow:0 12px 30px rgba(20,47,70,.32);font-size:13px;line-height:1.55;pointer-events:auto}
+.field-help-toast:after{content:'';position:absolute;left:-6px;top:50%;width:12px;height:12px;background:inherit;transform:translateY(-50%) rotate(45deg)}

@@ -79,7 +79,7 @@ window.addEventListener('scroll',()=>{if(!mutationBusy)rememberPage();},{passive
 window.addEventListener('pagehide',rememberPage);
 window.addEventListener('beforeunload',event=>{rememberEditorDraft();if(editorDrafts.hasChanges()){event.preventDefault();event.returnValue='';}});
 document.addEventListener('click',event=>{const gearSummary=event.target.closest('.card-gear>summary');document.querySelectorAll('.card-gear[open]').forEach(menu=>{if(!gearSummary||menu!==gearSummary.parentElement)menu.removeAttribute('open');});if(event.target.closest('.card-gear-list a,.card-gear-list button'))event.target.closest('.card-gear')?.removeAttribute('open');if(!event.target.closest('#side,#menu')){$('#side').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');}if(!event.target.closest('#admin-account,#account-toggle')){const menu=$('#account-menu');if(menu)menu.hidden=true;$('#account-toggle')?.setAttribute('aria-expanded','false');}});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'){const accountOpen=$('#account-menu')&&!$('#account-menu').hidden;closeMenus();if(accountOpen)$('#account-toggle')?.focus();}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeFieldHelp();const accountOpen=$('#account-menu')&&!$('#account-menu').hidden;closeMenus();if(accountOpen)$('#account-toggle')?.focus();}});
 
 
 const isAdmin = () => identity?.role === 'admin';
@@ -108,6 +108,32 @@ const FIELD_HELP={
 };
 function fieldHelpButton(key,label){
  return '<button type="button" class="field-help" data-field-help="'+key+'" aria-label="Explicar '+esc(label)+'" title="O que é isto?">i</button>';
+}
+let fieldHelpToast=null,fieldHelpTimer=null;
+function closeFieldHelp(){
+ if(fieldHelpToast)fieldHelpToast.remove();
+ fieldHelpToast=null;
+ clearTimeout(fieldHelpTimer);
+}
+function showFieldHelp(button){
+ closeFieldHelp();
+ const toast=document.createElement('div');
+ toast.className='field-help-toast';
+ toast.setAttribute('role','status');
+ toast.textContent=FIELD_HELP[button.dataset.fieldHelp]||'';
+ (dialog.open?dialog:document.body).append(toast);
+ fieldHelpToast=toast;
+ const rect=button.getBoundingClientRect();
+ const width=Math.min(320,window.innerWidth-24);
+ toast.style.width=width+'px';
+ const height=toast.offsetHeight;
+ const left=Math.max(12,Math.min(rect.right+10,window.innerWidth-width-12));
+ let top=rect.top+rect.height/2-height/2;
+ if(left<rect.right)top=rect.bottom+10;
+ top=Math.max(12,Math.min(top,window.innerHeight-height-12));
+ toast.style.left=left+'px';
+ toast.style.top=top+'px';
+ fieldHelpTimer=setTimeout(closeFieldHelp,9000);
 }
 
 function errorMessage(error) {
@@ -1274,8 +1300,9 @@ document.addEventListener('click', event => {
   if(modeBtn){carouselPreviewMode=modeBtn.dataset.carouselMode;refreshCarouselEditor();return;}
   const togglePassword=event.target.closest('[data-toggle-password]');
   if(togglePassword){const input=togglePassword.closest('.password-field')?.querySelector('input');if(input){const show=input.type==='password';input.type=show?'text':'password';togglePassword.textContent=show?'Ocultar':'Mostrar';togglePassword.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');input.focus();}return;}
+  if(fieldHelpToast&&!event.target.closest('.field-help-toast,[data-field-help]'))closeFieldHelp();
   const helpBtn=event.target.closest('[data-field-help]');
-  if(helpBtn){event.preventDefault();notify(FIELD_HELP[helpBtn.dataset.fieldHelp]||'',false,9000);return;}
+  if(helpBtn){event.preventDefault();showFieldHelp(helpBtn);return;}
   const unlockInstallmentsBtn=event.target.closest('[data-unlock-installments]');
   if(unlockInstallmentsBtn&&!unlockInstallmentsBtn.disabled&&!mutationBusy){
     const input=unlockInstallmentsBtn.closest('.installments-field')?.querySelector('input[name="installments"]');

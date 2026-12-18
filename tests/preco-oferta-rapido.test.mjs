@@ -22,7 +22,9 @@ test('preço anterior e oferta programada têm ícone com toast explicativo', ()
   assert.match(js, /Iniciar oferta programada/);
   assert.match(js, /fieldHelpButton\('offerStart','iniciar oferta programada'\)/);
   assert.match(js, /data-field-help/);
-  assert.match(js, /notify\(FIELD_HELP\[helpBtn\.dataset\.fieldHelp\][^)]*9000\)/);
+  assert.match(js, /showFieldHelp\(helpBtn\)/);
+  assert.match(js, /field-help-toast/);
+  assert.match(js, /closeFieldHelp\(\)/);
   assert.match(css, /\.field-help\{/);
 });
 
@@ -38,4 +40,10 @@ test('parcelas no padrão do site 10x sem juros, bloqueado com Editar lateral', 
 test('editor completo usa a mesma seção de preços e ofertas', () => {
   assert.match(js, /priceOfferFields\(current,'editor'\)/);
   assert.match(js, /priceOfferFields\(product,'quick'\)/);
+});
+
+test('toast de ajuda fica ao lado do ícone e fecha clicando fora', () => {
+  assert.match(js, /rect\.right\+10/);
+  assert.match(js, /!event\.target\.closest\('\.field-help-toast,\[data-field-help\]'\)/);
+  assert.match(css, /\.field-help-toast\{position:fixed/);
 });
