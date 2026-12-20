@@ -88,6 +88,8 @@ As medidas exatas de cada modelo, incluindo a altura, aparecem no card e na pág
 
 ## Páginas legíveis por robôs e IAs
 
+- [Colchões em Venâncio Aires](https://www.eletroarmincolchoes.com.br/colchoes-venancio-aires): página da loja de colchões em Venâncio Aires/RS, com marcas, categorias e destaques do catálogo.
+
 - [Catálogo completo](https://www.eletroarmincolchoes.com.br/catalogo-completo): todos os produtos com marca, tamanho, medidas e preço de referência, um link por produto.
 - [Perguntas frequentes](https://www.eletroarmincolchoes.com.br/perguntas-frequentes): onde fica, como comprar, marcas, tamanhos, preços, pagamento e entrega.
 - [Sitemap](https://www.eletroarmincolchoes.com.br/sitemap.xml): todas as páginas públicas, incluindo cada produto em /produto/<modelo>, marcas em /marca/<marca> e categorias em /categoria/<categoria>.

@@ -15,12 +15,16 @@ export const STORE = {
   foundingDate: '1986',
   phone: '+55-51-3741-1802',
   whatsapp: '5551993458009',
-  address: { street: 'Rua Osvaldo Aranha, 555 — Centro', city: 'Venâncio Aires', region: 'RS', country: 'BR' },
+  address: { street: 'Rua Osvaldo Aranha, 555 — Centro', city: 'Venâncio Aires', region: 'RS', postalCode: '95800-000', country: 'BR' },
+  geo: { latitude: -29.60501, longitude: -52.192138 },
+  maps: 'https://www.google.com/maps/search/?api=1&query=Eletro+Armin+Rua+Osvaldo+Aranha+555+Ven%C3%A2ncio+Aires+RS',
   instagram: 'https://www.instagram.com/eletroarmin/',
   brands: ['Anjos', 'Gazin', 'Inducol', 'King Koil', 'Pikolin', 'Probom'],
 };
 
 export const FAQ = [
+  ['Onde comprar colchão em Venâncio Aires?', 'Na Eletro Armin, loja de colchões na Rua Osvaldo Aranha, 555 — Centro, em Venâncio Aires/RS, desde 1986. Veja o catálogo online, peça pelo WhatsApp (51) 99345-8009 ou venha experimentar na loja.'],
+  ['Qual loja de colchões tem em Venâncio Aires?', 'A Eletro Armin é uma loja física de colchões, camas box e bases em Venâncio Aires/RS, com catálogo online das marcas Anjos, Gazin, Inducol, King Koil, Pikolin e Probom e parcelamento em até 10x sem juros nos produtos com preço publicado.'],
   ['Onde fica a Eletro Armin?', 'A loja física fica na Rua Osvaldo Aranha, 555 — Centro, em Venâncio Aires/RS. Telefone (51) 3741-1802 e WhatsApp (51) 99345-8009.'],
   ['Posso comprar pelo site?', 'O site é o catálogo online da loja: você escolhe os produtos, adiciona ao carrinho e envia pelo WhatsApp para solicitar um orçamento a um vendedor. Não há pagamento pelo site. Também é possível comprar pessoalmente na loja física.'],
   ['Quais marcas a Eletro Armin trabalha?', 'O catálogo atual tem colchões, camas box, bases e acessórios das marcas Anjos, Gazin, Inducol, King Koil, Pikolin e Probom.'],
@@ -70,7 +74,8 @@ const absImg = ogImage;
 
 export function storeJsonLd() {
   return {
-    '@type': 'Store',
+    '@type': ['Store', 'FurnitureStore'],
+    description: 'Loja de colchões, camas box e bases em Venâncio Aires/RS desde 1986. Catálogo online e atendimento pelo WhatsApp ou na loja física.',
     '@id': `${ORIGIN}/#loja`,
     name: STORE.name,
     legalName: STORE.legalName,
@@ -85,8 +90,14 @@ export function storeJsonLd() {
       streetAddress: STORE.address.street,
       addressLocality: STORE.address.city,
       addressRegion: STORE.address.region,
+      postalCode: STORE.address.postalCode,
       addressCountry: STORE.address.country,
     },
+    geo: { '@type': 'GeoCoordinates', latitude: STORE.geo.latitude, longitude: STORE.geo.longitude },
+    hasMap: STORE.maps,
+    areaServed: { '@type': 'City', name: 'Venâncio Aires' },
+    currenciesAccepted: 'BRL',
+    paymentAccepted: 'Cartão de crédito em até 10x sem juros, Pix e dinheiro (condições confirmadas com o vendedor)',
     sameAs: [STORE.instagram],
     brand: STORE.brands.map((name) => ({ '@type': 'Brand', name })),
     contactPoint: { '@type': 'ContactPoint', telephone: STORE.phone, contactType: 'sales', areaServed: 'BR', availableLanguage: 'pt-BR' },
@@ -159,7 +170,7 @@ ${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ''}
 <footer><div class="wrap"><p><strong>Eletro Armin</strong> — ${esc(STORE.slogan)}.<br>
 ${esc(STORE.address.street)}, ${esc(STORE.address.city)}/${esc(STORE.address.region)} ·
 <a href="tel:+555137411802">(51) 3741-1802</a> · <a href="${waLink('Olá! Vim pelo site da Eletro Armin.')}">WhatsApp (51) 99345-8009</a></p>
-<p><a href="/catalogo-completo">Catálogo completo</a> · <a href="/perguntas-frequentes">Perguntas frequentes</a> · <a href="/#/catalogo">Catálogo interativo</a> · <a href="/#/cuidados">Boas práticas</a></p>
+<p><a href="/colchoes-venancio-aires">Colchões em Venâncio Aires</a> · <a href="/catalogo-completo">Catálogo completo</a> · <a href="/perguntas-frequentes">Perguntas frequentes</a> · <a href="/#/catalogo">Catálogo interativo</a> · <a href="/#/cuidados">Boas práticas</a></p>
 <p class="note">Catálogo online da loja física. Preços e disponibilidade sujeitos à confirmação do vendedor.</p></div></footer>
 </body></html>`;
 }
@@ -238,6 +249,26 @@ const groupBy = (sorted, key) => {
   return map;
 };
 
+export function renderLocalPage(sorted) {
+  const byBrand = groupBy(sorted, 'brand'), byCat = groupBy(sorted, 'cat');
+  const featured = sorted.filter((p) => p.available !== false).slice(0, 12);
+  return page({
+    title: 'Loja de colchões em Venâncio Aires | Eletro Armin',
+    description: 'Eletro Armin: loja de colchões, camas box e bases em Venâncio Aires/RS desde 1986. Anjos, Gazin, Inducol, King Koil, Pikolin e Probom em até 10x sem juros. Rua Osvaldo Aranha, 555 — Centro.',
+    canonical: `${ORIGIN}/colchoes-venancio-aires`,
+    jsonLd: { '@context': 'https://schema.org', '@graph': [storeJsonLd(), faqJsonLd()] },
+    crumbs: `<a href="/">Início</a> › Colchões em Venâncio Aires`,
+    body: `<h1>Loja de colchões em Venâncio Aires</h1>
+<p>A <strong>Eletro Armin</strong> é a loja de colchões da Rua Osvaldo Aranha, 555 — Centro, em Venâncio Aires/RS, desde 1986. São ${sorted.length} produtos no catálogo online: colchões, camas box, bases e acessórios para você escolher, experimentar na loja e decidir com calma.</p>
+<p>Marcas: ${[...byBrand.keys()].map((b) => `<a href="/marca/${slugify(b)}">${esc(b)}</a>`).join(' · ')}</p>
+<p>Categorias: ${[...byCat.keys()].map((c) => `<a href="/categoria/${slugify(c)}">${esc(c)}</a>`).join(' · ')}</p>
+<p>Parcelamento em até <strong>10x sem juros</strong> nos produtos com preço publicado. A compra é concluída com um vendedor, pelo WhatsApp ou pessoalmente na loja — não há pagamento pelo site.</p>
+<p><a class="cta wa" href="${waLink('Olá! Procuro um colchão em Venâncio Aires e vim pelo site da Eletro Armin.')}">Pedir pelo WhatsApp</a> <a class="cta" href="${STORE.maps}">Como chegar à loja</a></p>
+<h2>Colchões e camas box em destaque</h2><div class="grid">${featured.map(card).join('')}</div>
+<p><a href="/catalogo-completo">Ver o catálogo completo</a> · <a href="/perguntas-frequentes">Perguntas frequentes</a></p>`,
+  });
+}
+
 export function renderBrandPage(brand, list) {
   return page({
     title: `Colchões ${brand} em Venâncio Aires | Eletro Armin`,
@@ -287,7 +318,7 @@ export function renderFaqPage() {
 }
 
 export function catalogUrls(sorted) {
-  const urls = [`${ORIGIN}/`, `${ORIGIN}/catalogo-completo`, `${ORIGIN}/perguntas-frequentes`];
+  const urls = [`${ORIGIN}/`, `${ORIGIN}/colchoes-venancio-aires`, `${ORIGIN}/catalogo-completo`, `${ORIGIN}/perguntas-frequentes`];
   for (const p of sorted) urls.push(`${ORIGIN}/produto/${productSlug(p)}`);
   for (const brand of groupBy(sorted, 'brand').keys()) urls.push(`${ORIGIN}/marca/${slugify(brand)}`);
   for (const cat of groupBy(sorted, 'cat').keys()) urls.push(`${ORIGIN}/categoria/${slugify(cat)}`);
@@ -320,6 +351,7 @@ export function renderSeoRoute(type, slug, sorted) {
     const entry = [...groupBy(sorted, 'cat')].find(([cat]) => slugify(cat) === slug);
     return entry ? html(renderCategoryPage(entry[0], entry[1])) : html(renderNotFoundPage(), 404);
   }
+  if (type === 'local') return html(renderLocalPage(sorted));
   if (type === 'catalogo') return html(renderCatalogPage(sorted));
   if (type === 'faq') return html(renderFaqPage());
   if (type === 'sitemap') return { status: 200, contentType: 'application/xml; charset=utf-8', body: renderSitemap(sorted) };

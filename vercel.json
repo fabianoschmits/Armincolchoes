@@ -9,6 +9,10 @@
       "destination": "/api/og-eletro-armin"
     },
     {
+      "source": "/colchoes-venancio-aires",
+      "destination": "/api/seo?type=local"
+    },
+    {
       "source": "/produto/:slug",
       "destination": "/api/seo?type=produto&slug=:slug"
     },

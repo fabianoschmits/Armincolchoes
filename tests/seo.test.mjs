@@ -41,7 +41,7 @@ test('build SEO gera só robots; páginas são dinâmicas', async () => {
   const files = await readdir(dist);
   assert.deepEqual(files.sort(), ['robots.txt']);
   const vercel = JSON.parse(await readFile(path.join(root, 'vercel.json'), 'utf8'));
-  for (const source of ['/produto/:slug', '/marca/:slug', '/categoria/:slug', '/catalogo-completo', '/perguntas-frequentes', '/sitemap.xml']) {
+  for (const source of ['/produto/:slug', '/marca/:slug', '/categoria/:slug', '/catalogo-completo', '/perguntas-frequentes', '/sitemap.xml', '/colchoes-venancio-aires']) {
     assert.ok(vercel.rewrites.some((r) => r.source === source && r.destination.startsWith('/api/seo')), source);
   }
   assert.ok(!vercel.headers.some((h) => h.source === '/api/(.*)'), 'api/seo não pode herdar noindex');
@@ -126,4 +126,12 @@ test('JSON-LD escapa </script> e U+2028 sem perder o dado',()=>{
  const p={id:'x1',sku:'9',brand:'Gazin',name:payload,size:'King',price:100,available:true,description:payload};
  const {body}=renderSeoRoute('produto',productSlug(p),[p]);
  assert.doesNotMatch(body,/<\/script><script>alert/);
+});
+
+test('página local de colchões em Venâncio Aires', () => {
+  const { status, body } = renderSeoRoute('local', '', liveProducts);
+  assert.equal(status, 200);
+  assert.match(body, /Loja de colchões em Venâncio Aires/);
+  assert.match(body, /FurnitureStore/);
+  assert.match(body, /95800-000/);
 });
