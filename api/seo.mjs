@@ -5,7 +5,7 @@
 // que saiu do catálogo responde 404 e some do sitemap.
 import { fetchCatalogLive, renderSeoRoute, renderNotFoundPage } from '../scripts/seo.mjs';
 
-const TYPES = new Set(['produto', 'marca', 'categoria', 'catalogo', 'faq', 'sitemap']);
+const TYPES = new Set(['produto', 'marca', 'categoria', 'catalogo', 'faq', 'sitemap', 'local']);
 
 export function createSeoHandler({ env = process.env, fetchCatalogFn = fetchCatalogLive } = {}) {
   return async (req, res) => {
