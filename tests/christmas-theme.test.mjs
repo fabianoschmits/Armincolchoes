@@ -75,7 +75,7 @@ test('christmas decorations reach cards, titles, banners and footer without bloc
  // Decorations never intercept touches and twinkle stops with reduced motion.
  assert.match(css,/\.product figure:before\{[^}]*pointer-events:none/);
  assert.match(css,/\.product figure:before\{[^}]*pisca\.svg/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\] body:after\{animation:none\}/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\] body:after,html\[data-christmas=\"on\"\]:after\{animation:none\}/);
 });
 
 test('christmas v2: garland/lights overlay library, wreath assets and MIT attribution',async()=>{
@@ -137,9 +137,10 @@ test('individual bulbs twinkle inside pisca.svg, never the whole cord as a block
  assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{[^}]*left:0;right:0;[^}]*background:url\(\/natal\/pisca\.svg\) repeat-x/);
  assert.doesNotMatch(css,/\.section-head:after\{[^}]*festao/);
  // Snow is transform-only (composited) and pauses when the tab is hidden.
- assert.match(css,/@keyframes armin-snow\{to\{transform:translate3d/);
+ assert.match(css,/@keyframes armin-snow-far\{0%\{transform:translate3d/);
+ assert.match(css,/@keyframes armin-snow-near\{0%\{transform:translate3d/);
  assert.doesNotMatch(css,/armin-snow[^}]*background-position/);
- assert.match(css,/html\.anim-paused\[data-christmas="on"\] body:after\{animation-play-state:paused\}/);
+ assert.match(css,/html\.anim-paused\[data-christmas="on"\] body:after,html\.anim-paused\[data-christmas=\"on\"\]:after\{animation-play-state:paused\}/);
 });
 
 test('section titles: light cord under the name, no garland bar and no sprig',async()=>{
