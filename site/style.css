@@ -704,3 +704,27 @@ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
  .offerhero .old{min-height:0;line-height:1.2}
  .offerpricerow{margin-bottom:0}
 }
+
+/* Descricao e detalhes no card (Fabiano 21/12): ocupam o vao entre nome e
+   preco, acima das variacoes, em altura fixa para o card nao crescer.
+   So dados existentes; nada de "a confirmar/consulte". */
+.product .card-details{height:50px;overflow:hidden;margin:1px 0 2px}
+.product .card-desc{margin:0;font-size:11px;line-height:1.25;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product .card-specs{margin:2px 0 0;font-size:10.5px;line-height:1.25;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product .family-link{margin-bottom:2px}
+.product .body{padding-top:6px;padding-bottom:6px}
+.product .price{line-height:1.15}
+.product .card-actions{padding-top:6px}
+.product .price-slot{min-height:14px}
+.product .install{min-height:1.3em}
+@media(max-width:650px){
+ .product .card-details{height:50px}
+ .product .card-desc{font-size:10px;line-height:1.2}
+ .product .card-specs{font-size:9.5px;line-height:1.2}
+ .product .body{padding-bottom:2px}
+ .product .meta{min-height:12px}
+}
+
+.product figure{aspect-ratio:1.32}
+.product h3{line-height:1.3;min-height:2.6em}
+@media(max-width:650px){.product figure{aspect-ratio:1.42}}
