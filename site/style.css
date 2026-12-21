@@ -564,3 +564,71 @@ html[data-christmas="on"] .hero .copy{padding-top:96px}
  html[data-christmas="on"] .offerhero .offerchips{gap:6px}
  html[data-christmas="on"] .offerhero .offerchips span{padding:6px 10px;font-size:12px}
 }
+
+/* Carrossel compacto (Fabiano 21/12): altura fixa menor, igual em todos
+   os slides e com ou sem Natal (sem pulo), pouco espaco vazio. Promocoes
+   e slides fixos (inicial e redes sociais) redistribuidos para preencher. */
+.herocarousel .hero,html[data-christmas="on"] .herocarousel .hero{height:440px;min-height:440px;max-height:440px}
+.herocarousel .hero .copy{padding-top:28px;padding-bottom:28px}
+html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
+.herocarousel .hero h1{min-height:0}
+.herocarousel .hero:not(.offerhero) .eyebrow{margin-bottom:14px}
+.herocarousel .hero:not(.offerhero) h1{font-size:clamp(42px,4.4vw,58px);line-height:1.08;max-width:500px}
+.herocarousel .hero:not(.offerhero) .redline{margin:20px 0 18px}
+.herocarousel .hero:not(.offerhero) p{font-size:19px;line-height:1.5;max-width:400px;margin-bottom:26px}
+.herocarousel .hero:not(.offerhero) .btn{min-height:52px;padding:14px 26px}
+.socialhero .social-actions{margin-top:0}
+.socialhero .social-actions .btn{min-height:52px}
+.offerhero .copy{justify-content:flex-start}
+.offerhero .copy .eyebrow{margin-bottom:6px}
+.offerhero .copy h1{font-size:clamp(34px,3.6vw,46px);line-height:1.05}
+.offerhero .redline{margin:12px 0 10px}
+.offerhero .offerdesc{font-size:15px;line-height:1.45;min-height:2.9em;margin-bottom:12px}
+.offerchips{margin-bottom:12px}
+.offerchips span{padding:5px 11px}
+.offerhero .old{min-height:1.25em;line-height:1.25}
+.offerpricerow{margin-bottom:14px;flex-wrap:nowrap}
+.offerhero .offerprice{font-size:clamp(32px,3.4vw,44px)}
+.offerinstall{font-size:14px;padding:7px 14px}
+.offerhero .copy .btn{min-height:48px}
+@media(max-width:650px){
+ .herocarousel .hero,html[data-christmas="on"] .herocarousel .hero{height:530px;min-height:530px;max-height:530px;grid-template-rows:minmax(355px,1fr) 175px}
+ .herocarousel .hero-photo{height:175px}
+ .herocarousel .hero .copy{padding:20px 22px 14px}
+ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:40px}
+ .herocarousel .hero:not(.offerhero) .eyebrow{margin-bottom:10px}
+ .herocarousel .hero:not(.offerhero) h1,html[data-theme="azul-posts"] .herocarousel .hero:not(.offerhero) h1{font-size:clamp(34px,9.6vw,42px);line-height:1.08;max-width:340px}
+ .herocarousel .hero:not(.offerhero) .redline{margin:16px 0 14px}
+ .herocarousel .hero:not(.offerhero) p{font-size:16px;line-height:1.5;max-width:330px;margin-bottom:22px}
+ .herocarousel .hero:not(.offerhero) .btn{min-height:50px}
+ .socialhero .social-actions{margin-top:0}
+ .socialhero .social-actions .btn{min-height:50px}
+ .offerhero .copy{padding:20px 22px 12px}
+ html[data-christmas="on"] .offerhero .copy{padding-top:40px}
+ .offerhero .copy .eyebrow{margin-bottom:4px}
+ .offerhero .copy h1,html[data-christmas="on"] .offerhero .copy h1{font-size:28px;line-height:1.05}
+ .offerhero .redline{margin:8px 0 7px}
+ .offerhero .offerdesc{font-size:13.5px;line-height:1.4;min-height:2.8em;margin-bottom:8px}
+ .offerchips{gap:6px;margin-bottom:8px}
+ .offerchips span,html[data-christmas="on"] .offerchips span{font-size:11.5px;padding:4px 9px}
+ .offerhero .old{min-height:1.15em;line-height:1.15;font-size:13px}
+ .offerpricerow{gap:8px 10px;margin-bottom:10px;flex-wrap:nowrap}
+ .offerhero .offerprice,html[data-christmas="on"] .offerhero .offerprice{font-size:31px}
+ .offerinstall{font-size:12.5px;padding:6px 11px}
+ .offerhero .copy .btn{min-height:46px}
+}
+@media(max-width:650px){
+ .herocarousel .hero,html[data-christmas="on"] .herocarousel .hero{grid-template-rows:minmax(365px,1fr) 165px}
+ .herocarousel .hero-photo{height:165px}
+ .offerhero .copy{justify-content:flex-start}
+ .offerhero .copy h1,html[data-theme="azul-posts"] .offerhero .copy h1,html[data-christmas="on"] .offerhero .copy h1{font-size:27px}
+ .offerchips span{line-height:1.25}
+}
+@media(max-width:650px){
+ .offerhero .offerdesc{margin-bottom:6px}
+ .offerchips{margin-bottom:6px}
+ .offerpricerow{margin-bottom:8px}
+ .offerhero .copy .btn{min-height:44px}
+}
+.offerhero .copy h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:650px){.offerhero .offerprice,html[data-christmas="on"] .offerhero .offerprice{font-size:29px}}
