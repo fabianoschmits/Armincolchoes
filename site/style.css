@@ -544,3 +544,23 @@ html[data-theme="azul-posts"] .eyebrow,html[data-theme="azul-posts"] .care-kicke
 .socialhero .btn.social-alt{background:transparent;color:var(--navy)}
 .socialhero .btn.social-alt:hover{background:var(--navy);color:#fff}
 @media(max-width:650px){.socialhero .social-actions{margin-top:14px}.socialhero .social-actions .btn{flex:1 1 140px;padding:10px 12px}}
+
+/* Natal: DESTAQUE/marca do carrossel abaixo da guirlanda, nunca sob ela. */
+html[data-christmas="on"] .hero .copy{padding-top:96px}
+@media(max-width:650px){
+ html[data-christmas="on"] .hero{height:636px;min-height:636px;max-height:636px;grid-template-rows:minmax(406px,1fr) 230px}
+ html[data-christmas="on"] .hero .copy{padding-top:36px}
+ html[data-christmas="on"] .offerhero .copy{padding-top:42px;justify-content:flex-start}
+}
+@media(max-width:650px){
+ html[data-christmas="on"] .offerhero .copy .eyebrow{margin-bottom:6px}
+ html[data-christmas="on"] .offerhero .redline{margin:8px 0}
+ html[data-christmas="on"] .offerhero .offerdesc{margin-bottom:8px;min-height:0}
+ html[data-christmas="on"] .offerhero .old{min-height:1.1em}
+ html[data-christmas="on"] .offerhero .offerprice{font-size:32px}
+}
+@media(max-width:650px){
+ html[data-christmas="on"] .offerhero .copy h1{font-size:30px;line-height:1.05}
+ html[data-christmas="on"] .offerhero .offerchips{gap:6px}
+ html[data-christmas="on"] .offerhero .offerchips span{padding:6px 10px;font-size:12px}
+}
