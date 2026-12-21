@@ -36,7 +36,7 @@ test('same size variations are differentiated by color or height and sorted by s
  const html=ctx.variationMarkup(rows[0]);
  assert.match(html,/Cor: Preto floral/);assert.match(html,/Cor: Marrom \/ bege floral/);assert.doesNotMatch(html,/Solteiro · 88 × 188 cm · Marrom/);
  assert.match(html,/Casal · 138 × 188 cm</);
- assert.ok(html.indexOf('Cor: Preto floral')<html.indexOf('Cor: Marrom'),'current color group first');assert.ok(html.indexOf('Solteiro')<html.indexOf('Casal'),'solteiro before casal');
+ assert.ok(html.indexOf('Cor: Marrom')<html.indexOf('Cor: Preto floral'),'fixed color order, selected color does not move first');const htmlMarrom=ctx.variationMarkup(rows[2]);assert.ok(htmlMarrom.indexOf('Cor: Marrom')<htmlMarrom.indexOf('Cor: Preto floral'),'same fixed color order when marrom is selected');assert.ok(html.indexOf('Solteiro')<html.indexOf('Casal'),'solteiro before casal');
  const baby=[{id:'a',groupId:'h',size:'Infantil',width:60,length:130,height:10,available:true},{id:'b',groupId:'h',size:'Infantil',width:60,length:130,height:12,available:true}];
  const ctx2=vm.createContext({products:baby,enc:encodeURIComponent,esc:x=>String(x??'')});vm.runInContext(variationMarkup.toString(),ctx2);
  assert.match(ctx2.variationMarkup(baby[0]),/Altura 10 cm/);assert.match(ctx2.variationMarkup(baby[0]),/Altura 12 cm/);
