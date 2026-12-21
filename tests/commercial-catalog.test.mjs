@@ -34,9 +34,9 @@ test('same size variations are differentiated by color or height and sorted by s
   {id:'solteiro-preto',groupId:'g',size:'Solteiro',width:88,length:188,color:'Preto floral',height:32,available:true}];
  const ctx=vm.createContext({products:rows,enc:encodeURIComponent,esc:x=>String(x??'')});vm.runInContext(variationMarkup.toString(),ctx);
  const html=ctx.variationMarkup(rows[0]);
- assert.match(html,/Solteiro · 88 × 188 cm · Marrom \/ bege floral/);
- assert.match(html,/Casal · 138 × 188 cm · Preto floral/);
- assert.ok(html.indexOf('Solteiro')<html.indexOf('Casal'),'solteiro before casal');
+ assert.match(html,/Cor: Preto floral/);assert.match(html,/Cor: Marrom \/ bege floral/);assert.doesNotMatch(html,/Solteiro · 88 × 188 cm · Marrom/);
+ assert.match(html,/Casal · 138 × 188 cm</);
+ assert.ok(html.indexOf('Cor: Preto floral')<html.indexOf('Cor: Marrom'),'current color group first');assert.ok(html.indexOf('Solteiro')<html.indexOf('Casal'),'solteiro before casal');
  const baby=[{id:'a',groupId:'h',size:'Infantil',width:60,length:130,height:10,available:true},{id:'b',groupId:'h',size:'Infantil',width:60,length:130,height:12,available:true}];
  const ctx2=vm.createContext({products:baby,enc:encodeURIComponent,esc:x=>String(x??'')});vm.runInContext(variationMarkup.toString(),ctx2);
  assert.match(ctx2.variationMarkup(baby[0]),/Altura 10 cm/);assert.match(ctx2.variationMarkup(baby[0]),/Altura 12 cm/);
