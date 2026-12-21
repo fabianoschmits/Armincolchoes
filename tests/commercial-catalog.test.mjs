@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {normalizeCatalog} from '../scripts/storefront.mjs';
-import {publicText,groupedProducts,variationMarkup,productShareData,trackCatalogEvent,consentRecord,consentAllows,saveConsent,legalPage,CONSENT_VERSION,collectionPage,loadPublicCollection,loadCommercialMetadata,safePublicUrl,applyStoreSettings} from '../scripts/public-commercial.mjs';
+import {publicText,groupedProducts,variationMarkup,variationSelectedLabel,productShareData,trackCatalogEvent,consentRecord,consentAllows,saveConsent,legalPage,CONSENT_VERSION,collectionPage,loadPublicCollection,loadCommercialMetadata,safePublicUrl,applyStoreSettings} from '../scripts/public-commercial.mjs';
 import {deliveryEstimate,normalizeDeliveryRegions} from '../scripts/delivery-coverage.mjs';
 import {createWhatsAppOrder,formatPhoneInput} from '../scripts/whatsapp-order.mjs';
 
@@ -25,6 +25,23 @@ test('grouping requires explicit family ids and a variation link retains the ind
  assert.deepEqual(groupedProducts(rows).map(p=>p.id),['a','c','d']);
  const ctx=vm.createContext({products:rows,enc:encodeURIComponent});vm.runInContext(variationMarkup.toString(),ctx);
  const html=ctx.variationMarkup(rows[0]);assert.match(html,/#\/produto\/b/);assert.match(html,/aria-current="page"/);
+});
+test('same size variations are differentiated by color or height and sorted by size',()=>{
+ const rows=[
+  {id:'casal-preto',groupId:'g',size:'Casal',width:138,length:188,color:'Preto floral',height:32,available:true},
+  {id:'solteiro-marrom',groupId:'g',size:'Solteiro',width:88,length:188,color:'Marrom / bege floral',height:32,available:true},
+  {id:'casal-marrom',groupId:'g',size:'Casal',width:138,length:188,color:'Marrom / bege floral',height:32,available:true},
+  {id:'solteiro-preto',groupId:'g',size:'Solteiro',width:88,length:188,color:'Preto floral',height:32,available:true}];
+ const ctx=vm.createContext({products:rows,enc:encodeURIComponent,esc:x=>String(x??'')});vm.runInContext(variationMarkup.toString(),ctx);
+ const html=ctx.variationMarkup(rows[0]);
+ assert.match(html,/Solteiro · 88 × 188 cm · Marrom \/ bege floral/);
+ assert.match(html,/Casal · 138 × 188 cm · Preto floral/);
+ assert.ok(html.indexOf('Solteiro')<html.indexOf('Casal'),'solteiro before casal');
+ const baby=[{id:'a',groupId:'h',size:'Infantil',width:60,length:130,height:10,available:true},{id:'b',groupId:'h',size:'Infantil',width:60,length:130,height:12,available:true}];
+ const ctx2=vm.createContext({products:baby,enc:encodeURIComponent,esc:x=>String(x??'')});vm.runInContext(variationMarkup.toString(),ctx2);
+ assert.match(ctx2.variationMarkup(baby[0]),/Altura 10 cm/);assert.match(ctx2.variationMarkup(baby[0]),/Altura 12 cm/);
+ globalThis.products=rows;globalThis.productDimensions=p=>p.width+' × '+p.length;
+ try{assert.equal(variationSelectedLabel(rows[0]),'Casal · 138 × 188 cm · Preto floral');}finally{delete globalThis.products;delete globalThis.productDimensions;}
 });
 test('a grouped family prefers its available matching variation without changing family order',()=>{
  const rows=[{id:'first',groupId:'g',available:false},{id:'single',available:true},{id:'second',groupId:'g',available:true},{id:'third',groupId:'g',available:true},{id:'last',groupId:'h',available:false}];

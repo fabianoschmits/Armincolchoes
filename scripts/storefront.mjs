@@ -122,6 +122,7 @@ catch{app.removeAttribute('aria-busy');app.innerHTML='<section class="wrap secti
  body=mustReplace(body,"['Garantia','Consulte a loja']","['Marca',p.brand],['Categoria',p.cat],['Densidade',p.density||'A confirmar'],['Cor',p.color||'A confirmar'],['Garantia',p.warranty||'Consulte a loja']",'especificações do produto');
  body=mustReplace(body,"+'</div></div>'+section('Você também pode gostar'","+'</div>'+productContent(p)+'</div>'+section('Você também pode gostar'",'conteúdo do produto');
  body=mustReplace(body,"<div class=\"meta\">'+p.type+' · '+p.size+'</div>","<div class=\"meta\">'+p.size+' · '+productDimensions(p)+' cm</div>",'meta do card');
+ body=mustReplace(body,"<span class=\"chip selected\">'+p.size+' · '+productDimensions(p)+' cm</span>","<span class=\"chip selected\">'+variationSelectedLabel(p)+'</span>",'tamanho selecionado com cor');
  body=mustReplace(body,"'+(p.groupId&&products.filter(item=>item.groupId===p.groupId).length>1?'<a class=\"textlink family-link\"","'+cardDetails(p)+(p.groupId&&products.filter(item=>item.groupId===p.groupId).length>1?'<a class=\"textlink family-link\"",'descricao e detalhes do card');
  body=mustReplace(body,'function grid(list,group=true){if(group)list=groupedProducts(list);','function grid(list,group=true,preferComplete=true){if(group)list=groupedProducts(list);list=priceLast(preferComplete?completeFirst(list):list);','grid conjuntos primeiro');
  body=mustReplace(body,"id=\"comparebar\"></div>'+grid(list)+'</div>","id=\"comparebar\"></div>'+grid(list,true,!q.get('sort'))+'</div>",'comparar: grid');
