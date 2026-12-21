@@ -19,6 +19,7 @@ export const STORE = {
   geo: { latitude: -29.60501, longitude: -52.192138 },
   maps: 'https://www.google.com/maps/search/?api=1&query=Eletro+Armin+Rua+Osvaldo+Aranha+555+Ven%C3%A2ncio+Aires+RS',
   instagram: 'https://www.instagram.com/eletroarmin/',
+  facebook: 'https://www.facebook.com/eletroarmin/',
   brands: ['Anjos', 'Gazin', 'Inducol', 'King Koil', 'Pikolin', 'Probom'],
 };
 
@@ -98,7 +99,7 @@ export function storeJsonLd() {
     areaServed: { '@type': 'City', name: 'Venâncio Aires' },
     currenciesAccepted: 'BRL',
     paymentAccepted: 'Cartão de crédito em até 10x sem juros, Pix e dinheiro (condições confirmadas com o vendedor)',
-    sameAs: [STORE.instagram],
+    sameAs: [STORE.instagram, STORE.facebook],
     brand: STORE.brands.map((name) => ({ '@type': 'Brand', name })),
     contactPoint: { '@type': 'ContactPoint', telephone: STORE.phone, contactType: 'sales', areaServed: 'BR', availableLanguage: 'pt-BR' },
   };
@@ -149,7 +150,7 @@ main{max-width:1080px;margin:0 auto;padding:18px 20px 40px}h1{font-family:Georgi
 .card{background:#fff;border:1px solid #e7dfd2;border-radius:14px;padding:14px}.card img{width:100%;height:170px;object-fit:cover;border-radius:10px;background:#f1eadd}.card h3{margin:10px 0 4px;font-size:16px}.card .price{font-size:19px}
 table{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}td,th{padding:9px 14px;border-bottom:1px solid #eee5d5;text-align:left}
 .hero img{max-width:640px;width:100%;border-radius:16px}.gallery{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.gallery img{width:180px;height:140px;object-fit:cover;border-radius:12px;background:#f1eadd}footer{background:#1b2f6b;color:#dbe4f5;padding:26px 20px;margin-top:30px}
-footer a{color:#fff}.wrap{max-width:1080px;margin:0 auto}details{background:#fff;border:1px solid #e7dfd2;border-radius:12px;padding:14px 18px;margin:10px 0}
+footer a{color:#fff}.social{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #ffffff40;border-radius:999px;text-decoration:none;font-weight:600}.social svg{width:19px;height:19px}.wrap{max-width:1080px;margin:0 auto}details{background:#fff;border:1px solid #e7dfd2;border-radius:12px;padding:14px 18px;margin:10px 0}
 summary{font-weight:700;color:#1b2f6b;cursor:pointer}`;
 
 function page({ title, description, canonical, jsonLd, crumbs, body, ogType = 'website', image = `${ORIGIN}/og-eletro-armin.png` }) {
@@ -170,6 +171,7 @@ ${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ''}
 <footer><div class="wrap"><p><strong>Eletro Armin</strong> — ${esc(STORE.slogan)}.<br>
 ${esc(STORE.address.street)}, ${esc(STORE.address.city)}/${esc(STORE.address.region)} ·
 <a href="tel:+555137411802">(51) 3741-1802</a> · <a href="${waLink('Olá! Vim pelo site da Eletro Armin.')}">WhatsApp (51) 99345-8009</a></p>
+<p class="social"><a href="${STORE.instagram}" target="_blank" rel="noopener noreferrer" aria-label="Instagram da Eletro Armin (@eletroarmin)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor" stroke="none"/></svg><span>@eletroarmin</span></a><a href="${STORE.facebook}" target="_blank" rel="noopener noreferrer" aria-label="Facebook da Eletro Armin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1 1-1h2.5V2.5H14c-2.5 0-3.5 1.8-3.5 4v2H8v3.5h2.5v9.5H14V12h2.6l.4-3.5H14Z"/></svg><span>Facebook</span></a></p>
 <p><a href="/colchoes-venancio-aires">Colchões em Venâncio Aires</a> · <a href="/catalogo-completo">Catálogo completo</a> · <a href="/perguntas-frequentes">Perguntas frequentes</a> · <a href="/#/catalogo">Catálogo interativo</a> · <a href="/#/cuidados">Boas práticas</a></p>
 <p class="note">Catálogo online da loja física. Preços e disponibilidade sujeitos à confirmação do vendedor.</p></div></footer>
 </body></html>`;

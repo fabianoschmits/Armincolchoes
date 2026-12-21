@@ -523,3 +523,16 @@ html[data-theme="azul-posts"] .offerinstall{background:#1b2f6b}
 .product .meta,.meta{color:#6e5a41}
 html[data-theme="azul-posts"]{--muted:#44648f}
 html[data-theme="azul-posts"] .eyebrow,html[data-theme="azul-posts"] .care-kicker,html[data-theme="azul-posts"] .catalogintro .eyebrow{color:#b8030f}
+
+/* Redes sociais da loja (2026-12-21): topo desktop, menu do celular e rodape. */
+.header-actions .social-icon svg{width:21px;height:21px}
+.header-actions .social-icon:hover{color:var(--red)}
+.social-title{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin:14px 0 4px}
+.footer .social-links{display:flex;flex-wrap:wrap;gap:8px}
+.footer .social-links a{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 14px;border:1px solid #ffffff40;border-radius:999px;font-size:13px;font-weight:600}
+.footer .social-links a:hover{background:#ffffff1f;color:#fff}
+.footer .social-links svg{width:19px;height:19px;flex:none}
+#mobilepanel .mobile-social{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 0 2px}
+#mobilepanel .mobile-social>span{width:100%;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#mobilepanel .mobile-social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-weight:600}
+#mobilepanel .mobile-social svg{width:19px;height:19px}
