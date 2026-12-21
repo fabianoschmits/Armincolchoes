@@ -536,3 +536,11 @@ html[data-theme="azul-posts"] .eyebrow,html[data-theme="azul-posts"] .care-kicke
 #mobilepanel .mobile-social>span{width:100%;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 #mobilepanel .mobile-social a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;font-weight:600}
 #mobilepanel .mobile-social svg{width:19px;height:19px}
+
+/* Slide das redes sociais mesclado no carrossel de anuncios/promocoes. */
+.socialhero .social-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.socialhero .social-actions .btn{margin:0;flex:0 1 auto;min-height:48px}
+.socialhero .social-actions svg{width:20px;height:20px;flex:none}
+.socialhero .btn.social-alt{background:transparent;color:var(--navy)}
+.socialhero .btn.social-alt:hover{background:var(--navy);color:#fff}
+@media(max-width:650px){.socialhero .social-actions{margin-top:14px}.socialhero .social-actions .btn{flex:1 1 140px;padding:10px 12px}}
