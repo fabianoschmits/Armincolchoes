@@ -757,3 +757,9 @@ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
 .product figure{aspect-ratio:1.32}
 .product h3{line-height:1.3;min-height:2.6em}
 @media(max-width:650px){.product figure{aspect-ratio:1.42}}
+
+/* Espaco variacoes-preco menor (Fabiano 21/12): o link de variacoes tinha
+   altura minima de 44px e o slot vazio do preco anterior reservava mais
+   14px, deixando um vao grande antes do preco. */
+.product .family-link{min-height:24px;line-height:1.25;margin:1px 0 3px;align-self:flex-start}
+.product .price-slot-empty{min-height:4px}
