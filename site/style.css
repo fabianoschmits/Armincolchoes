@@ -714,18 +714,20 @@ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
 .product .card-desc{margin:0;font-size:11px;line-height:1.2;color:var(--muted);overflow-wrap:break-word}
 .product .card-specs{margin:1px 0 0;font-size:10.5px;line-height:1.2;color:var(--muted)}
 .product .card-spec{display:block;overflow-wrap:break-word}
+.product .card-details.expanded{height:auto;overflow:visible}
+.product .card-more{display:inline-block;margin:1px 0 4px;padding:2px 0;border:0;background:none;color:var(--navy,#17365d);font:inherit;font-size:11px;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .product .card-details.lines-4 .card-desc{font-size:10.5px}
 .product .card-details.lines-4 .card-specs{font-size:10px}
 .product .card-details.lines-5 .card-desc{font-size:9.5px}
 .product .card-details.lines-5 .card-specs{font-size:9px}
 .product .card-details.lines-6 .card-desc{font-size:8.5px}
 .product .card-details.lines-6 .card-specs{font-size:8px}
-.product .card-details.lines-7 .card-desc{font-size:8px}
-.product .card-details.lines-7 .card-specs{font-size:7.5px}
-.product .card-details.lines-8 .card-desc,.product .card-details.lines-9 .card-desc{font-size:7.5px}
-.product .card-details.lines-8 .card-specs,.product .card-details.lines-9 .card-specs{font-size:7px}
-.product .card-details.lines-10 .card-desc,.product .card-details.lines-11 .card-desc,.product .card-details.lines-12 .card-desc{font-size:7px;line-height:1.1}
-.product .card-details.lines-10 .card-specs,.product .card-details.lines-11 .card-specs,.product .card-details.lines-12 .card-specs{font-size:6.5px;line-height:1.1}
+.product .card-details.lines-7 .card-desc{font-size:9px}
+.product .card-details.lines-7 .card-specs{font-size:8.5px}
+.product .card-details.lines-8 .card-desc,.product .card-details.lines-9 .card-desc{font-size:9px}
+.product .card-details.lines-8 .card-specs,.product .card-details.lines-9 .card-specs{font-size:8.5px}
+.product .card-details.lines-10 .card-desc,.product .card-details.lines-11 .card-desc,.product .card-details.lines-12 .card-desc{font-size:9px;line-height:1.15}
+.product .card-details.lines-10 .card-specs,.product .card-details.lines-11 .card-specs,.product .card-details.lines-12 .card-specs{font-size:8.5px;line-height:1.15}
 .product .family-link{margin-bottom:2px}
 .product .body{padding-top:6px;padding-bottom:6px}
 .product .price{line-height:1.15}
@@ -742,12 +744,12 @@ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
  .product .card-details.lines-5 .card-specs{font-size:8.5px}
  .product .card-details.lines-6 .card-desc{font-size:8px}
  .product .card-details.lines-6 .card-specs{font-size:7.5px}
- .product .card-details.lines-7 .card-desc{font-size:7.5px}
- .product .card-details.lines-7 .card-specs{font-size:7px}
- .product .card-details.lines-8 .card-desc,.product .card-details.lines-9 .card-desc{font-size:7px}
- .product .card-details.lines-8 .card-specs,.product .card-details.lines-9 .card-specs{font-size:6.5px}
- .product .card-details.lines-10 .card-desc,.product .card-details.lines-11 .card-desc,.product .card-details.lines-12 .card-desc{font-size:6.5px;line-height:1.1}
- .product .card-details.lines-10 .card-specs,.product .card-details.lines-11 .card-specs,.product .card-details.lines-12 .card-specs{font-size:6px;line-height:1.1}
+ .product .card-details.lines-7 .card-desc{font-size:8.5px}
+ .product .card-details.lines-7 .card-specs{font-size:8px}
+ .product .card-details.lines-8 .card-desc,.product .card-details.lines-9 .card-desc{font-size:8.5px}
+ .product .card-details.lines-8 .card-specs,.product .card-details.lines-9 .card-specs{font-size:8px}
+ .product .card-details.lines-10 .card-desc,.product .card-details.lines-11 .card-desc,.product .card-details.lines-12 .card-desc{font-size:8.5px;line-height:1.15}
+ .product .card-details.lines-10 .card-specs,.product .card-details.lines-11 .card-specs,.product .card-details.lines-12 .card-specs{font-size:8px;line-height:1.15}
  .product .body{padding-bottom:2px}
  .product .meta{min-height:12px}
 }
