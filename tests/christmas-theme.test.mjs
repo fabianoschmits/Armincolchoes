@@ -52,8 +52,7 @@ test('christmas decorations, admin selector, anti-flash and migration are presen
   readFile(new URL('../supabase/migrations/20261215000300_store_theme_celebration.sql',import.meta.url),'utf8')]);
  assert.match(css,/html\[data-christmas="on"\] \.topline:after/);
  assert.match(css,/html\[data-christmas="on"\] \.logo:before/);
- assert.match(css,/html\[data-christmas="on"\] body:after/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\]/);
+ assert.doesNotMatch(css,/armin-snow/);
  assert.match(css,/pointer-events:none/);
  assert.match(index,/t\.christmas===true/);
  assert.match(admin,/Tema principal/);
@@ -75,7 +74,6 @@ test('christmas decorations reach cards, titles, banners and footer without bloc
  // Decorations never intercept touches and twinkle stops with reduced motion.
  assert.match(css,/\.product figure:before\{[^}]*pointer-events:none/);
  assert.match(css,/\.product figure:before\{[^}]*pisca\.svg/);
- assert.match(css,/prefers-reduced-motion:reduce\)\{\s*html\[data-christmas="on"\] body:after,html\[data-christmas=\"on\"\]:after\{animation:none\}/);
 });
 
 test('christmas v2: garland/lights overlay library, wreath assets and MIT attribution',async()=>{
@@ -136,11 +134,7 @@ test('individual bulbs twinkle inside pisca.svg, never the whole cord as a block
  assert.match(css,/html\[data-christmas="on"\] \.section-head\{position:relative;padding-bottom:36px\}/);
  assert.match(css,/html\[data-christmas="on"\] \.section-head:after\{[^}]*left:0;right:0;[^}]*background:url\(\/natal\/pisca\.svg\) repeat-x/);
  assert.doesNotMatch(css,/\.section-head:after\{[^}]*festao/);
- // Snow is transform-only (composited) and pauses when the tab is hidden.
- assert.match(css,/@keyframes armin-snow-far\{0%\{transform:translate3d/);
- assert.match(css,/@keyframes armin-snow-near\{0%\{transform:translate3d/);
- assert.doesNotMatch(css,/armin-snow[^}]*background-position/);
- assert.match(css,/html\.anim-paused\[data-christmas="on"\] body:after,html\.anim-paused\[data-christmas=\"on\"\]:after\{animation-play-state:paused\}/);
+ // Sem neve: Fabiano mandou retirar do site e da TV (21/12).
 });
 
 test('section titles: light cord under the name, no garland bar and no sprig',async()=>{

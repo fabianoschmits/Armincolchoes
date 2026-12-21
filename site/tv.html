@@ -116,8 +116,6 @@ html[data-tv-celebration="natal"] .stage{padding-top:calc(var(--lights-h) + .6vh
    (sem fade), trechos com ritmo proprio para piscar aleatorio e mais forte. */
 .celebration .lights .glow{position:absolute;top:0;left:0;right:0;height:calc(var(--lights-h) + 44px);background:url(/natal/pisca-tv.svg) repeat-x top center/auto var(--lights-h);filter:brightness(1.4) saturate(1.45) drop-shadow(0 0 5px rgba(255,214,10,.9)) drop-shadow(0 0 11px rgba(239,35,60,.7)) drop-shadow(0 0 17px rgba(46,196,182,.55));animation:piscaGlow 1.4s steps(1,end) infinite}
 @keyframes piscaGlow{0%,58%{opacity:1}59%,100%{opacity:0}}
-.celebration .snow{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.85) 1.6px,transparent 1.8px),radial-gradient(rgba(255,255,255,.6) 1.1px,transparent 1.3px);background-size:190px 190px,130px 130px;animation:snowfall 14s linear infinite;opacity:.4}
-@keyframes snowfall{from{background-position:0 -190px,40px -130px}to{background-position:30px 0,-20px 0}}
 @media (max-aspect-ratio:1/1){.stage{padding-left:max(4vw,env(safe-area-inset-left));padding-right:max(4vw,env(safe-area-inset-right))}header{gap:3vw;padding:0}.headline{font-size:clamp(19px,5.4vw,36px);margin-right:1vw}main{grid-template-columns:1fr;grid-template-rows:1.05fr .95fr;gap:1.6vh}.photo{max-height:none}.price{font-size:clamp(42px,min(11vw,9vh),110px)}.promo .price{font-size:clamp(46px,min(12vw,10vh),120px)}h1{font-size:clamp(28px,min(7vw,5.4vh),64px)}.pricebox{margin-top:2vh}.interstitial{padding:5vh 7vw}.interstitial h2{font-size:clamp(34px,min(9vw,7vh),72px)}.interstitial .support{font-size:clamp(17px,4.4vw,30px)}}
 @media (min-aspect-ratio:1/1) and (max-height:620px){main{grid-template-columns:1.5fr 1fr;gap:2vw;padding-top:.6vh}header img{height:min(56px,10vh)}.headline{font-size:clamp(17px,min(3vw,7.4vh),40px)}h1{font-size:clamp(24px,min(3.8vw,8.5vh),64px);margin-top:1vh}.meta{margin-top:.8vh}.price{font-size:clamp(38px,min(5.6vw,13vh),100px)}.promo .price{font-size:clamp(42px,min(6.4vw,15vh),120px)}.pricebox{margin-top:1.6vh}.promo .pricebox{padding:1.2vh 1.4vw}.brand::after{margin-top:6px}.save{display:none}.interstitial{padding:3.4vh 5vw}.interstitial .rule{margin:1.4vh auto}.interstitial h2{font-size:clamp(30px,min(4.6vw,10vh),72px)}.interstitial .support{margin-top:1.4vh;font-size:clamp(15px,min(2vw,4.4vh),30px)}}
 body.preview #fullscreen{display:none}
@@ -134,7 +132,7 @@ body.preview #fullscreen{display:none}
   </header>
   <main id="main"><div class="message">Carregando a vitrine…</div></main>
 </div>
-<div class="celebration" aria-hidden="true"><div class="snow"></div><div class="lights"></div></div>
+<div class="celebration" aria-hidden="true"><div class="lights"></div></div>
 <div class="progress" id="progress"></div>
 <button id="fullscreen" type="button">⛶ Tela cheia</button>
 <script>
