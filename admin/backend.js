@@ -457,6 +457,22 @@ export function createAdminBackend(config, { client: suppliedClient, request = f
     saveDeliveryRegion(data){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;const response=await client.rpc('admin_save_delivery_region',{p_region:validateRegion(data)});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
     loadStoreSettings(){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;const response=await client.from('store_settings').select('*').eq('id',true).maybeSingle();assertCurrent(generation);if(response.error)throw response.error;return response.data||{};});},
     saveStoreSettings(data){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;const response=await client.rpc('admin_save_store_settings',{p_settings:validateStoreSettings(data)});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
+    uploadCarouselImage(file) {
+      return run(async () => {
+        await requireIdentity();
+        const generation = authGeneration;
+        const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file?.type];
+        if (!extension || typeof file?.size !== 'number' || file.size <= 0 || file.size > 8 * 1024 * 1024 || typeof file.arrayBuffer !== 'function') throw failure('VALIDATION');
+        const path = `carrossel/${crypto.randomUUID()}.${extension}`;
+        const response = await client.storage.from('armin-products').upload(path, file, { upsert: false, contentType: file.type, cacheControl: '31536000' });
+        assertCurrent(generation);
+        if (response.error) throw response.error;
+        const { data } = client.storage.from('armin-products').getPublicUrl(path);
+        if (!data?.publicUrl) throw failure('NETWORK');
+        return data.publicUrl;
+      });
+    },
+
     loadHomeCarousel(){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.from('store_settings').select('home_carousel_slides').eq('id',true).maybeSingle();assertCurrent(generation);if(response.error)throw response.error;return Array.isArray(response.data?.home_carousel_slides)?response.data.home_carousel_slides:[];});},
     saveHomeCarousel(slides,productIds){return run(async()=>{await requireIdentity();const generation=authGeneration;const response=await client.rpc('staff_save_home_carousel',{p_slides:slides,p_product_ids:productIds});assertCurrent(generation);if(response.error)throw response.error;return response.data;});},
     loadStatistics(days=30){return run(async()=>{await requireIdentity('admin');const generation=authGeneration;if(![7,30,90].includes(days))throw failure('VALIDATION');const response=await client.rpc('admin_catalog_statistics',{p_days:days});assertCurrent(generation);if(response.error)throw response.error;return response.data||{};});},

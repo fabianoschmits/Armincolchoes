@@ -1069,3 +1069,7 @@ dialog .admin-dialog-actions.editor-exit-actions .btn{width:100%;min-width:0;whi
  .hc-preview-photo{min-height:165px;order:2}
  .hc-head-actions .btn{flex:1}
 }
+
+.hc-photo-field{display:grid;gap:8px}
+.hc-photo-preview{width:100%;aspect-ratio:16/9;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:#dbe9f5}
+.hc-photo-upload{display:grid;gap:6px}

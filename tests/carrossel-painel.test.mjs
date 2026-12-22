@@ -33,3 +33,23 @@ test('site monta slides salvos e migration valida equipe e publicados', async ()
   assert.match(sql, /listing_state='announced'/);
   assert.match(sql, /home_carousel_slides/);
 });
+
+test('slide nao-anuncio aceita foto personalizada enviada pela equipe', async () => {
+  const commercial = await read('admin/commercial.js');
+  for (const text of ['Subir foto personalizada','data-carousel-photo-upload','uploadCarouselImage','Foto personalizada enviada'])
+    assert.ok(commercial.includes(text), text);
+  const backend = await read('admin/backend.js');
+  assert.match(backend, /uploadCarouselImage/);
+  assert.match(backend, /armin-products/);
+  assert.match(backend, /carrossel\//);
+  const sql = await read('supabase/migrations/20261222000200_carrossel_foto_personalizada.sql');
+  assert.match(sql, /armin-products/);
+  assert.match(sql, /is_staff\(\)/);
+  assert.match(sql, /carrossel\//);
+});
+
+test('salvar carrossel nao usa DELETE sem WHERE (safeupdate da API)', async () => {
+  const sql = await read('supabase/migrations/20261222000300_carrossel_salvar_delete_where.sql');
+  assert.match(sql, /delete from public\.carousel_highlights where true;/);
+  assert.doesNotMatch(sql, /delete from public\.carousel_highlights;/);
+});

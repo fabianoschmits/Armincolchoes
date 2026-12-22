@@ -336,7 +336,11 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
      +'<label class="field">Destino do botão<select name="button_url">'+destOptions(s.button_url)+'</select></label>'
      +field('button2_label','Texto do segundo botão (opcional)',s.button2_label,'text','maxlength="40"')
      +'<label class="field">Destino do segundo botão<select name="button2_url">'+destOptions(s.button2_url)+'</select></label>'
-     +'<label class="field full">Foto do slide<select name="image_url">'+photoOptions+'</select></label>'
+     +'<div class="field full hc-photo-field"><span>Foto do slide</span>'
+     +'<img class="hc-photo-preview" data-carousel-photo-preview src="'+esc(s.image_url||'/home/hero.svg')+'" alt="Foto atual do slide">'
+     +'<label class="upload hc-photo-upload">Subir foto personalizada<input type="file" data-carousel-photo-upload accept="image/png,image/jpeg,image/webp"><small>JPEG, PNG ou WebP · até 8 MiB. A foto enviada passa a ser a foto deste slide.</small></label>'
+     +'<small class="form-help" data-carousel-photo-status role="status"></small></div>'
+     +'<label class="field full">Ou usar foto de um anúncio<select name="image_url">'+photoOptions+'</select></label>'
      +field('image_url_custom','Ou endereço de outra foto (opcional)','','url','maxlength="500" placeholder="https://…"'))
    +formSection('Exibição',
      field('seconds','Tempo na tela (segundos)',s.seconds??7,'number','min="3" max="20" step="1" required')
@@ -431,6 +435,24 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   if(['tv_mode','tv_theme','tv_celebration','tv_seconds','tv_message_seconds','tv_message_every'].includes(event.target.name)||event.target.dataset?.tvMessageField!==undefined&&event.target.form?.id==='commercial-settings'){if(event.target.name==='tv_mode'){const picker=event.target.form.querySelector('[data-tv-picker]');if(picker)picker.hidden=event.target.value!=='selecionados';}sendTvPreview();return;}
   const tvId=event.target.dataset?.tvProduct;
   if(tvId){if(event.target.checked){if(!tvOrdered.includes(tvId))tvOrdered.push(tvId);}else tvOrdered=tvOrdered.filter(value=>value!==tvId);refreshTv();return;}
+  if(event.target.dataset?.carouselPhotoUpload!==undefined){
+   const file=event.target.files?.[0];if(!file)return;
+   const form=event.target.form,status=form?.querySelector('[data-carousel-photo-status]'),preview=form?.querySelector('[data-carousel-photo-preview]'),submit=form?.querySelector('[type="submit"]');
+   if(status)status.textContent='Enviando foto…';if(submit)submit.disabled=true;
+   void backend.uploadCarouselImage(file).then(url=>{
+    const select=form.elements.image_url;let option=[...select.options].find(o=>o.value===url);
+    if(!option){option=new Option('Foto personalizada enviada',url);select.append(option);}
+    select.value=url;form.elements.image_url_custom.value='';
+    if(preview)preview.src=url;
+    if(status)status.textContent='Foto enviada. Toque em “Aplicar no carrossel” e depois salve o carrossel.';
+   }).catch(error=>{if(status)status.textContent='';notify(error.message||'Não foi possível enviar a foto.',true);})
+    .finally(()=>{if(submit)submit.disabled=false;event.target.value='';});
+   return;
+  }
+  if(event.target.name==='image_url'&&event.target.form?.id==='commercial-carousel-slide'){
+   const preview=event.target.form.querySelector('[data-carousel-photo-preview]');
+   if(preview)preview.src=event.target.value||'/home/hero.svg';return;
+  }
   const id=event.target.dataset?.collectionProduct;if(!id)return;if(event.target.checked&&ordered.length>=30){event.target.checked=false;notify('O catálogo pode ter até 30 produtos.');return;}collectionSelection.toggle(id,event.target.checked);const selected=new Set(collectionSelection.snapshot().ids);ordered=ordered.filter(id=>selected.has(id));for(const next of selected)if(!ordered.includes(next))ordered.push(next);renderCollectionChoice();
  });
  document.addEventListener('click',event=>{
