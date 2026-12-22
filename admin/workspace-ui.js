@@ -17,6 +17,7 @@ const GROUPS = [
   {route:'familias',label:'Famílias de produtos',icon:'layers'}
  ]},
  {id:'divulgacao',label:'Divulgação',items:[
+  {route:'carrossel',label:'Carrossel da página inicial',icon:'gallery'},
   {route:'colecoes',label:'Catálogos personalizados',icon:'book-open'},
   {route:'vitrine',label:'Propagandas de Vitrine',icon:'tv',adminOnly:true}
  ]},
@@ -37,7 +38,7 @@ const TITLES = {
  inicio:'Visão geral',anuncios:'Anúncios da loja',estoque:'Estoque',
  rascunhos:'Rascunhos',pausados:'Arquivados','sem-estoque':'Sem estoque',excluidos:'Excluídos',
  marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',
- colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',
+ carrossel:'Carrossel da página inicial',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',
  configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine',equipe:'Equipe',logs:'Logs e auditoria',
  perfil:'Editar perfil',senha:'Trocar senha',novo:'Novo anúncio',editar:'Editar anúncio'
 };
@@ -95,6 +96,7 @@ const ICONS = {
  archive:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
  'package-x':'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m14.5 9.5-5 5"/><path d="m9.5 9.5 5 5"/>',
  trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+ gallery:'<rect x="2" y="3" width="20" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
  tv:'<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'
 };
 

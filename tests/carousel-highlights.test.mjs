@@ -37,10 +37,14 @@ test('normalizeCatalog parses carousel_position and storefront carousel renders 
 
   const source = await readFile(new URL('../site/app.js', import.meta.url), 'utf8');
   const generated = buildStorefront(source, config);
-  const start = generated.indexOf('function originalHero(');
+  const start = generated.indexOf('const defaultCarouselSlides=');
   const end = generated.indexOf('\nfunction home(', start);
   const ctx = vm.createContext({
     products: rows,
+    storeSettings: {},
+    sizes: {Solteiro:'88 × 188',Casal:'138 × 188',Queen:'158 × 198',King:'193 × 203'},
+    productDimensions: p => ({Solteiro:'88 × 188',Casal:'138 × 188',Queen:'158 × 198',King:'193 × 203'})[p.size],
+    icon: n => '<svg data-icon="'+n+'"></svg>',
     hero: '/hero.jpg',
     esc: x => x,
     brl: v => 'R$ ' + v,
@@ -51,7 +55,7 @@ test('normalizeCatalog parses carousel_position and storefront carousel renders 
   vm.runInContext(generated.slice(start, end), ctx);
 
   const html = ctx.carouselHTML();
-  assert.match(html, /aria-label="Principal"/);
+  assert.match(html, /aria-label="Sono de qualidade transforma o seu dia\."/);
   assert.match(html, /aria-label="Primeiro"/);
   assert.match(html, /aria-label="Segundo"/);
   assert.doesNotMatch(html, /Indisponível/);

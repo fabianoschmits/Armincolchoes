@@ -8,7 +8,7 @@ import {panelSkeleton} from './skeletons.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const currency=value=>value==null?'Consulte o vendedor':Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const productCurrency=value=>Number(value)>1?currency(value):'Consultar preço';
-const labels={marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine'};
+const labels={carrossel:'Carrossel da página inicial',marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine'};
 const adminRoutes=new Set(['estatisticas','configuracoes','vitrine']);
 const field=(name,label,value='',type='text',extra='')=>'<label class="field">'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
 const area=(name,label,value='',max=2000)=>'<label class="field full">'+label+'<textarea name="'+name+'" maxlength="'+max+'">'+esc(value)+'</textarea></label>';
@@ -201,6 +201,168 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   const empty=(data.totals&&Object.values(data.totals).some(value=>Number(value)>0))?'':'<p class="form-help stats-note"><strong>Ainda não há registros neste período.</strong> As estatísticas só contam visitantes que aceitam os cookies estatísticos no aviso de privacidade do site; por isso os números tendem a ser menores que o total de visitas.</p>';
   return '<section class="management-page stats-page">'+heading(labels.estatisticas,'Acompanhe o interesse dos visitantes nos produtos e catálogos.')+tabNav+'<form id="commercial-stats" class="management-toolbar stats-toolbar"><label class="field">Período<select name="days">'+[7,30,90].map(days=>'<option value="'+days+'" '+(statsDays===days?'selected':'')+'>'+days+' dias</option>').join('')+'</select></label><button class="btn out" type="submit">Atualizar</button></form>'+empty+cards+charts+'<p class="audit-note">Cliques no WhatsApp indicam interesse, sem confirmar envio de mensagens, vendas ou faturamento. Os indicadores respeitam o consentimento e as preferências de privacidade dos visitantes; prévias administrativas não são contabilizadas e eventos brutos têm retenção limitada.</p></section>';
  }
+ // ---- Carrossel da pagina inicial (Divulgacao) ----
+ // Slides fixos/exclusivos vem de store_settings.home_carousel_slides;
+ // anuncios vem de carousel_position (catalog_showcase). A lista unificada
+ // abaixo e a ordem que o cliente ve; salvar grava os dois lados juntos.
+ let carouselItems=[],carouselPreviewIndex=0,carouselDirty=false,carouselSearch='';
+ const carouselKindLabel={principal:'Slide principal (padrão)',redes:'Redes sociais (padrão)',exclusivo:'Slide exclusivo',produto:'Anúncio publicado'};
+ const carouselDefaults=[
+  {id:'principal',kind:'principal',active:true,after_products:0,eyebrow:'O conforto que você merece',title:'Sono de qualidade transforma o seu dia.',text:'Colchões que combinam tecnologia, conforto e durabilidade.',button_label:'Conhecer colchões',button_url:'#/catalogo',button2_label:'',button2_url:'',image_url:'',seconds:8,show_anniv:true},
+  {id:'redes',kind:'redes',active:true,after_products:2,eyebrow:'Siga a Eletro Armin',title:'Novidades e ofertas toda semana.',text:'Acompanhe promoções, lançamentos e dicas da loja no Instagram e no Facebook.',button_label:'@eletroarmin',button_url:'https://www.instagram.com/eletroarmin/',button2_label:'Facebook',button2_url:'https://www.facebook.com/eletroarmin/',image_url:'',seconds:7,show_anniv:true}];
+ function buildCarouselItems(fixedSlides){
+  const fixed=(Array.isArray(fixedSlides)&&fixedSlides.length?fixedSlides:carouselDefaults)
+   .filter(s=>s&&['principal','redes','exclusivo'].includes(s.kind))
+   .map(s=>({key:'slide-'+s.id,kind:s.kind,slide:{...s}}));
+  for(const def of carouselDefaults)if(!fixed.some(item=>item.kind===def.kind))fixed.push({key:'slide-'+def.id,kind:def.kind,slide:{...def}});
+  const offers=publicProducts.filter(p=>Number.isInteger(p.carousel_position)&&p.carousel_position>=1)
+   .sort((a,b)=>a.carousel_position-b.carousel_position)
+   .map(p=>({key:'produto-'+p.id,kind:'produto',productId:p.id}));
+  const items=[];
+  for(let i=0;i<=offers.length;i++){
+   for(const item of fixed)if(Math.min(offers.length,Math.max(0,Number(item.slide.after_products)||0))===i)items.push(item);
+   if(i<offers.length)items.push(offers[i]);
+  }
+  return items;
+ }
+ const carouselProduct=item=>publicProducts.find(p=>p.id===item.productId);
+ function carouselItemTitle(item){return item.kind==='produto'?(carouselProduct(item)?.name||'Anúncio'):item.slide.title;}
+ function carouselItemImage(item){return item.kind==='produto'?(carouselProduct(item)?.img||'/fallback.svg'):(item.slide.image_url||'/home/hero.svg');}
+ function carouselPreviewSlide(item){
+  if(item.kind==='produto'){const p=carouselProduct(item);if(!p)return '<div class="hc-preview-copy"><h3>Anúncio não encontrado</h3></div>';
+   const offer=Number(p.old)>Number(p.price)&&Number(p.price)>1;
+   return '<div class="hc-preview-copy"><span class="hc-preview-eyebrow">'+(offer?'Oferta especial':'Destaque')+(p.brand?' · '+esc(p.brand):'')+'</span><h3>'+esc(p.name)+'</h3><span class="hc-preview-line"></span><p>'+esc(p.description||'')+'</p>'
+    +(offer?'<span class="hc-preview-old">De '+productCurrency(p.old)+'</span>':'')
+    +'<strong class="hc-preview-price">'+productCurrency(p.price)+'</strong>'
+    +(Number(p.price)>1?'<span class="hc-preview-install">ou 10x de '+currency(Number(p.price)/10)+' sem juros</span>':'')
+    +'<span class="hc-preview-btn">'+(offer?'Conhecer oferta':'Conhecer destaque')+' →</span>'
+    +(!p.available?'<small class="hc-preview-warn">Sem estoque no momento: não aparece no site até repor.</small>':'')+'</div>'
+    +'<div class="hc-preview-photo"><img src="'+esc(p.img||'/fallback.svg')+'" alt=""><span class="hc-preview-anniv"><strong>40</strong> anos<small>DESDE 1986</small></span></div>';}
+  const s=item.slide;
+  const btn=(label,url,alt)=>label&&url?'<span class="hc-preview-btn'+(alt?' alt':'')+'">'+esc(label)+'</span>':'';
+  return '<div class="hc-preview-copy">'+(s.eyebrow?'<span class="hc-preview-eyebrow">'+esc(s.eyebrow)+'</span>':'')
+   +'<h3>'+esc(s.title)+'</h3><span class="hc-preview-line"></span>'+(s.text?'<p>'+esc(s.text)+'</p>':'')
+   +'<span class="hc-preview-actions">'+btn(s.button_label,s.button_url)+btn(s.button2_label,s.button2_url,true)+'</span></div>'
+   +'<div class="hc-preview-photo"><img src="'+esc(s.image_url||'/home/hero.svg')+'" alt="">'
+   +(s.show_anniv!==false?'<span class="hc-preview-anniv"><strong>40</strong> anos<small>DESDE 1986</small></span>':'')+'</div>';
+ }
+ function carouselPage(){
+  const visible=carouselItems.filter(item=>item.kind==='produto'||item.slide.active!==false);
+  if(carouselPreviewIndex>=visible.length)carouselPreviewIndex=Math.max(0,visible.length-1);
+  const previewItem=visible[carouselPreviewIndex];
+  const rowsHtml=carouselItems.map((item,index)=>{
+   const hidden=item.kind!=='produto'&&item.slide.active===false;
+   const sub=item.kind==='produto'?[carouselProduct(item)?.brand,carouselProduct(item)?.size,carouselProduct(item)?.available?productCurrency(carouselProduct(item)?.price):'Sem estoque'].filter(Boolean).join(' · ')
+    :carouselKindLabel[item.kind]+(hidden?' · oculto no site':'');
+   return '<article class="hc-row'+(hidden?' is-hidden':'')+'">'
+    +'<button type="button" class="hc-row-main" data-commercial-action="hc-preview" data-id="'+esc(item.key)+'" aria-label="Ver na prévia: '+esc(carouselItemTitle(item))+'">'
+    +'<img src="'+esc(carouselItemImage(item))+'" alt="" loading="lazy"><span><strong>'+(index+1)+'. '+esc(carouselItemTitle(item))+'</strong><small>'+esc(sub)+'</small></span></button>'
+    +'<div class="hc-row-actions">'
+    +button('↑','data-commercial-action="carousel-up" data-id="'+esc(item.key)+'" aria-label="Mover para cima" '+(index===0?'disabled':''))
+    +button('↓','data-commercial-action="carousel-down" data-id="'+esc(item.key)+'" aria-label="Mover para baixo" '+(index===carouselItems.length-1?'disabled':''))
+    +button('Editar','data-commercial-action="carousel-edit" data-id="'+esc(item.key)+'"')
+    +(item.kind==='principal'||item.kind==='redes'
+      ?button(hidden?'Mostrar':'Ocultar','data-commercial-action="carousel-toggle" data-id="'+esc(item.key)+'"')
+      :button('Remover','data-commercial-action="carousel-remove" data-id="'+esc(item.key)+'"'))
+    +'</div></article>';}).join('');
+  return '<section class="management-page carousel-page">'
+   +heading(labels.carrossel,'Slides que passam na página inicial da loja, na ordem abaixo. Toque em um slide da prévia para editar.',
+     '<div class="hc-head-actions">'+button('+ Adicionar anúncio publicado','data-commercial-action="carousel-add-product"',true)
+     +button('+ Criar slide exclusivo','data-commercial-action="carousel-new"')+'</div>')
+   +'<div class="card hc-list-card"><div class="listheading"><h2>Ordem no carrossel</h2><small>'+visible.length+' slide(s) visível(is)'+(carouselDirty?' · alterações não salvas':'')+'</small></div>'
+   +'<div class="hc-rows">'+rowsHtml+'</div>'
+   +'<p class="form-help">Os slides padrão (principal e redes sociais) podem ser editados e ocultados, mas não excluídos. Anúncio removido aqui continua publicado na loja, só sai do carrossel.</p></div>'
+   +'<div class="card hc-preview-card"><div class="listheading"><h2>Como está no site</h2><small>Toque no slide para editar</small></div>'
+   +(previewItem?'<button type="button" class="hc-preview" data-commercial-action="carousel-edit" data-id="'+esc(previewItem.key)+'" aria-label="Editar slide: '+esc(carouselItemTitle(previewItem))+'">'+carouselPreviewSlide(previewItem)+'</button>'
+     +'<div class="hc-preview-nav"><button type="button" class="btn out small" data-commercial-action="carousel-prev" aria-label="Slide anterior">‹ Anterior</button>'
+     +'<span class="hc-preview-dots">'+visible.map((item,i)=>'<button type="button" data-commercial-action="carousel-dot" data-id="'+i+'" aria-label="Slide '+(i+1)+': '+esc(carouselItemTitle(item))+'" aria-current="'+(i===carouselPreviewIndex)+'"></button>').join('')+'</span>'
+     +'<button type="button" class="btn out small" data-commercial-action="carousel-next" aria-label="Próximo slide">Próximo ›</button></div>'
+     :'<p class="management-empty">Nenhum slide visível. Mostre um slide padrão ou adicione um anúncio.</p>')
+   +'</div>'+pageError
+   +'<div class="admin-dialog-actions hc-savebar">'
+   +'<span class="hc-dirty" role="status">'+(carouselDirty?'Alterações não salvas':'Tudo salvo')+'</span>'
+   +button('Cancelar','data-commercial-action="carousel-cancel" '+(carouselDirty?'':'disabled'))
+   +'<button type="button" class="btn" data-commercial-action="carousel-save" '+(carouselDirty?'':'disabled')+'>Salvar carrossel</button></div>'
+   +'</section>';
+ }
+ function markCarouselDirtyPreview(item){const visible=carouselItems.filter(row=>row.kind==='produto'||row.slide.active!==false);const index=visible.findIndex(row=>row.key===item.key);if(index>=0){carouselPreviewIndex=index;refreshCarousel();}}
+ function refreshCarousel(){if(route==='carrossel')main.innerHTML=carouselPage();}
+ function markCarouselDirty(previewKey){
+  carouselDirty=true;
+  const visible=carouselItems.filter(item=>item.kind==='produto'||item.slide.active!==false);
+  const index=visible.findIndex(item=>item.key===previewKey);
+  if(index>=0)carouselPreviewIndex=index;
+  refreshCarousel();
+ }
+ function openCarouselProductPicker(){
+  carouselSearch='';
+  showDialog(dialogHead('Adicionar anúncio ao carrossel','Somente anúncios publicados na loja. Toque para adicionar no fim da lista.')
+   +'<div class="form"><label class="field full">Buscar anúncio<input id="carousel-search" type="search" placeholder="Nome, marca, código ou tamanho"></label>'
+   +'<div id="hc-picklist"></div>'+errorBox
+   +'<div class="admin-dialog-actions">'+button('Fechar','data-close')+'</div></div>');
+  renderCarouselPicker();
+ }
+ function renderCarouselPicker(){
+  const target=dialog.querySelector('#hc-picklist');if(!target)return;
+  const inCarousel=new Set(carouselItems.filter(i=>i.kind==='produto').map(i=>i.productId));
+  const term=carouselSearch.toLocaleLowerCase('pt-BR');
+  const visible=publicProducts.filter(p=>!inCarousel.has(p.id)
+   &&[p.name,p.brand,p.sku,p.size].join(' ').toLocaleLowerCase('pt-BR').includes(term)).slice(0,60);
+  target.innerHTML='<div class="collection-picklist hc-picklist">'
+   +(visible.map(p=>'<button type="button" class="hc-choice" data-commercial-action="carousel-pick" data-id="'+esc(p.id)+'">'
+     +'<img src="'+esc(p.img||'/fallback.svg')+'" alt="" loading="lazy"><span><strong>'+esc(p.name)+'</strong><small>'
+     +esc([p.brand,p.size,p.sku?'Código '+p.sku:''].filter(Boolean).join(' · '))+' · '
+     +(p.available?productCurrency(p.price):'Sem estoque')+'</small></span><span class="hc-choice-add">Adicionar</span></button>').join('')
+     ||'<p class="management-empty">Nenhum anúncio publicado fora do carrossel com essa busca.</p>')+'</div>';
+ }
+ function openCarouselSlideEditor(item){
+  const s=item.slide;
+  const destinations=[['#/catalogo','Catálogo de colchões'],['#/catalogo?oferta=1','Ofertas'],['#/catalogo?cat=Camas%20Box','Camas box'],
+   ['https://www.instagram.com/eletroarmin/','Instagram da loja'],['https://www.facebook.com/eletroarmin/','Facebook da loja'],
+   ['https://wa.me/5551993458009','WhatsApp da loja']];
+  const destOptions=value=>'<option value="">Sem botão</option>'+destinations.map(([url,label])=>'<option value="'+esc(url)+'" '+(value===url?'selected':'')+'>'+esc(label)+'</option>').join('')
+   +(value&&!destinations.some(([url])=>url===value)?'<option value="'+esc(value)+'" selected>Destino atual</option>':'');
+  const photoOptions='<option value="">Foto padrão da loja</option>'+publicProducts.filter(p=>p.img).slice(0,94)
+   .map(p=>'<option value="'+esc(p.img)+'" '+(s.image_url===p.img?'selected':'')+'>Foto: '+esc(p.name)+'</option>').join('')
+   +(s.image_url&&!publicProducts.some(p=>p.img===s.image_url)?'<option value="'+esc(s.image_url)+'" selected>Foto atual</option>':'');
+  showDialog(dialogHead('Editar '+(item.kind==='exclusivo'?'slide exclusivo':carouselKindLabel[item.kind].toLocaleLowerCase('pt-BR')),'O texto aparece no carrossel da página inicial do jeito que está aqui.')
+   +'<form id="commercial-carousel-slide" class="form" data-key="'+esc(item.key)+'">'
+   +formSection('Texto do slide',
+     field('eyebrow','Chamada pequena (acima do título)',s.eyebrow,'text','maxlength="60"')
+     +field('title','Título',s.title,'text','required maxlength="120"')
+     +area('text','Texto abaixo do título',s.text,300))
+   +formSection('Botões e foto',
+     field('button_label','Texto do botão',s.button_label,'text','maxlength="40"')
+     +'<label class="field">Destino do botão<select name="button_url">'+destOptions(s.button_url)+'</select></label>'
+     +field('button2_label','Texto do segundo botão (opcional)',s.button2_label,'text','maxlength="40"')
+     +'<label class="field">Destino do segundo botão<select name="button2_url">'+destOptions(s.button2_url)+'</select></label>'
+     +'<label class="field full">Foto do slide<select name="image_url">'+photoOptions+'</select></label>'
+     +field('image_url_custom','Ou endereço de outra foto (opcional)','','url','maxlength="500" placeholder="https://…"'))
+   +formSection('Exibição',
+     field('seconds','Tempo na tela (segundos)',s.seconds??7,'number','min="3" max="20" step="1" required')
+     +check('active','Slide visível no site',s.active!==false)
+     +check('show_anniv','Mostrar selo “40 anos” sobre a foto',s.show_anniv!==false))
+   +errorBox+'<div class="admin-dialog-actions">'+button('Cancelar','data-close')
+   +'<button class="btn" type="submit">Aplicar no carrossel</button></div></form>');
+ }
+ function openCarouselProductEditor(item){
+  const p=carouselProduct(item);if(!p)return;
+  showDialog(dialogHead('Anúncio no carrossel',p.name)
+   +'<div class="form"><div class="hc-preview hc-preview-static">'+carouselPreviewSlide(item)+'</div>'
+   +'<p class="form-help">Preço, foto e descrição vêm do anúncio publicado. Para mudar, edite o anúncio; para tirar do carrossel, remova aqui (o anúncio continua na loja).</p>'
+   +errorBox+'<div class="admin-dialog-actions">'+button('Fechar','data-close')
+   +button('Remover do carrossel','data-commercial-action="carousel-remove" data-id="'+esc(item.key)+'"')
+   +'<a class="btn" href="#/editar/'+esc(p.id)+'">Editar anúncio</a></div></div>');
+ }
+ async function saveCarousel(){
+  const slides=[];let productsBefore=0;const productIds=[];
+  for(const item of carouselItems){
+   if(item.kind==='produto'){productIds.push(item.productId);productsBefore++;}
+   else slides.push({...item.slide,after_products:productsBefore});
+  }
+  await backend.saveHomeCarousel(slides,productIds);
+  carouselDirty=false;
+ }
  async function render(next){
   route=next;const serial=++request,userId=getIdentity()?.id;
   if(adminRoutes.has(route)&&!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Esta seção é exclusiva dos administradores.</p></section>';return;}
@@ -209,6 +371,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    let html='';
    if(route==='marcas'||route==='categorias')html=taxonomyPage(route);
    if(route==='familias'){groups=await backend.loadGroups();html=familyPage();}
+   if(route==='carrossel'){const [fixed,products]=await Promise.all([backend.loadHomeCarousel(),backend.loadPublicProducts()]);publicProducts=products;carouselItems=buildCarouselItems(fixed);carouselPreviewIndex=0;carouselDirty=false;html=carouselPage();}
    if(route==='colecoes'){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);html=collectionPage();}
    if(route==='entregas'){regions=await backend.loadDeliveryRegions();html=deliveryPage();}
    if(route==='configuracoes'||route==='vitrine'){const sub=location.hash.split('/')[2];settingsSection=route==='vitrine'||sub==='tv'?'tv':(settingsSections.some(([key])=>key===sub)?sub:'loja');settings=await backend.loadStoreSettings();if(settingsSection==='tv'){publicProducts=await backend.loadPublicProducts();const ids=new Set(tvProducts().map(p=>p.id));tvOrdered=(Array.isArray(settings.tv_product_ids)?settings.tv_product_ids:[]).filter(id=>ids.has(id));tvSearch='';tvMessages=normalizeTvMessages(settings.tv_messages);if(!tvMessages.length&&!Array.isArray(settings.tv_messages))tvMessages=normalizeTvMessages(tvMessageDefaults);}html=settingsPage();}
@@ -240,6 +403,16 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   // controls and explicit checkbox values while the form is still enabled.
   const data=formData(form);
   for(const name of ['active','confirmed'])if(form.elements[name]?.type==='checkbox')data[name]=form.elements[name].checked;
+  if(form.id==='commercial-carousel-slide'){
+   const item=carouselItems.find(row=>row.key===form.dataset.key);if(!item)return;
+   item.slide={...item.slide,eyebrow:String(data.eyebrow||'').trim(),title:String(data.title||'').trim(),
+    text:String(data.text||'').trim(),button_label:String(data.button_label||'').trim(),button_url:String(data.button_url||''),
+    button2_label:String(data.button2_label||'').trim(),button2_url:String(data.button2_url||''),
+    image_url:String(data.image_url_custom||'').trim()||String(data.image_url||''),
+    seconds:Math.min(20,Math.max(3,Number(data.seconds)||7)),
+    active:form.elements.active.checked,show_anniv:form.elements.show_anniv.checked};
+   dialog.close();markCarouselDirty(item.key);notify('Slide atualizado na prévia. Salve o carrossel para publicar.');return;
+  }
   void operation(async active=>{
    if(form.id==='commercial-taxonomy'){if(editing.id)data.id=editing.id;await backend[editing.kind==='marcas'?'saveBrand':'saveCategory'](data);if(!active())return;await reload();dialog.close();await render(route);notify('Cadastro atualizado.');}
    if(form.id==='commercial-group'){if(editing.id)data.id=editing.id;const id=await backend.saveGroup(data);if(!active())return;await reload();dialog.close();if(editing.fromEditor)onGroupSaved(id);else await render(route);notify('Família salva.');}
@@ -249,7 +422,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   },form.closest('dialog')?'#commercialerror':'#commercialpageerror');
  });
  window.addEventListener('message',event=>{if(event.origin===location.origin&&event.data?.type==='armin-tv-preview-ready')sendTvPreview();});
- document.addEventListener('input',event=>{if(!getIdentity()||getBusy())return;if(event.target.dataset?.managementSearch!==undefined){state().query=event.target.value;refreshList();}if(event.target.id==='collection-search'){search=event.target.value;renderCollectionChoice();}if(event.target.id==='tv-search'){tvSearch=event.target.value;refreshTv();}if(['tv_seconds','tv_message_seconds','tv_message_every'].includes(event.target.name)||event.target.dataset?.tvMessageField!==undefined)sendTvPreview();});
+ document.addEventListener('input',event=>{if(!getIdentity()||getBusy())return;if(event.target.dataset?.managementSearch!==undefined){state().query=event.target.value;refreshList();}if(event.target.id==='collection-search'){search=event.target.value;renderCollectionChoice();}if(event.target.id==='carousel-search'){carouselSearch=event.target.value;renderCarouselPicker();}if(event.target.id==='tv-search'){tvSearch=event.target.value;refreshTv();}if(['tv_seconds','tv_message_seconds','tv_message_every'].includes(event.target.name)||event.target.dataset?.tvMessageField!==undefined)sendTvPreview();});
  document.addEventListener('change',event=>{
   if(!getIdentity()||getBusy())return;
   if(['theme','theme_background','theme_celebration'].includes(event.target.name)&&event.target.form?.id==='commercial-settings'){const form=event.target.form,field=form.querySelector('[data-theme-background-field]');if(field)field.hidden=form.elements.theme.value!=='azul-posts';const preview=form.querySelector('[data-theme-preview]');if(preview){preview.dataset.theme=form.elements.theme.value;preview.dataset.bg=form.elements.theme_background.value;preview.dataset.celebration=form.elements.theme_celebration.value;}return;}
@@ -292,6 +465,24 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   if(action==='tv-messages-toggle'){syncTvMessages();tvMessagesExpanded=!tvMessagesExpanded;refreshTvMessages();return;}
   if(action==='tv-message-new'){syncTvMessages();tvMessagesExpanded=true;if(tvMessages.length>=30){notify('A TV aceita até 30 frases.');return;}tvMessages.push({eyebrow:'',title:'',support:'',active:true,celebration:'sempre'});refreshTvMessages();main.querySelectorAll('[data-tv-message-field="title"]')[tvMessages.length-1]?.focus();return;}
   if(action==='tv-message-delete'){syncTvMessages();tvMessages.splice(Number(id),1);refreshTvMessages();return;}
+  if(action.startsWith('carousel-')){
+   const index=carouselItems.findIndex(item=>item.key===id),item=carouselItems[index];
+   if(action==='carousel-add-product'){openCarouselProductPicker();return;}
+   if(action==='carousel-pick'){carouselItems.push({key:'produto-'+id,kind:'produto',productId:id});dialog.close();markCarouselDirty('produto-'+id);notify('Anúncio adicionado ao fim do carrossel. Salve para publicar.');return;}
+   if(action==='carousel-new'){const slide={id:'exclusivo-'+Date.now().toString(36),kind:'exclusivo',active:true,after_products:0,eyebrow:'Novidade na Eletro Armin',title:'Título do novo slide',text:'Escreva aqui o que o cliente precisa saber.',button_label:'Ver colchões',button_url:'#/catalogo',button2_label:'',button2_url:'',image_url:'',seconds:7,show_anniv:true};const created={key:'slide-'+slide.id,kind:'exclusivo',slide};carouselItems.push(created);markCarouselDirty(created.key);openCarouselSlideEditor(created);return;}
+   if(action==='hc-preview'&&item){markCarouselDirtyPreview(item);return;}
+   if(action==='carousel-prev'||action==='carousel-next'||action==='carousel-dot'){
+    const visible=carouselItems.filter(row=>row.kind==='produto'||row.slide.active!==false);
+    carouselPreviewIndex=action==='carousel-dot'?Number(id):(carouselPreviewIndex+(action==='carousel-next'?1:-1)+visible.length)%Math.max(1,visible.length);
+    refreshCarousel();return;}
+   if(action==='carousel-up'||action==='carousel-down'){const j=index+(action==='carousel-up'?-1:1);if(index>=0&&j>=0&&j<carouselItems.length){[carouselItems[index],carouselItems[j]]=[carouselItems[j],carouselItems[index]];markCarouselDirty(id);}return;}
+   if(action==='carousel-toggle'&&item){item.slide.active=item.slide.active===false;markCarouselDirty(id);return;}
+   if(action==='carousel-remove'&&item){carouselItems.splice(index,1);dialog.close();markCarouselDirty(carouselItems[Math.min(index,carouselItems.length-1)]?.key);notify('Removido do carrossel. Salve para publicar.');return;}
+   if(action==='carousel-edit'&&item){if(item.kind==='produto')openCarouselProductEditor(item);else openCarouselSlideEditor(item);return;}
+   if(action==='carousel-cancel'){void render('carrossel');return;}
+   if(action==='carousel-save'){void operation(async active=>{await saveCarousel();if(!active())return;await reload();refreshCarousel();notify('Carrossel publicado na página inicial.');},'#commercialpageerror');return;}
+   return;
+  }
   if(action==='collection-remove'){ordered=ordered.filter(value=>value!==id);collectionSelection.toggle(id,false);renderCollectionChoice();return;}
   if(action==='region-new'||action==='region-edit'){openRegion(id);return;}
   if(action==='copy-collection'){void copyLink(dialog.querySelector('#collection-share-link').value);return;}
@@ -299,5 +490,5 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   if(action==='native-share'&&shareProduct){void navigator.share(productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify('Não foi possível compartilhar. Use o link ou o WhatsApp.');});return;}
   if(action==='photo-share'&&shareProduct){void shareProductPhoto(shareProduct,productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify(error.message,true);});}
  });
- return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
+ return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];carouselItems=[];carouselDirty=false;shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
 }
