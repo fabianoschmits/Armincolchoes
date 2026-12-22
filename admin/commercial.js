@@ -11,7 +11,7 @@ const productCurrency=value=>Number(value)>1?currency(value):'Consultar preço';
 const labels={carrossel:'Carrossel da página inicial',marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine'};
 const adminRoutes=new Set(['estatisticas','configuracoes','vitrine']);
 const field=(name,label,value='',type='text',extra='')=>'<label class="field">'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
-const area=(name,label,value='',max=2000)=>'<label class="field full">'+label+'<textarea name="'+name+'" maxlength="'+max+'">'+esc(value)+'</textarea></label>';
+const area=(name,label,value='',max=2000,extra='')=>'<label class="field full">'+label+'<textarea name="'+name+'" maxlength="'+max+'" '+extra+'>'+esc(value)+'</textarea></label>';
 const check=(name,label,value)=>'<label class="check"><input type="checkbox" name="'+name+'" '+(value?'checked':'')+'> '+label+'</label>';
 const formSection=(title,content,description='')=>'<fieldset class="form-section"><legend>'+title+'</legend>'+(description?'<p class="form-help">'+description+'</p>':'')+'<div class="fields">'+content+'</div></fieldset>';
 const formData=form=>Object.fromEntries(new FormData(form));
@@ -205,7 +205,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  // Slides fixos/exclusivos vem de store_settings.home_carousel_slides;
  // anuncios vem de carousel_position (catalog_showcase). A lista unificada
  // abaixo e a ordem que o cliente ve; salvar grava os dois lados juntos.
- let carouselItems=[],carouselPreviewIndex=0,carouselDirty=false,carouselSearch='';
+ let carouselItems=[],carouselPreviewIndex=0,carouselDirty=false,carouselSearch='',pendingCarouselSlide=null;
  const carouselKindLabel={principal:'Slide principal (padrão)',redes:'Redes sociais (padrão)',exclusivo:'Slide exclusivo',produto:'Anúncio publicado'};
  const carouselDefaults=[
   {id:'principal',kind:'principal',active:true,after_products:0,eyebrow:'O conforto que você merece',title:'Sono de qualidade transforma o seu dia.',text:'Colchões que combinam tecnologia, conforto e durabilidade.',button_label:'Conhecer colchões',button_url:'#/catalogo',button2_label:'',button2_url:'',image_url:'',seconds:8,show_anniv:true},
@@ -315,7 +315,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
      +(p.available?productCurrency(p.price):'Sem estoque')+'</small></span><span class="hc-choice-add">Adicionar</span></button>').join('')
      ||'<p class="management-empty">Nenhum anúncio publicado fora do carrossel com essa busca.</p>')+'</div>';
  }
- function openCarouselSlideEditor(item){
+ function openCarouselSlideEditor(item,isNew=false){
   const s=item.slide;
   const destinations=[['#/catalogo','Catálogo de colchões'],['#/catalogo?oferta=1','Ofertas'],['#/catalogo?cat=Camas%20Box','Camas box'],
    ['https://www.instagram.com/eletroarmin/','Instagram da loja'],['https://www.facebook.com/eletroarmin/','Facebook da loja'],
@@ -325,16 +325,16 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   const photoOptions='<option value="">Foto padrão da loja</option>'+publicProducts.filter(p=>p.img).slice(0,94)
    .map(p=>'<option value="'+esc(p.img)+'" '+(s.image_url===p.img?'selected':'')+'>Foto: '+esc(p.name)+'</option>').join('')
    +(s.image_url&&!publicProducts.some(p=>p.img===s.image_url)?'<option value="'+esc(s.image_url)+'" selected>Foto atual</option>':'');
-  showDialog(dialogHead('Editar '+(item.kind==='exclusivo'?'slide exclusivo':carouselKindLabel[item.kind].toLocaleLowerCase('pt-BR')),'O texto aparece no carrossel da página inicial do jeito que está aqui.')
+  showDialog(dialogHead(isNew?'Criar slide exclusivo':'Editar '+(item.kind==='exclusivo'?'slide exclusivo':carouselKindLabel[item.kind].toLocaleLowerCase('pt-BR')),isNew?'Os textos em cinza são só exemplos: toque no campo e escreva o que vai aparecer no carrossel.':'O texto aparece no carrossel da página inicial do jeito que está aqui.')
    +'<form id="commercial-carousel-slide" class="form" data-key="'+esc(item.key)+'">'
    +formSection('Texto do slide',
-     field('eyebrow','Chamada pequena (acima do título)',s.eyebrow,'text','maxlength="60"')
-     +field('title','Título',s.title,'text','required maxlength="120"')
-     +area('text','Texto abaixo do título',s.text,300))
+     field('eyebrow','Chamada pequena (acima do título)',s.eyebrow,'text','maxlength="60" placeholder="Ex.: Novidade na Eletro Armin"')
+     +field('title','Título',s.title,'text','required maxlength="120" placeholder="Ex.: Ofertas de Natal na loja"')
+     +area('text','Texto abaixo do título',s.text,300,'placeholder="Ex.: Escreva aqui o que o cliente precisa saber."'))
    +formSection('Botões e foto',
-     field('button_label','Texto do botão',s.button_label,'text','maxlength="40"')
+     field('button_label','Texto do botão',s.button_label,'text','maxlength="40" placeholder="Ex.: Ver colchões"')
      +'<label class="field">Destino do botão<select name="button_url">'+destOptions(s.button_url)+'</select></label>'
-     +field('button2_label','Texto do segundo botão (opcional)',s.button2_label,'text','maxlength="40"')
+     +field('button2_label','Texto do segundo botão (opcional)',s.button2_label,'text','maxlength="40" placeholder="Ex.: Falar no WhatsApp"')
      +'<label class="field">Destino do segundo botão<select name="button2_url">'+destOptions(s.button2_url)+'</select></label>'
      +'<div class="field full hc-photo-field"><span>Foto do slide</span>'
      +'<img class="hc-photo-preview" data-carousel-photo-preview src="'+esc(s.image_url||'/home/hero.svg')+'" alt="Foto atual do slide">'
@@ -408,14 +408,18 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   const data=formData(form);
   for(const name of ['active','confirmed'])if(form.elements[name]?.type==='checkbox')data[name]=form.elements[name].checked;
   if(form.id==='commercial-carousel-slide'){
-   const item=carouselItems.find(row=>row.key===form.dataset.key);if(!item)return;
+   const existing=carouselItems.find(row=>row.key===form.dataset.key);
+   const item=existing||pendingCarouselSlide;if(!item||item.key!==form.dataset.key)return;
+   if(String(data.button_label||'').trim()&&!String(data.button_url||'')){notify('Escolha o destino do botão ou apague o texto dele.',true);form.elements.button_url.focus();return;}
+   if(String(data.button2_label||'').trim()&&!String(data.button2_url||'')){notify('Escolha o destino do segundo botão ou apague o texto dele.',true);form.elements.button2_url.focus();return;}
    item.slide={...item.slide,eyebrow:String(data.eyebrow||'').trim(),title:String(data.title||'').trim(),
     text:String(data.text||'').trim(),button_label:String(data.button_label||'').trim(),button_url:String(data.button_url||''),
     button2_label:String(data.button2_label||'').trim(),button2_url:String(data.button2_url||''),
     image_url:String(data.image_url_custom||'').trim()||String(data.image_url||''),
     seconds:Math.min(20,Math.max(3,Number(data.seconds)||7)),
     active:form.elements.active.checked,show_anniv:form.elements.show_anniv.checked};
-   dialog.close();markCarouselDirty(item.key);notify('Slide atualizado na prévia. Salve o carrossel para publicar.');return;
+   if(!existing){carouselItems.push(item);pendingCarouselSlide=null;}
+   dialog.close();markCarouselDirty(item.key);notify(existing?'Slide atualizado na prévia. Salve o carrossel para publicar.':'Slide criado na prévia. Salve o carrossel para publicar.');return;
   }
   void operation(async active=>{
    if(form.id==='commercial-taxonomy'){if(editing.id)data.id=editing.id;await backend[editing.kind==='marcas'?'saveBrand':'saveCategory'](data);if(!active())return;await reload();dialog.close();await render(route);notify('Cadastro atualizado.');}
@@ -491,7 +495,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    const index=carouselItems.findIndex(item=>item.key===id),item=carouselItems[index];
    if(action==='carousel-add-product'){openCarouselProductPicker();return;}
    if(action==='carousel-pick'){carouselItems.push({key:'produto-'+id,kind:'produto',productId:id});dialog.close();markCarouselDirty('produto-'+id);notify('Anúncio adicionado ao fim do carrossel. Salve para publicar.');return;}
-   if(action==='carousel-new'){const slide={id:'exclusivo-'+Date.now().toString(36),kind:'exclusivo',active:true,after_products:0,eyebrow:'Novidade na Eletro Armin',title:'Título do novo slide',text:'Escreva aqui o que o cliente precisa saber.',button_label:'Ver colchões',button_url:'#/catalogo',button2_label:'',button2_url:'',image_url:'',seconds:7,show_anniv:true};const created={key:'slide-'+slide.id,kind:'exclusivo',slide};carouselItems.push(created);markCarouselDirty(created.key);openCarouselSlideEditor(created);return;}
+   if(action==='carousel-new'){const slide={id:'exclusivo-'+Date.now().toString(36),kind:'exclusivo',active:true,after_products:0,eyebrow:'',title:'',text:'',button_label:'',button_url:'',button2_label:'',button2_url:'',image_url:'',seconds:7,show_anniv:true};pendingCarouselSlide={key:'slide-'+slide.id,kind:'exclusivo',slide};openCarouselSlideEditor(pendingCarouselSlide,true);return;}
    if(action==='hc-preview'&&item){markCarouselDirtyPreview(item);return;}
    if(action==='carousel-prev'||action==='carousel-next'||action==='carousel-dot'){
     const visible=carouselItems.filter(row=>row.kind==='produto'||row.slide.active!==false);
@@ -512,5 +516,5 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   if(action==='native-share'&&shareProduct){void navigator.share(productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify('Não foi possível compartilhar. Use o link ou o WhatsApp.');});return;}
   if(action==='photo-share'&&shareProduct){void shareProductPhoto(shareProduct,productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify(error.message,true);});}
  });
- return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];carouselItems=[];carouselDirty=false;shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
+ return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];carouselItems=[];carouselDirty=false;pendingCarouselSlide=null;shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
 }

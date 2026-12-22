@@ -53,3 +53,17 @@ test('salvar carrossel nao usa DELETE sem WHERE (safeupdate da API)', async () =
   assert.match(sql, /delete from public\.carousel_highlights where true;/);
   assert.doesNotMatch(sql, /delete from public\.carousel_highlights;/);
 });
+
+test('slide novo abre vazio com exemplos em placeholder, nao valores', async () => {
+  const commercial = await read('admin/commercial.js');
+  assert.match(commercial, /action==='carousel-new'.*eyebrow:'',title:'',text:'',button_label:'',button_url:''/);
+  assert.doesNotMatch(commercial, /title:'Título do novo slide'/);
+  for (const text of ['placeholder="Ex.: Novidade na Eletro Armin"',
+    'placeholder="Ex.: Ofertas de Natal na loja"',
+    'placeholder="Ex.: Escreva aqui o que o cliente precisa saber."',
+    'placeholder="Ex.: Ver colchões"','Os textos em cinza são só exemplos'])
+    assert.ok(commercial.includes(text), text);
+  // cancelar nao adiciona: so entra na lista ao aplicar
+  assert.match(commercial, /pendingCarouselSlide=\{key:'slide-'\+slide\.id/);
+  assert.match(commercial, /if\(!existing\)\{carouselItems\.push\(item\);pendingCarouselSlide=null;\}/);
+});
