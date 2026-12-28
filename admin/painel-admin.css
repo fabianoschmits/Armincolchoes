@@ -1093,3 +1093,14 @@ dialog .admin-dialog-actions.editor-exit-actions .btn{width:100%;min-width:0;whi
 .feedback-item p{margin:8px 0;line-height:1.45;overflow-wrap:anywhere}
 .feedback-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .feedback-actions .btn{min-height:44px}
+.feedback-material>summary{justify-content:space-between;gap:12px}
+.feedback-material>summary::after{content:'▾';color:var(--muted)}
+.feedback-material[open]>summary::after{content:'▴'}
+.feedback-material p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
+.feedback-material-say{border-left:4px solid var(--navy);padding-left:12px}
+.feedback-material-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.feedback-material figure{margin:0}
+.feedback-material img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:5px}
+.feedback-material figcaption{color:var(--muted);font-size:13px;margin:8px 0}
+.feedback-material .btn{min-height:44px}
+@media(max-width:620px){.feedback-material-grid{grid-template-columns:1fr}}

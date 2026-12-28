@@ -80,8 +80,12 @@ test('painel ve todas, trata retorno e cadastra perfil so de feedback', async ()
   const commercial = await read('admin/commercial.js');
   for (const text of ['feedbackPage', 'Precisam de retorno', 'Assumir retorno',
     'feedback-filter', 'melhorar o atendimento, não para punir',
-    'feedback-customer', 'Avaliação anônima', 'retorno autorizado'])
+    'feedback-customer', 'Avaliação anônima', 'retorno autorizado',
+    'Material para imprimir e colocar no balcão', 'feedback-material',
+    '/api/feedback-material?file=plaquinha', '/api/feedback-material?file=cartao',
+    '/api/feedback-material?file=pdf', '100% / tamanho real'])
     assert.ok(commercial.includes(text), text);
+  assert.ok(!commercial.includes('feedback-material" open'), 'material comeca retraido');
   const css = await read('admin/painel-admin.css');
   assert.match(css, /\.feedback-item\{[^}]*border-left:5px solid var\(--navy\)[^}]*background:var\(--paper\)/);
   assert.match(css, /\.feedback-item\.low\{border-left-color:var\(--red\)\}/);

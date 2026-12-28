@@ -189,6 +189,15 @@
       ]
     },
     {
+      "source": "/api/feedback-material",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/api/feedback",
       "headers": [
         {

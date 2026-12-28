@@ -150,6 +150,18 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   return '<section class="management-page" data-management-route="avaliacoes">'
    +heading(labels.avaliacoes,'O que os clientes contaram em “Como foi pra você?”. Toda a equipe vê todas as avaliações — feedback é para melhorar o atendimento, não para punir.',button('Atualizar','data-commercial-action="feedback-reload"'))
    +pageError
+   +'<details class="commercial-disclosure feedback-material"><summary>Material para imprimir e colocar no balcão</summary>'
+   +'<p>É assim que o cliente chega na avaliação: ele aponta a câmera do celular para o QR Code, toca nas respostas em uns 20 segundos e a avaliação cai aqui nesta página, para toda a equipe ver. Não tem prêmio nem formulário — é só para melhorar o atendimento.</p>'
+   +'<p><strong>Plaquinha:</strong> imprima, corte no meio pela linha tracejada e deixe uma no balcão e outra no caixa, na altura da mão do cliente. <strong>Cartão:</strong> corte nas linhas tracejadas e mande um junto da nota em cada entrega — é assim que o motorista e o ajudante também recebem avaliação.</p>'
+   +'<p>Imprima em <strong>100% / tamanho real</strong>, sem “ajustar à página”, para o QR Code ficar grande e fácil de ler. Se puder, use papel mais firme na plaquinha.</p>'
+   +'<p class="feedback-material-say">Fala curta da equipe, sem pressão: “Se puder, conta pra gente como foi — é rapidinho, uns 20 segundos, e ajuda a melhorar nosso atendimento.”</p>'
+   +'<div class="feedback-material-grid">'
+   +'<figure><img src="/api/feedback-material?file=plaquinha" alt="Plaquinha do balcão com QR Code da avaliação" loading="lazy"><figcaption>Plaquinha do balcão e do caixa</figcaption><a class="btn small out" href="/api/feedback-material?file=plaquinha&download=1" download>Baixar imagem da plaquinha</a></figure>'
+   +'<figure><img src="/api/feedback-material?file=cartao" alt="Cartão de entrega com QR Code da avaliação" loading="lazy"><figcaption>Cartão para ir junto da nota na entrega</figcaption><a class="btn small out" href="/api/feedback-material?file=cartao&download=1" download>Baixar imagem do cartão</a></figure>'
+   +'</div>'
+   +'<p><a class="btn" href="/api/feedback-material?file=pdf&download=1" download>Baixar o PDF completo para imprimir</a></p>'
+   +'<p class="form-help">O PDF já vem pronto: página 1 com 2 plaquinhas, página 2 com 8 cartões de entrega. Dá para imprimir na loja ou mandar para a gráfica.</p>'
+   +'</details>'
    +'<div class="feedback-kpis"><div class="feedback-kpi"><b>'+average+'</b><span>nota média (30 dias)</span></div><div class="feedback-kpi"><b>'+feedbackRows.length+'</b><span>avaliações</span></div><div class="feedback-kpi"><b>'+novasHoje+'</b><span>novas hoje</span></div><div class="feedback-kpi"><b>'+retorno+'</b><span>precisam de retorno</span></div></div>'
    +'<div class="feedback-filters" role="group" aria-label="Filtrar avaliações">'+filters.map(([key,label])=>'<button type="button" class="btn small '+(feedbackFilter===key?'':'out ')+'" data-commercial-action="feedback-filter" data-id="'+key+'" aria-pressed="'+(feedbackFilter===key)+'">'+label+'</button>').join('')+'</div>'
    +'<p class="management-summary" role="status">'+visible.length+' de '+feedbackRows.length+' avaliações</p>'
