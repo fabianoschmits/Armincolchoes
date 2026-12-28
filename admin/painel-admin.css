@@ -1104,3 +1104,6 @@ dialog .admin-dialog-actions.editor-exit-actions .btn{width:100%;min-width:0;whi
 .feedback-material figcaption{color:var(--muted);font-size:13px;margin:8px 0}
 .feedback-material .btn{min-height:44px}
 @media(max-width:620px){.feedback-material-grid{grid-template-columns:1fr}}
+.feedback-person-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.feedback-person-actions .btn{min-height:44px;flex:0 0 auto;width:auto}
+@media(max-width:620px){.feedback-person-actions{width:100%}.feedback-person-actions .btn{flex:1}}

@@ -101,10 +101,13 @@ test('painel ve todas, trata retorno e cadastra perfil so de feedback', async ()
   for (const text of ['Perfis só de feedback', 'não têm login nem acesso ao painel',
     'Motorista de entregas', 'Ajudante de entregas', 'feedbackperson',
     'value="vendedor_interno">Vendedor interno', 'value="ajudante_interno">Ajudante interno da loja',
-    'Adicionar colaborador', 'feedback-people-add', 'data-feedback-person-cancel'])
+    'Adicionar colaborador', 'feedback-people-add', 'data-feedback-person-cancel',
+    'data-feedback-person-edit', 'data-feedback-person-delete', 'data-feedback-person-toggle',
+    'Editar colaborador', 'Salvar alterações', 'Excluir colaborador',
+    'As avaliações que ele já recebeu continuam na página da equipe'])
     assert.ok(painel.includes(text), text);
   const backend = await read('admin/backend.js');
-  for (const text of ['loadFeedback', 'staff_update_feedback', 'admin_save_feedback_person'])
+  for (const text of ['loadFeedback', 'staff_update_feedback', 'admin_save_feedback_person', 'admin_delete_feedback_person', 'deleteFeedbackPerson'])
     assert.ok(backend.includes(text), text);
 });
 
@@ -121,4 +124,10 @@ test('migration: rls equipe ve tudo, publico nao le, perfil sem login', async ()
   assert.match(funcoes, /feedback_people_role_check/);
   assert.match(funcoes, /customer_feedback_person_role_check/);
   assert.ok(!/grant select on public\.customer_feedback to anon/.test(sql));
+  const excluir = await read('supabase/migrations/20261228000300_feedback_excluir_colaborador.sql');
+  assert.match(excluir, /admin_delete_feedback_person/);
+  assert.match(excluir, /is_admin\(\)/);
+  assert.match(excluir, /delete from public\.feedback_people/);
+  assert.match(excluir, /person_kind='profile' and staff_user_id is null/);
+  assert.ok(!/delete from public\.customer_feedback/.test(excluir), 'excluir colaborador nao apaga avaliacoes');
 });

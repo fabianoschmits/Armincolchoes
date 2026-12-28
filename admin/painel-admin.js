@@ -880,15 +880,23 @@ function renderEditor(preserveBaseline=false) { if(!preserveBaseline||!editorBas
 const feedbackRoleNames={vendedor:'Vendedor interno',vendedor_interno:'Vendedor interno',motorista:'Motorista de entregas',ajudante:'Ajudante de entregas',ajudante_interno:'Ajudante interno da loja'};
 function renderFeedbackPeople(people){
   const list=$('#feedback-people-list');if(!list)return;
-  list.innerHTML=(people||[]).map(person=>'<article class="team-member"><div class="team-member-details"><strong>'+esc(person.name)+'</strong><div class="team-badges"><span class="pill team-role">'+esc(feedbackRoleNames[person.role]||person.role)+'</span><span class="pill team-status'+(!person.active?' zero':'')+'">'+(person.active?'Recebendo avaliações':'Desativado')+'</span><span class="pill">Sem acesso ao painel</span></div></div><button class="btn out small" type="button" data-feedback-person-toggle="'+esc(person.id)+'" data-active="'+person.active+'" data-name="'+esc(person.name)+'" data-role="'+esc(person.role)+'" data-sort="'+Number(person.sort_order||0)+'">'+(person.active?'Desativar':'Reativar')+'</button></article>').join('')||'<p>Nenhum perfil só de feedback ainda. Toque em “Adicionar colaborador” para cadastrar vendedores internos, ajudantes internos da loja, o motorista e o ajudante de entregas.</p>';
+  list.innerHTML=(people||[]).map(person=>'<article class="team-member"><div class="team-member-details"><strong>'+esc(person.name)+'</strong><div class="team-badges"><span class="pill team-role">'+esc(feedbackRoleNames[person.role]||person.role)+'</span><span class="pill team-status'+(!person.active?' zero':'')+'">'+(person.active?'Recebendo avaliações':'Desativado')+'</span><span class="pill">Sem acesso ao painel</span></div></div><div class="teamactions feedback-person-actions"><button class="btn out small" type="button" data-feedback-person-edit="'+esc(person.id)+'" data-active="'+person.active+'" data-name="'+esc(person.name)+'" data-role="'+esc(person.role)+'" data-sort="'+Number(person.sort_order||0)+'">Editar</button><button class="btn out small" type="button" data-feedback-person-toggle="'+esc(person.id)+'" data-active="'+person.active+'" data-name="'+esc(person.name)+'" data-role="'+esc(person.role)+'" data-sort="'+Number(person.sort_order||0)+'">'+(person.active?'Desativar':'Reativar')+'</button><button class="btn out small admin-delete-button" type="button" data-feedback-person-delete="'+esc(person.id)+'" data-name="'+esc(person.name)+'">Excluir</button></div></article>').join('')||'<p>Nenhum perfil só de feedback ainda. Toque em “Adicionar colaborador” para cadastrar vendedores internos, ajudantes internos da loja, o motorista e o ajudante de entregas.</p>';
+}
+function resetFeedbackPersonForm(){
+  const form=$('#feedbackperson');if(form){form.reset();delete form.dataset.editingId;delete form.dataset.active;delete form.dataset.sort;const submit=form.querySelector('button[type="submit"]');if(submit)submit.textContent='Criar perfil de feedback';}
+  const addBox=$('#feedback-people-add');if(addBox){addBox.open=false;const summary=addBox.querySelector('summary');if(summary)summary.textContent='Adicionar colaborador';}
 }
 async function saveFeedbackPersonForm(form){
   if(!isAdmin()||!form.reportValidity())return;
   const data=new FormData(form);
+  const editingId=form.dataset.editingId||'';
   await operation(async isActive=>{
-    await backend.saveFeedbackPerson({name:String(data.get('name')),role:String(data.get('role')),active:true,sort_order:0});
+    await backend.saveFeedbackPerson(editingId
+      ? {id:editingId,name:String(data.get('name')),role:String(data.get('role')),active:form.dataset.active==='true',sort_order:Number(form.dataset.sort||0)}
+      : {name:String(data.get('name')),role:String(data.get('role')),active:true,sort_order:0});
     if(!isActive())return;
-    form.reset();const addBox=$('#feedback-people-add');if(addBox)addBox.open=false;notify('Perfil de feedback criado. Já aparece para o cliente escolher.');
+    resetFeedbackPersonForm();
+    notify(editingId?'Colaborador atualizado. As avaliações antigas mantêm o nome e a função do dia.':'Perfil de feedback criado. Já aparece para o cliente escolher.');
     renderFeedbackPeople(await backend.loadFeedbackPeople());
   },'#feedbackpeopleerror');
 }
@@ -1610,7 +1618,9 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-signout')) { void signOut(); return; }
   if (button.hasAttribute('data-password')) { openPassword(); return; }
   if (button.hasAttribute('data-team-retry')) { void renderTeam(); return; }
-  if (button.hasAttribute('data-feedback-person-cancel')) { const form=$('#feedbackperson'); if(form)form.reset(); const addBox=$('#feedback-people-add'); if(addBox)addBox.open=false; return; }
+  if (button.hasAttribute('data-feedback-person-cancel')) { resetFeedbackPersonForm(); return; }
+  if (button.dataset.feedbackPersonEdit) { const form=$('#feedbackperson'),addBox=$('#feedback-people-add'); if(form&&addBox){form.dataset.editingId=button.dataset.feedbackPersonEdit;form.dataset.active=button.dataset.active;form.dataset.sort=button.dataset.sort||'0';form.elements.name.value=button.dataset.name||'';form.elements.role.value=button.dataset.role==='vendedor'?'vendedor_interno':(button.dataset.role||'vendedor_interno');const submit=form.querySelector('button[type="submit"]');if(submit)submit.textContent='Salvar alterações';const summary=addBox.querySelector('summary');if(summary)summary.textContent='Editar colaborador';addBox.open=true;addBox.scrollIntoView({block:'start',behavior:'smooth'});form.elements.name.focus();} return; }
+  if (button.dataset.feedbackPersonDelete) { const personId=button.dataset.feedbackPersonDelete,personName=button.dataset.name||'colaborador';openConfirmAction({title:'Excluir colaborador',description:'Excluir "'+personName+'" dos colaboradores da avaliação? Ele sai desta lista e deixa de aparecer para o cliente escolher. As avaliações que ele já recebeu continuam na página da equipe, com o nome e a função gravados. Para só pausar sem excluir, use Desativar.',actionLabel:'Excluir colaborador',run:async isActive=>{await backend.deleteFeedbackPerson(personId);if(!isActive())return;dialog.close();const form=$('#feedbackperson');if(form&&form.dataset.editingId===personId)resetFeedbackPersonForm();notify('Colaborador excluído. As avaliações recebidas foram mantidas.');renderFeedbackPeople(await backend.loadFeedbackPeople());}});return; }
   if (button.dataset.feedbackPersonToggle) { const personId=button.dataset.feedbackPersonToggle,wasActive=button.dataset.active==='true';void operation(async isActive=>{await backend.saveFeedbackPerson({id:personId,name:button.dataset.name,role:button.dataset.role,active:!wasActive,sort_order:Number(button.dataset.sort||0)});if(!isActive())return;notify(wasActive?'Perfil desativado. O histórico de avaliações foi mantido.':'Perfil reativado e recebendo avaliações.');renderFeedbackPeople(await backend.loadFeedbackPeople());},'#feedbackpeopleerror');return; }
   if (button.dataset.teamId) { openTeamAccess(button.dataset.teamId); return; }
   if (button.hasAttribute('data-publish')) { openPublication(); return; }
