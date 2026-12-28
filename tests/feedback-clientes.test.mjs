@@ -39,6 +39,8 @@ test('api lista pessoas e envia avaliacao pela funcao do banco', async () => {
     calls.push([name, args]);
     if (name === 'feedback_people_public') return { data: [
       { key: 'staff:fb6d7312-3d7a-4209-8403-808199144327', name: 'Claudia Fischer', role: 'vendedor', sort_order: 0 },
+      { key: 'profile:fb6d7312-3d7a-4209-8403-808199144328', name: 'Interno', role: 'vendedor_interno', sort_order: 10 },
+      { key: 'profile:fb6d7312-3d7a-4209-8403-808199144329', name: 'Ajudante Loja', role: 'ajudante_interno', sort_order: 11 },
       { key: 'lixo', name: 'X', role: 'vendedor' }
     ] };
     return { data: 'uuid' };
@@ -56,7 +58,7 @@ test('api lista pessoas e envia avaliacao pela funcao do banco', async () => {
   };
   const list = await run('GET');
   assert.equal(list.statusCode, 200);
-  assert.equal(JSON.parse(list.text).data.people.length, 1);
+  assert.equal(JSON.parse(list.text).data.people.length, 3);
   const sent = await run('POST', { rating: 5, reasons: ['Entrega'] });
   assert.equal(sent.statusCode, 201);
   assert.equal(calls[1][0], 'submit_customer_feedback');
@@ -69,6 +71,7 @@ test('pagina do cliente: carinha, motivos, pessoa opcional, google igual', async
   for (const text of ['Como foi', 'melhorar o atendimento', 'Quem te atendeu?',
     'Só a loja', 'Avaliar também no Google', 'independente da nota',
     '/api/feedback', 'Motorista de entregas', 'Ajudante de entregas',
+    'Vendedor interno', 'Ajudante interno da loja',
     'Quero avaliar anonimamente', 'sem nome e sem telefone'])
     assert.ok(page.includes(text), text);
   assert.ok(!/prêmio|premio|raspadinha/i.test(page), 'sem premio nem raspadinha');
@@ -97,6 +100,7 @@ test('painel ve todas, trata retorno e cadastra perfil so de feedback', async ()
   const painel = await read('admin/painel-admin.js');
   for (const text of ['Perfis só de feedback', 'não têm login nem acesso ao painel',
     'Motorista de entregas', 'Ajudante de entregas', 'feedbackperson',
+    'value="vendedor_interno">Vendedor interno', 'value="ajudante_interno">Ajudante interno da loja',
     'Adicionar colaborador', 'feedback-people-add', 'data-feedback-person-cancel'])
     assert.ok(painel.includes(text), text);
   const backend = await read('admin/backend.js');
@@ -111,5 +115,10 @@ test('migration: rls equipe ve tudo, publico nao le, perfil sem login', async ()
   assert.match(sql, /grant execute on function public\.submit_customer_feedback\(jsonb\) to service_role/);
   assert.match(sql, /sales_contact/);
   assert.match(sql, /'motorista','ajudante'/);
+  const funcoes = await read('supabase/migrations/20261228000200_feedback_funcoes_internas.sql');
+  for (const role of ['vendedor_interno', 'ajudante_interno'])
+    assert.ok(funcoes.includes("'" + role + "'"), role);
+  assert.match(funcoes, /feedback_people_role_check/);
+  assert.match(funcoes, /customer_feedback_person_role_check/);
   assert.ok(!/grant select on public\.customer_feedback to anon/.test(sql));
 });

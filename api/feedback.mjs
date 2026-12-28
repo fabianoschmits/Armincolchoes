@@ -57,7 +57,7 @@ export function createFeedbackHandler({env=process.env,createClientFn=createClie
     const result=await client.rpc('feedback_people_public');
     if(result.error||!Array.isArray(result.data))return reply(503,{error:{code:'NETWORK'}});
     const people=result.data
-     .filter(person=>personKey.test(person?.key||'')&&typeof person.name==='string'&&['vendedor','motorista','ajudante'].includes(person.role))
+     .filter(person=>personKey.test(person?.key||'')&&typeof person.name==='string'&&['vendedor','vendedor_interno','motorista','ajudante','ajudante_interno'].includes(person.role))
      .map(({key,name,role})=>({key,name,role}));
     return reply(200,{data:{people}});
    }

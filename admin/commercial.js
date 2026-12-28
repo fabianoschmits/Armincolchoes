@@ -110,13 +110,14 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
 
  // Avaliacoes de clientes ("Como foi pra voce?"): toda a equipe ativa ve
  // todas. Feedback e para melhorar o atendimento, nao para punir.
- const feedbackRoleLabel={vendedor:'Vendedor(a)',motorista:'Motorista de entregas',ajudante:'Ajudante de entregas'};
+ const feedbackRoleLabel={vendedor:'Vendedor(a)',vendedor_interno:'Vendedor interno',motorista:'Motorista de entregas',ajudante:'Ajudante de entregas',ajudante_interno:'Ajudante interno da loja'};
  const feedbackStatusLabel={nova:'Nova',vista:'Vista',resolvida:'Resolvida'};
  function feedbackVisible(){
   return feedbackRows.filter(item=>{
    if(feedbackFilter==='all')return true;
    if(feedbackFilter==='loja')return !item.person_kind;
    if(feedbackFilter==='baixa')return item.rating<=2&&item.status!=='resolvida';
+   if(feedbackFilter==='vendedor')return ['vendedor','vendedor_interno'].includes(item.person_role);
    if(feedbackFilter==='nova')return item.status==='nova';
    if(feedbackFilter==='resolvida')return item.status==='resolvida';
    return item.person_role===feedbackFilter;
@@ -145,7 +146,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   const average=last30.length?(last30.reduce((sum,item)=>sum+item.rating,0)/last30.length).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
   const novasHoje=feedbackRows.filter(item=>new Date(item.created_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})===today).length;
   const retorno=feedbackRows.filter(item=>item.rating<=2&&item.status!=='resolvida').length;
-  const filters=[['all','Todas'],['loja','Só a loja'],['vendedor','Vendedores'],['motorista','Motorista'],['ajudante','Ajudante'],['baixa','Precisam de retorno'],['nova','Novas'],['resolvida','Resolvidas']];
+  const filters=[['all','Todas'],['loja','Só a loja'],['vendedor','Vendedores'],['motorista','Motorista'],['ajudante','Ajudante de entregas'],['ajudante_interno','Ajudante interno'],['baixa','Precisam de retorno'],['nova','Novas'],['resolvida','Resolvidas']];
   const visible=feedbackVisible();
   return '<section class="management-page" data-management-route="avaliacoes">'
    +heading(labels.avaliacoes,'O que os clientes contaram em “Como foi pra você?”. Toda a equipe vê todas as avaliações — feedback é para melhorar o atendimento, não para punir.',button('Atualizar','data-commercial-action="feedback-reload"'))
