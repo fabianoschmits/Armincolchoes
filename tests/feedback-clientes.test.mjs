@@ -86,6 +86,8 @@ test('painel ve todas, trata retorno e cadastra perfil so de feedback', async ()
     '/api/feedback-material?file=pdf', '100% / tamanho real'])
     assert.ok(commercial.includes(text), text);
   assert.ok(!commercial.includes('feedback-material" open'), 'material comeca retraido');
+  const painelAdmin = await read('admin/painel-admin.js');
+  assert.ok(!painelAdmin.includes('feedback-people-add" open'), 'cadastro de colaborador comeca retraido');
   const css = await read('admin/painel-admin.css');
   assert.match(css, /\.feedback-item\{[^}]*border-left:5px solid var\(--navy\)[^}]*background:var\(--paper\)/);
   assert.match(css, /\.feedback-item\.low\{border-left-color:var\(--red\)\}/);
@@ -94,7 +96,8 @@ test('painel ve todas, trata retorno e cadastra perfil so de feedback', async ()
     assert.ok(api.includes(text), text);
   const painel = await read('admin/painel-admin.js');
   for (const text of ['Perfis só de feedback', 'não têm login nem acesso ao painel',
-    'Motorista de entregas', 'Ajudante de entregas', 'feedbackperson'])
+    'Motorista de entregas', 'Ajudante de entregas', 'feedbackperson',
+    'Adicionar colaborador', 'feedback-people-add', 'data-feedback-person-cancel'])
     assert.ok(painel.includes(text), text);
   const backend = await read('admin/backend.js');
   for (const text of ['loadFeedback', 'staff_update_feedback', 'admin_save_feedback_person'])
