@@ -8,7 +8,7 @@ import {panelSkeleton} from './skeletons.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const currency=value=>value==null?'Consulte o vendedor':Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const productCurrency=value=>Number(value)>1?currency(value):'Consultar preço';
-const labels={carrossel:'Carrossel da página inicial',marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine'};
+const labels={avaliacoes:'Avaliações dos clientes',carrossel:'Carrossel da página inicial',marcas:'Marcas',categorias:'Categorias',familias:'Famílias de produtos',colecoes:'Catálogos personalizados',entregas:'Entregas e fretes',estatisticas:'Estatísticas',configuracoes:'Configurações da loja',vitrine:'Propagandas de Vitrine'};
 const adminRoutes=new Set(['estatisticas','configuracoes','vitrine']);
 const field=(name,label,value='',type='text',extra='')=>'<label class="field">'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
 const area=(name,label,value='',max=2000,extra='')=>'<label class="field full">'+label+'<textarea name="'+name+'" maxlength="'+max+'" '+extra+'>'+esc(value)+'</textarea></label>';
@@ -30,7 +30,7 @@ const themePreview=s=>{const theme=s.theme==='azul-posts'?'azul-posts':'atual',b
  +'<div class="tp-footer">Eletro Armin · Venâncio Aires/RS</div></div>'
  +'<small class="form-help">Miniatura ao vivo: muda com as opções acima, sem salvar nada.</small></div>';};
 export function createCommercialController({backend,getIdentity,getBusy=()=>false,getProducts=()=>[],getBrands,getCategories,getGroups,getCurrentBrandId=()=>null,main,dialog,showDialog,dialogHead,operation,notify,reload,onGroupSaved,onCollectionsRoute}){
- let request=0,route='',rows=[],regions=[],groups=[],publicProducts=[],settings={},editing=null,ordered=[],search='',statsDays=30,statsTab='resumo',statsData=null,shareProduct=null,pendingConfirm=null,tvOrdered=[],tvSearch='',tvMessages=[],tvMessagesExpanded=false;
+ let request=0,route='',rows=[],regions=[],groups=[],publicProducts=[],settings={},editing=null,ordered=[],search='',statsDays=30,statsTab='resumo',statsData=null,shareProduct=null,pendingConfirm=null,tvOrdered=[],tvSearch='',tvMessages=[],tvMessagesExpanded=false,feedbackRows=[],feedbackFilter='all';
  const filters={};
  const collectionSelection=createPageSelection();
  const isAdmin=()=>getIdentity()?.role==='admin';
@@ -106,6 +106,52 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   target.innerHTML='<div class="collection-picklist">'+(visible.map(p=>'<label class="collection-choice"><input type="checkbox" data-collection-product="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'><span><strong>'+esc(p.name)+'</strong><small>'+esc([p.brand,p.size].filter(Boolean).join(' · '))+' · '+(p.available?productCurrency(p.price):'Indisponível')+'</small></span></label>').join('')||'<p class="management-empty">Nenhum produto publicado encontrado.</p>')+'</div>';
   dialog.querySelector('#collection-count').textContent='('+ordered.length+'/30)';
   dialog.querySelector('#collection-order').innerHTML=ordered.map((id,index)=>{const p=publicProducts.find(row=>row.id===id);return '<div class="collection-order-row"><span>'+(index+1)+'. '+esc(p?.name||id)+' <small>'+esc(p?.size)+'</small></span><div>'+button('Subir','data-commercial-action="collection-up" data-id="'+esc(id)+'" aria-label="Mover '+esc(p?.name)+' para cima" '+(index===0?'disabled':''))+button('Descer','data-commercial-action="collection-down" data-id="'+esc(id)+'" aria-label="Mover '+esc(p?.name)+' para baixo" '+(index===ordered.length-1?'disabled':''))+button('Remover','data-commercial-action="collection-remove" data-id="'+esc(id)+'"')+'</div></div>';}).join('')||'<p>Nenhum produto selecionado.</p>';
+ }
+
+ // Avaliacoes de clientes ("Como foi pra voce?"): toda a equipe ativa ve
+ // todas. Feedback e para melhorar o atendimento, nao para punir.
+ const feedbackRoleLabel={vendedor:'Vendedor(a)',motorista:'Motorista de entregas',ajudante:'Ajudante de entregas'};
+ const feedbackStatusLabel={nova:'Nova',vista:'Vista',resolvida:'Resolvida'};
+ function feedbackVisible(){
+  return feedbackRows.filter(item=>{
+   if(feedbackFilter==='all')return true;
+   if(feedbackFilter==='loja')return !item.person_kind;
+   if(feedbackFilter==='baixa')return item.rating<=2&&item.status!=='resolvida';
+   if(feedbackFilter==='nova')return item.status==='nova';
+   if(feedbackFilter==='resolvida')return item.status==='resolvida';
+   return item.person_role===feedbackFilter;
+  });
+ }
+ function feedbackItem(item){
+  const low=item.rating<=2;
+  const when=new Date(item.created_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const who=item.person_name?esc(item.person_name)+' · '+esc(feedbackRoleLabel[item.person_role]||item.person_role||''):'Só a loja';
+  const contact=item.contact_consent&&item.customer_phone?'<span>Retorno autorizado: '+esc(item.customer_name||'cliente')+' · '+esc(item.customer_phone)+'</span>':(item.customer_name?'<span>'+esc(item.customer_name)+'</span>':'');
+  const actions=(item.status==='nova'?actionsButton('Marcar vista','feedback-status',item.id).replace('data-id=','data-status="vista" data-id='):'')
+   +(item.status!=='resolvida'?button('Assumir retorno','data-commercial-action="feedback-assign" data-id="'+esc(item.id)+'"')+button('Resolver','data-commercial-action="feedback-status" data-status="resolvida" data-id="'+esc(item.id)+'"',true)
+     :button('Reabrir','data-commercial-action="feedback-status" data-status="vista" data-id="'+esc(item.id)+'"'));
+  return '<article class="feedback-item'+(low?' low':'')+'"><div class="feedback-head"><strong aria-label="Nota '+item.rating+' de 5">'+'★'.repeat(item.rating)+'☆'.repeat(5-item.rating)+'</strong><span class="management-status" data-status="'+(item.status==='resolvida'?'active':'inactive')+'">'+esc(feedbackStatusLabel[item.status]||item.status)+'</span></div>'
+   +'<div class="management-row-meta"><span>'+who+'</span><span>'+esc(when)+'</span>'+((item.reasons||[]).length?'<span>'+esc(item.reasons.join(', '))+'</span>':'')+contact+'</div>'
+   +(item.comment?'<p>'+esc(item.comment)+'</p>':'<p class="form-help">Sem comentário.</p>')
+   +'<div class="feedback-actions">'+actions+'</div></article>';
+ }
+ function feedbackPage(){
+  const today=new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  const last30=feedbackRows.filter(item=>Date.now()-Date.parse(item.created_at)<=30*864e5);
+  const average=last30.length?(last30.reduce((sum,item)=>sum+item.rating,0)/last30.length).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
+  const novasHoje=feedbackRows.filter(item=>new Date(item.created_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})===today).length;
+  const retorno=feedbackRows.filter(item=>item.rating<=2&&item.status!=='resolvida').length;
+  const filters=[['all','Todas'],['loja','Só a loja'],['vendedor','Vendedores'],['motorista','Motorista'],['ajudante','Ajudante'],['baixa','Precisam de retorno'],['nova','Novas'],['resolvida','Resolvidas']];
+  const visible=feedbackVisible();
+  return '<section class="management-page" data-management-route="avaliacoes">'
+   +heading(labels.avaliacoes,'O que os clientes contaram em “Como foi pra você?”. Toda a equipe vê todas as avaliações — feedback é para melhorar o atendimento, não para punir.',button('Atualizar','data-commercial-action="feedback-reload"'))
+   +pageError
+   +'<div class="feedback-kpis"><div class="feedback-kpi"><b>'+average+'</b><span>nota média (30 dias)</span></div><div class="feedback-kpi"><b>'+feedbackRows.length+'</b><span>avaliações</span></div><div class="feedback-kpi"><b>'+novasHoje+'</b><span>novas hoje</span></div><div class="feedback-kpi"><b>'+retorno+'</b><span>precisam de retorno</span></div></div>'
+   +'<div class="feedback-filters" role="group" aria-label="Filtrar avaliações">'+filters.map(([key,label])=>'<button type="button" class="btn small '+(feedbackFilter===key?'':'out ')+'" data-commercial-action="feedback-filter" data-id="'+key+'" aria-pressed="'+(feedbackFilter===key)+'">'+label+'</button>').join('')+'</div>'
+   +'<p class="management-summary" role="status">'+visible.length+' de '+feedbackRows.length+' avaliações</p>'
+   +(visible.length?'<div class="feedback-list">'+visible.map(feedbackItem).join('')+'</div>'
+     :'<div class="management-empty"><strong>Nenhuma avaliação aqui ainda</strong><p>Compartilhe o link <strong>eletroarmincolchoes.com.br/como-foi</strong> no balcão, na entrega e no WhatsApp pós-venda. É rapidinho para o cliente e ajuda a melhorar o atendimento.</p></div>')
+   +'</section>';
  }
  function deliveryPage(){
   return listPage(labels.entregas,'Consulte o atendimento e as tarifas por cidade.',isAdmin()?button('Adicionar cidade','data-commercial-action="region-new"',true):'',[['active','Ativas'],['inactive','Inativas'],['confirmed','Tarifas confirmadas'],['suggested','Tarifas sugeridas']],'Cidade ou observação',isAdmin()?'Confirme as tarifas antes de divulgá-las. O frete é apresentado separadamente do preço dos produtos.':'Consulta de atendimento. Somente administradores alteram cidades e confirmam tarifas; os demais valores são sugestões.');
@@ -379,6 +425,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    if(route==='colecoes'){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);html=collectionPage();}
    if(route==='entregas'){regions=await backend.loadDeliveryRegions();html=deliveryPage();}
    if(route==='configuracoes'||route==='vitrine'){const sub=location.hash.split('/')[2];settingsSection=route==='vitrine'||sub==='tv'?'tv':(settingsSections.some(([key])=>key===sub)?sub:'loja');settings=await backend.loadStoreSettings();if(settingsSection==='tv'){publicProducts=await backend.loadPublicProducts();const ids=new Set(tvProducts().map(p=>p.id));tvOrdered=(Array.isArray(settings.tv_product_ids)?settings.tv_product_ids:[]).filter(id=>ids.has(id));tvSearch='';tvMessages=normalizeTvMessages(settings.tv_messages);if(!tvMessages.length&&!Array.isArray(settings.tv_messages))tvMessages=normalizeTvMessages(tvMessageDefaults);}html=settingsPage();}
+   if(route==='avaliacoes'){feedbackRows=await backend.loadFeedback();html=feedbackPage();}
    if(route==='estatisticas'){if(!statsData)statsData=await backend.loadStatistics(statsDays);html=statsPage(statsData);}
    if(serial===request&&current()&&getIdentity()?.id===userId)main.innerHTML=html;
   }catch(error){if(serial===request&&current())main.innerHTML=heading(labels[route],'')+'<div class="admin-error" role="alert">'+esc(error.message)+'</div>'+button('Tentar novamente','data-commercial-action="retry"');}
@@ -461,6 +508,14 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
  });
  document.addEventListener('click',event=>{
   const b=event.target.closest('[data-commercial-action]');if(!b||b.disabled||!getIdentity()||getBusy())return;const action=b.dataset.commercialAction,id=b.dataset.id;
+
+  if(action==='feedback-filter'){feedbackFilter=id;main.innerHTML=feedbackPage();return;}
+  if(action==='feedback-reload'){void render('avaliacoes');return;}
+  if(action==='feedback-status'||action==='feedback-assign'){
+   const status=action==='feedback-assign'?'vista':b.dataset.status;
+   void operation(async active=>{await backend.updateFeedback(id,status,action==='feedback-assign');if(!active())return;feedbackRows=await backend.loadFeedback();main.innerHTML=feedbackPage();notify(action==='feedback-assign'?'Retorno assumido por você.':status==='resolvida'?'Avaliação resolvida. Obrigado por cuidar do cliente.':'Avaliação marcada como vista.');},'#commercialpageerror');
+   return;
+  }
   if(action==='filters-toggle'){const panel=main.querySelector('#commercial-filters-advanced');if(panel){const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));panel.hidden=!open;panel.inert=!open;}return;}
   if(action==='settings-edit'||action==='settings-cancel'){
    const form=main.querySelector('#commercial-settings');if(!form)return;
@@ -516,5 +571,5 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   if(action==='native-share'&&shareProduct){void navigator.share(productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify('Não foi possível compartilhar. Use o link ou o WhatsApp.');});return;}
   if(action==='photo-share'&&shareProduct){void shareProductPhoto(shareProduct,productShareData(shareProduct)).catch(error=>{if(error.name!=='AbortError')notify(error.message,true);});}
  });
- return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];carouselItems=[];carouselDirty=false;pendingCarouselSlide=null;shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
+ return {handles:next=>Object.hasOwn(labels,next),render,openGroup,openShare,async createFromSelection(ids){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);openCollection(null,ids);},clear(){request++;pendingConfirm=null;route='';rows=[];regions=[];groups=[];publicProducts=[];settings={};ordered=[];feedbackRows=[];feedbackFilter='all';carouselItems=[];carouselDirty=false;pendingCarouselSlide=null;shareProduct=null;for(const key of Object.keys(filters))delete filters[key];}};
 }

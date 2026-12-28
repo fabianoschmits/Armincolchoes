@@ -1073,3 +1073,20 @@ dialog .admin-dialog-actions.editor-exit-actions .btn{width:100%;min-width:0;whi
 .hc-photo-field{display:grid;gap:8px}
 .hc-photo-preview{width:100%;aspect-ratio:16/9;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--line);background:#dbe9f5}
 .hc-photo-upload{display:grid;gap:6px}
+
+/* Avaliacoes de clientes */
+.feedback-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+@media(max-width:620px){.feedback-kpis{grid-template-columns:1fr 1fr}}
+.feedback-kpi{background:var(--surface-2,#f1f7ff);border:1px solid var(--border,#dbe8f7);border-radius:16px;padding:14px}
+.feedback-kpi b{font-size:26px;display:block}
+.feedback-kpi span{color:var(--muted,#5a718f);font-size:13px}
+.feedback-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.feedback-filters .btn{min-height:44px}
+.feedback-list{display:grid;gap:11px}
+.feedback-item{border:1px solid var(--border,#e0ebf7);border-left:6px solid #1673d1;border-radius:16px;padding:15px;background:var(--surface,#fff)}
+.feedback-item.low{border-left-color:#e51f2f}
+.feedback-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.feedback-head strong{color:#b8860b;letter-spacing:2px}
+.feedback-item p{margin:8px 0;line-height:1.45;overflow-wrap:anywhere}
+.feedback-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.feedback-actions .btn{min-height:44px}

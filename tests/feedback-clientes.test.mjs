@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { navigationGroups, routeTitle } from '../admin/workspace-ui.js';
+import { validateFeedback, createFeedbackHandler } from '../api/feedback.mjs';
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+
+test('avaliacoes no menu para vendedor e admin, nao so admin', () => {
+  for (const role of ['seller', 'admin']) {
+    const items = navigationGroups(role).flatMap(g => g.items);
+    assert.ok(items.some(i => i.route === 'avaliacoes'), role);
+  }
+  assert.equal(routeTitle('avaliacoes'), 'Avaliações dos clientes');
+});
+
+test('validacao do envio: nota, motivos, pessoa opcional e consentimento', () => {
+  assert.equal(validateFeedback({ rating: 3 }), null);
+  assert.equal(validateFeedback({ rating: 5, reasons: ['Inventado'] }), null);
+  assert.equal(validateFeedback({ rating: 5, person_key: 'profile:xyz' }), null);
+  const semPessoa = validateFeedback({ rating: 5, reasons: ['Atendimento', 'Atendimento'] });
+  assert.equal(semPessoa.person_key, '');
+  assert.deepEqual(semPessoa.reasons, ['Atendimento']);
+  const semConsentimento = validateFeedback({ rating: 1, customer_phone: '51999990000', contact_consent: false });
+  assert.equal(semConsentimento.customer_phone, '');
+  const comConsentimento = validateFeedback({ rating: 2, customer_phone: '(51) 99999-0000', contact_consent: true, source: 'entrega' });
+  assert.equal(comConsentimento.customer_phone, '(51) 99999-0000');
+  assert.equal(comConsentimento.source, 'entrega');
+});
+
+test('api lista pessoas e envia avaliacao pela funcao do banco', async () => {
+  const calls = [];
+  const client = { rpc: async (name, args) => {
+    calls.push([name, args]);
+    if (name === 'feedback_people_public') return { data: [
+      { key: 'staff:fb6d7312-3d7a-4209-8403-808199144327', name: 'Claudia Fischer', role: 'vendedor', sort_order: 0 },
+      { key: 'lixo', name: 'X', role: 'vendedor' }
+    ] };
+    return { data: 'uuid' };
+  } };
+  const handler = createFeedbackHandler({
+    env: { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' },
+    createClientFn: () => client,
+    consumeLimit: async () => true
+  });
+  const run = async (method, body) => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(text) { this.text = text; } };
+    await handler({ method, headers: { origin: 'https://loja.example', host: 'loja.example' }, body }, res);
+    return res;
+  };
+  const list = await run('GET');
+  assert.equal(list.statusCode, 200);
+  assert.equal(JSON.parse(list.text).data.people.length, 1);
+  const sent = await run('POST', { rating: 5, reasons: ['Entrega'] });
+  assert.equal(sent.statusCode, 201);
+  assert.equal(calls[1][0], 'submit_customer_feedback');
+  const bad = await run('POST', { rating: 3 });
+  assert.equal(bad.statusCode, 400);
+});
+
+test('pagina do cliente: carinha, motivos, pessoa opcional, google igual', async () => {
+  const page = await read('site/como-foi.html');
+  for (const text of ['Como foi', 'melhorar o atendimento', 'Quem te atendeu?',
+    'Só a loja', 'Avaliar também no Google', 'independente da nota',
+    '/api/feedback', 'Motorista de entregas', 'Ajudante de entregas'])
+    assert.ok(page.includes(text), text);
+  assert.ok(!/prêmio|premio|raspadinha/i.test(page), 'sem premio nem raspadinha');
+  const home = await read('site/index.html');
+  assert.ok(home.includes('href="/como-foi"'), 'link no rodape');
+});
+
+test('painel ve todas, trata retorno e cadastra perfil so de feedback', async () => {
+  const commercial = await read('admin/commercial.js');
+  for (const text of ['feedbackPage', 'Precisam de retorno', 'Assumir retorno',
+    'feedback-filter', 'melhorar o atendimento, não para punir'])
+    assert.ok(commercial.includes(text), text);
+  const painel = await read('admin/painel-admin.js');
+  for (const text of ['Perfis só de feedback', 'não têm login nem acesso ao painel',
+    'Motorista de entregas', 'Ajudante de entregas', 'feedbackperson'])
+    assert.ok(painel.includes(text), text);
+  const backend = await read('admin/backend.js');
+  for (const text of ['loadFeedback', 'staff_update_feedback', 'admin_save_feedback_person'])
+    assert.ok(backend.includes(text), text);
+});
+
+test('migration: rls equipe ve tudo, publico nao le, perfil sem login', async () => {
+  const sql = await read('supabase/migrations/20261228000100_feedback_clientes.sql');
+  assert.match(sql, /customer_feedback_staff_read[\s\S]*is_staff\(\)/);
+  assert.match(sql, /revoke all on public\.feedback_people, public\.customer_feedback from public, anon, authenticated/);
+  assert.match(sql, /grant execute on function public\.submit_customer_feedback\(jsonb\) to service_role/);
+  assert.match(sql, /sales_contact/);
+  assert.match(sql, /'motorista','ajudante'/);
+  assert.ok(!/grant select on public\.customer_feedback to anon/.test(sql));
+});

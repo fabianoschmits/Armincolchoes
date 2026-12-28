@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Conte como foi seu atendimento na Eletro Armin. Sua opinião melhora nosso atendimento.">
+<title>Como foi pra você? | Eletro Armin</title>
+<link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:linear-gradient(160deg,#eaf4ff,#fff 55%,#ffeef0);color:#10294d;min-height:100svh}
+.wrap{max-width:440px;margin:auto;padding:18px 14px 30px}
+.card{background:linear-gradient(180deg,#f4f9ff,#fff);border-radius:28px;min-height:min(680px,calc(100svh - 48px));padding:24px 20px;position:relative;overflow:hidden;box-shadow:0 24px 60px #123a6d2b;border:1px solid #dbe8f7}
+.card:before{content:"";position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,#1673d1,#e51f2f)}
+.logo{height:44px;display:block;margin:4px auto 14px;max-width:85%}
+.dots{display:flex;gap:6px;justify-content:center;margin:8px 0 20px}
+.dots i{width:28px;height:5px;border-radius:9px;background:#d7e5f5}
+.dots i.on{background:#e51f2f}
+h1,h2{font-size:29px;line-height:1.12;text-align:center;margin:8px 0}
+.sub{text-align:center;color:#5a718f;line-height:1.45;margin:0 6px 20px}
+.faces{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.face{border:2px solid #dce9f7;background:#fff;border-radius:22px;padding:18px 8px;cursor:pointer;font-weight:800;color:#123a6d;font-size:16px;font-family:inherit;min-height:44px}
+.face:hover,.face.sel{border-color:#1673d1;background:#eef6ff}
+.face svg{width:62px;height:62px;display:block;margin:0 auto 8px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+.chip{border:2px solid #dce9f7;background:#fff;border-radius:999px;padding:12px 15px;font-weight:700;color:#234a7d;cursor:pointer;font-family:inherit;font-size:15px;min-height:44px}
+.chip.sel{background:#123a6d;color:#fff;border-color:#123a6d}
+.people{display:grid;gap:9px}
+.person{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid #dce9f7;background:#fff;border-radius:18px;padding:12px;cursor:pointer;width:100%;font-family:inherit;min-height:44px}
+.person.sel{border-color:#1673d1;background:#eef6ff}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#1673d1;color:#fff;font-weight:900;flex:0 0 auto}
+.person small{display:block;color:#6a7f99;margin-top:2px}
+.person b{color:#123a6d;font-size:16px}
+textarea,input[type=text],input[type=tel]{width:100%;border:2px solid #dce9f7;border-radius:16px;padding:14px;font:inherit;font-size:16px;margin:6px 0 12px;background:#fff;color:#10294d}
+.cta{display:block;width:100%;border:0;border-radius:999px;padding:16px;background:#e51f2f;color:#fff;font-weight:900;font-size:17px;cursor:pointer;margin-top:14px;font-family:inherit;text-align:center;text-decoration:none;min-height:44px}
+.cta[disabled]{opacity:.55;cursor:wait}
+.cta.navy{background:#123a6d}
+.ghost{display:block;width:100%;border:0;background:none;color:#526b8c;font-weight:800;padding:13px;cursor:pointer;font-family:inherit;font-size:15px;text-align:center;text-decoration:none;min-height:44px}
+.back{position:absolute;left:16px;top:18px;border:0;background:#fff;border-radius:50%;width:44px;height:44px;font-size:22px;cursor:pointer;box-shadow:0 2px 8px #123a6d22;color:#123a6d}
+.step{display:none}
+.step.on{display:block;animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateX(14px)}}
+@media (prefers-reduced-motion:reduce){.step.on{animation:none}}
+.bigcheck{width:88px;height:88px;border-radius:50%;background:#e8f7ee;color:#159947;display:grid;place-items:center;font-size:48px;margin:24px auto}
+.note{font-size:13px;color:#7186a0;text-align:center;line-height:1.45}
+.consent{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:14px;color:#385474;line-height:1.4;margin:4px 0 6px}
+.consent input{width:22px;height:22px;flex:0 0 auto;margin-top:1px}
+.error{background:#ffe3e6;color:#b31222;border-radius:14px;padding:12px 14px;font-weight:700;text-align:center;margin-top:14px}
+:focus-visible{outline:3px solid #1673d1;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="card" aria-label="Avaliação do atendimento da Eletro Armin">
+<button class="back" id="back" type="button" aria-label="Voltar" style="visibility:hidden">‹</button>
+<img class="logo" src="/eletro-armin-texto.png" alt="Eletro Armin">
+<div class="dots" id="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+
+<div class="step on">
+<h1>Como foi<br>pra você?</h1>
+<p class="sub">Toque numa carinha.<br>É rapidinho — e ajuda a gente a melhorar o atendimento.</p>
+<div class="faces" id="faces"></div>
+<p class="note" style="margin-top:18px">Sem cadastro. Sem compromisso.</p>
+</div>
+
+<div class="step">
+<h2 id="q2">O que mais contou?</h2>
+<p class="sub">Pode tocar em mais de um.</p>
+<div class="chips" id="chips"></div>
+<button class="cta" type="button" data-go="2">Continuar</button>
+<button class="ghost" type="button" data-go="2">Pular</button>
+</div>
+
+<div class="step">
+<h2>Quem te atendeu?</h2>
+<p class="sub">Se quiser, escolha a pessoa.<br>Ou avalie só a loja.</p>
+<div class="people" id="people"></div>
+<button class="cta" type="button" data-go="3">Continuar</button>
+</div>
+
+<div class="step">
+<h2>Quer contar mais?</h2>
+<p class="sub">Só se quiser. Uma frase já ajuda muito.</p>
+<label class="note" for="msg" style="display:block;text-align:left">Seu comentário (opcional)</label>
+<textarea id="msg" rows="3" maxlength="1000" placeholder="Ex.: Fui muito bem atendido, entrega no prazo…"></textarea>
+<label class="note" for="nome" style="display:block;text-align:left">Seu nome (opcional)</label>
+<input id="nome" type="text" maxlength="100" autocomplete="name" placeholder="Seu nome">
+<label class="note" for="whats" style="display:block;text-align:left">WhatsApp, se quiser retorno (opcional)</label>
+<input id="whats" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="(51) 99999-9999">
+<label class="consent"><input type="checkbox" id="consent"><span>Pode me chamar no WhatsApp sobre esta avaliação. Sem marcar, seu número não é guardado.</span></label>
+<div class="error" id="senderror" role="alert" hidden></div>
+<button class="cta" type="button" id="send">Enviar minha opinião</button>
+</div>
+
+<div class="step">
+<div class="bigcheck" aria-hidden="true">✓</div>
+<h2>Obrigado!</h2>
+<p class="sub">Sua opinião já chegou para a equipe da Eletro Armin. É assim que a gente melhora o atendimento, na loja e na entrega.</p>
+<a class="cta navy" href="https://www.google.com/maps/search/?api=1&amp;query=Eletro+Armin+Rua+Osvaldo+Aranha+555+Ven%C3%A2ncio+Aires+RS" target="_blank" rel="noopener">Avaliar também no Google</a>
+<a class="ghost" href="https://wa.me/5551993458009" target="_blank" rel="noopener">Falar com a loja no WhatsApp</a>
+<p class="note">O convite do Google é o mesmo para todo mundo, independente da nota.</p>
+</div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var cur=0,rating=0,personKey='';
+var motivos=new Set();
+var facesEl=document.getElementById('faces'),chipsEl=document.getElementById('chips'),peopleEl=document.getElementById('people');
+var back=document.getElementById('back'),q2=document.getElementById('q2');
+var steps=document.querySelectorAll('.step'),dots=document.querySelectorAll('#dots i');
+var facesData=[['Foi ruim',1,'M20 44 Q32 34 44 44'],['Regular',2,'M20 42 L44 42'],['Bom',4,'M20 38 Q32 48 44 38'],['Excelente',5,'M18 36 Q32 52 46 36']];
+facesEl.innerHTML=facesData.map(function(f){
+ return '<button type="button" class="face" data-rating="'+f[1]+'" aria-label="'+f[0]+'"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#fff3c4" stroke="#f2b705" stroke-width="3"/><circle cx="22" cy="26" r="3.4" fill="#123a6d"/><circle cx="42" cy="26" r="3.4" fill="#123a6d"/><path d="'+f[2]+'" fill="none" stroke="#123a6d" stroke-width="3.4" stroke-linecap="round"/></svg>'+f[0]+'</button>';
+}).join('');
+var chipData=['Atendimento','Produto','Preço e condições','Entrega','Montagem','Prazo','Pós-venda','Outro'];
+chipsEl.innerHTML=chipData.map(function(c){return '<button type="button" class="chip" aria-pressed="false">'+c+'</button>';}).join('');
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function initials(name){return name.split(/\s+/).filter(Boolean).slice(0,2).map(function(p){return p[0].toUpperCase();}).join('')||'EA';}
+var roleLabel={vendedor:'Vendedor(a)',motorista:'Motorista de entregas',ajudante:'Ajudante de entregas'};
+function renderPeople(people){
+ var all=[{key:'',name:'Só a loja',roleLabel:'Avaliar a Eletro Armin'}].concat(people.map(function(p){
+  return {key:p.key,name:p.name,roleLabel:roleLabel[p.role]||p.role};
+ }));
+ peopleEl.innerHTML=all.map(function(p,i){
+  return '<button type="button" class="person'+(i===0?' sel':'')+'" data-key="'+esc(p.key)+'" aria-pressed="'+(i===0)+'"><span class="av" aria-hidden="true">'+esc(p.key?initials(p.name):'EA')+'</span><span><b>'+esc(p.name)+'</b><small>'+esc(p.roleLabel)+'</small></span></button>';
+ }).join('');
+}
+renderPeople([]);
+fetch('/api/feedback',{headers:{Accept:'application/json'}})
+ .then(function(r){return r.ok?r.json():null;})
+ .then(function(data){if(data&&data.data&&Array.isArray(data.data.people))renderPeople(data.data.people);})
+ .catch(function(){/* sem lista, cliente avalia só a loja */});
+function go(n){
+ cur=Math.max(0,Math.min(4,n));
+ steps.forEach(function(s,i){s.classList.toggle('on',i===cur);});
+ dots.forEach(function(d,i){d.className=i<=Math.min(cur,3)?'on':'';});
+ back.style.visibility=cur>0&&cur<4?'visible':'hidden';
+ window.scrollTo(0,0);
+}
+back.addEventListener('click',function(){go(cur-1);});
+facesEl.addEventListener('click',function(e){
+ var b=e.target.closest('.face');if(!b)return;
+ facesEl.querySelectorAll('.face').forEach(function(x){x.classList.remove('sel');});
+ b.classList.add('sel');rating=Number(b.dataset.rating);
+ q2.textContent=rating<=2?'O que podemos melhorar?':'O que mais contou?';
+ setTimeout(function(){go(1);},280);
+});
+chipsEl.addEventListener('click',function(e){
+ var b=e.target.closest('.chip');if(!b)return;
+ var on=b.classList.toggle('sel');b.setAttribute('aria-pressed',String(on));
+ if(on)motivos.add(b.textContent);else motivos.delete(b.textContent);
+});
+peopleEl.addEventListener('click',function(e){
+ var b=e.target.closest('.person');if(!b)return;
+ peopleEl.querySelectorAll('.person').forEach(function(x){x.classList.remove('sel');x.setAttribute('aria-pressed','false');});
+ b.classList.add('sel');b.setAttribute('aria-pressed','true');personKey=b.dataset.key||'';
+});
+document.querySelectorAll('[data-go]').forEach(function(b){
+ b.addEventListener('click',function(){go(Number(b.dataset.go));});
+});
+var sendBtn=document.getElementById('send'),sendError=document.getElementById('senderror');
+sendBtn.addEventListener('click',function(){
+ if(!rating){go(0);return;}
+ var origem=new URLSearchParams(location.search).get('origem');
+ var source=['balcao','entrega','whatsapp'].indexOf(origem)>=0?origem:'site';
+ var consent=document.getElementById('consent').checked;
+ sendBtn.disabled=true;sendBtn.textContent='Enviando…';sendError.hidden=true;
+ fetch('/api/feedback',{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+   rating:rating,reasons:Array.from(motivos),
+   comment:document.getElementById('msg').value,
+   person_key:personKey,
+   customer_name:document.getElementById('nome').value,
+   customer_phone:consent?document.getElementById('whats').value:'',
+   contact_consent:consent,source:source
+  })
+ }).then(function(r){
+  if(!r.ok)throw new Error('send');
+  go(4);
+ }).catch(function(){
+  sendBtn.disabled=false;sendBtn.textContent='Enviar minha opinião';
+  sendError.textContent='Não foi possível enviar agora. Confira a conexão e tente de novo.';
+  sendError.hidden=false;
+ });
+});
+})();
+</script>
+</body>
+</html>

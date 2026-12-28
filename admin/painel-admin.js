@@ -526,7 +526,7 @@ const statRoutes={'announced-all':'anuncios',draft:'rascunhos',paused:'pausados'
 function statCards(){
  return '<div class="stats lifecycle-stats overview-stats" role="group" aria-label="Panorama dos anúncios">'+['announced-all','draft','paused','zero','deleted'].map(key=>'<a class="stat statbutton" href="#/'+statRoutes[key]+'" aria-label="'+listingLabels[key]+': ver seção"><small>'+listingLabels[key]+'</small><strong>'+products.filter(p=>statusMatches(p,key)).length+'</strong></a>').join('')+'</div>';
 }
-const overviewDescriptions={anuncios:'Criar, editar e publicar anúncios',estoque:'Vendas, reposições e quantidades',marcas:'Marcas dos produtos',categorias:'Categorias da loja',familias:'Modelos, tamanhos e versões',carrossel:'Slides e destaques da página inicial',colecoes:'Links de catálogos para clientes',entregas:'Cidades e tarifas de entrega',estatisticas:'Interesse dos visitantes',configuracoes:'Loja, condições e temas',vitrine:'Anúncios da TV da vitrine',equipe:'Contas e permissões',logs:'Histórico de ações',perfil:'Seu nome e WhatsApp',senha:'Senha da sua conta'};
+const overviewDescriptions={anuncios:'Criar, editar e publicar anúncios',estoque:'Vendas, reposições e quantidades',marcas:'Marcas dos produtos',categorias:'Categorias da loja',familias:'Modelos, tamanhos e versões',carrossel:'Slides e destaques da página inicial',colecoes:'Links de catálogos para clientes',avaliacoes:'O que os clientes contaram',entregas:'Cidades e tarifas de entrega',estatisticas:'Interesse dos visitantes',configuracoes:'Loja, condições e temas',vitrine:'Anúncios da TV da vitrine',equipe:'Contas e permissões',logs:'Histórico de ações',perfil:'Seu nome e WhatsApp',senha:'Senha da sua conta'};
 function overviewCount(route){
  if(route==='anuncios')return products.filter(p=>statusMatches(p,'announced-all')).length+' anúncio(s)';
  if(route==='estoque'){const low=activeProducts().filter(p=>Number(p.stock||0)<=Number(p.minimum||0)).length;return low?low+' para repor':'Estoque em dia';}
@@ -876,11 +876,27 @@ function showPhotos() {
 
 function renderEditor(preserveBaseline=false) { if(!preserveBaseline||!editorBaseline)editorBaseline=JSON.stringify(current); main.innerHTML = editor(); showPhotos();const back=main.querySelector('a[href="#/anuncios"]');if(back)back.href=navigation().get('editor-origin')?.hash||'#/anuncios'; }
 
+
+const feedbackRoleNames={vendedor:'Vendedor interno',motorista:'Motorista de entregas',ajudante:'Ajudante de entregas'};
+function renderFeedbackPeople(people){
+  const list=$('#feedback-people-list');if(!list)return;
+  list.innerHTML=(people||[]).map(person=>'<article class="team-member"><div class="team-member-details"><strong>'+esc(person.name)+'</strong><div class="team-badges"><span class="pill team-role">'+esc(feedbackRoleNames[person.role]||person.role)+'</span><span class="pill team-status'+(!person.active?' zero':'')+'">'+(person.active?'Recebendo avaliações':'Desativado')+'</span><span class="pill">Sem acesso ao painel</span></div></div><button class="btn out small" type="button" data-feedback-person-toggle="'+esc(person.id)+'" data-active="'+person.active+'" data-name="'+esc(person.name)+'" data-role="'+esc(person.role)+'" data-sort="'+Number(person.sort_order||0)+'">'+(person.active?'Desativar':'Reativar')+'</button></article>').join('')||'<p>Nenhum perfil só de feedback ainda. Crie o do motorista, do ajudante e dos vendedores internos abaixo.</p>';
+}
+async function saveFeedbackPersonForm(form){
+  if(!isAdmin()||!form.reportValidity())return;
+  const data=new FormData(form);
+  await operation(async isActive=>{
+    await backend.saveFeedbackPerson({name:String(data.get('name')),role:String(data.get('role')),active:true,sort_order:0});
+    if(!isActive())return;
+    form.reset();notify('Perfil de feedback criado. Já aparece para o cliente escolher.');
+    renderFeedbackPeople(await backend.loadFeedbackPeople());
+  },'#feedbackpeopleerror');
+}
 async function renderTeam() {
   const requestEpoch=epoch;
   if(!isAdmin()){main.innerHTML='<section class="card"><h1>Acesso restrito</h1><p>Somente administradores podem gerenciar a equipe.</p></section>';return;}
   const creating=location.hash==='#/equipe/novo';
-  main.innerHTML='<div class="head"><div>'+(creating?'<a href="#/equipe">← Equipe</a>':'')+'<h1>'+(creating?'Adicionar vendedor':'Equipe')+'</h1><p>'+(creating?'Crie o acesso de uma pessoa à equipe da loja.':'Consulte os contatos e gerencie quem pode acessar o painel.')+'</p></div>'+(!creating?'<a class="btn" href="#/equipe/novo">+ Adicionar vendedor</a>':'')+'</div>'+(creating?'<section class="card team-create-card"><h2>Dados de acesso</h2><form id="teamcreate" class="form"><div class="fields"><label class="field full">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999"></label><label class="field full">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></label></div><p>Vendedores podem gerenciar anúncios, fotos e estoque. Apenas administradores gerenciam a equipe.</p><p>A pessoa poderá trocar a senha pelo menu da conta. Sem WhatsApp cadastrado, deverá completar o perfil no primeiro acesso.</p>'+errorBox('teamerror')+'<div class="form-actions"><a class="btn out" href="#/equipe">Cancelar</a><button class="btn" type="submit">Criar conta de vendedor</button></div></form></section>':'<section class="card team-directory"><div class="listheading"><h2>Contas da equipe</h2><small id="team-count"></small></div>'+errorBox('teamloaderror')+'<div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>');
+  main.innerHTML='<div class="head"><div>'+(creating?'<a href="#/equipe">← Equipe</a>':'')+'<h1>'+(creating?'Adicionar vendedor':'Equipe')+'</h1><p>'+(creating?'Crie o acesso de uma pessoa à equipe da loja.':'Consulte os contatos e gerencie quem pode acessar o painel.')+'</p></div>'+(!creating?'<a class="btn" href="#/equipe/novo">+ Adicionar vendedor</a>':'')+'</div>'+(creating?'<section class="card team-create-card"><h2>Dados de acesso</h2><form id="teamcreate" class="form"><div class="fields"><label class="field full">Nome completo<input name="name" autocomplete="name" minlength="2" maxlength="100" required></label><label class="field">E-mail do vendedor<input name="email" type="email" autocomplete="email" maxlength="254" required></label><label class="field">WhatsApp comercial com DDD (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder="(51) 99999-9999"></label><label class="field full">Senha temporária<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></label></div><p>Vendedores podem gerenciar anúncios, fotos e estoque. Apenas administradores gerenciam a equipe.</p><p>A pessoa poderá trocar a senha pelo menu da conta. Sem WhatsApp cadastrado, deverá completar o perfil no primeiro acesso.</p>'+errorBox('teamerror')+'<div class="form-actions"><a class="btn out" href="#/equipe">Cancelar</a><button class="btn" type="submit">Criar conta de vendedor</button></div></form></section>':'<section class="card team-directory"><div class="listheading"><h2>Contas da equipe</h2><small id="team-count"></small></div>'+errorBox('teamloaderror')+'<div id="team-list" aria-live="polite"><p>Carregando equipe…</p></div></section>'+(creating?'':'<section class="card team-directory" style="margin-top:16px"><div class="listheading"><h2>Perfis só de feedback</h2><small>sem acesso ao painel</small></div><p>Vendedor interno da loja, motorista de entregas e ajudante: aparecem para o cliente escolher em “Como foi pra você?” e recebem avaliações, mas <strong>não têm login nem acesso ao painel</strong>. Desativar um perfil não apaga o histórico de avaliações dele. Vendedores com conta no painel já aparecem para o cliente quando estão marcados como contato de venda.</p>'+errorBox('feedbackpeopleerror')+'<div id="feedback-people-list" aria-live="polite"><p>Carregando perfis…</p></div><form id="feedbackperson" class="form" style="margin-top:14px"><div class="fields"><label class="field">Nome<input name="name" maxlength="100" required placeholder="Ex.: Carlos"></label><label class="field">Função<select name="role"><option value="vendedor">Vendedor interno</option><option value="motorista">Motorista de entregas</option><option value="ajudante">Ajudante de entregas</option></select></label></div><div class="form-actions"><button class="btn" type="submit">Criar perfil de feedback</button></div></form></section>'));
   try{
     const members=await backend.loadTeam();
     if(requestEpoch!==epoch||route!=='equipe'||!isAdmin())return;
@@ -888,6 +904,7 @@ async function renderTeam() {
     const list=$('#team-list');
     if(list)list.innerHTML=teamMembers.map(member=>'<article class="team-member"><div class="team-member-details"><strong>'+esc(member.full_name||member.email)+(member.user_id===identity.id?' <small>(você)</small>':'')+'</strong><p>'+esc(member.email)+'</p><div class="team-badges"><span class="pill team-role">'+(member.role==='admin'?'Administrador':'Vendedor')+'</span><span class="pill team-status'+(!member.active?' zero':'')+'">'+(member.active?'Conta ativa':'Conta inativa')+'</span>'+(member.sales_contact?'<span class="pill team-sales">Contato de venda</span>':'')+'</div><p>WhatsApp: '+esc(member.phone?formatPhoneInput(member.phone):'Aguardando cadastro')+'</p></div><button class="btn out small" type="button" data-team-id="'+esc(member.user_id)+'">Gerenciar conta</button></article>').join('')||'<p>Nenhuma conta cadastrada.</p>';
     const count=$('#team-count');if(count)count.textContent=teamMembers.filter(member=>member.active).length+' ativas · '+teamMembers.length+' no total';
+    if(!creating){try{const people=await backend.loadFeedbackPeople();if(requestEpoch===epoch&&route==='equipe')renderFeedbackPeople(people);}catch(error){const el=$('#feedback-people-list');if(el)el.innerHTML='<p>Não foi possível carregar os perfis de feedback.</p>';}}
   }catch(error){if(requestEpoch===epoch&&route==='equipe'){if(['AUTH_REQUIRED','ACCESS_DENIED'].includes(error.code))clearSession(errorMessage(error));else{const list=$('#team-list');if(list)list.innerHTML='<p>Não foi possível carregar a equipe.</p><button class="btn out" type="button" data-team-retry>Tentar novamente</button>';showError(creating?'#teamerror':'#teamloaderror',error);}}}
 }
 
@@ -1025,7 +1042,7 @@ function render() {
   if(route==='perfil'||route==='senha'){current=null;$('#crumb').textContent=route==='perfil'?'Editar perfil':'Trocar senha';main.innerHTML=route==='perfil'?profilePage():passwordPage();stopRestore=restoreNavigationPosition(remembered);return;}
 
   if(route==='equipe'){ current=null;$('#crumb').textContent='Equipe';syncWorkspaceNavigation();void renderTeam();stopRestore=restoreNavigationPosition(remembered);return; }
-  if(commercial?.handles(route)){current=null;$('#crumb').textContent=route==='configuracoes'?({loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas',tv:'Propagandas de Vitrine'})[parts[1]]||'Configurações da loja':({'marcas':'Marcas','categorias':'Categorias','familias':'Famílias de produtos','carrossel':'Carrossel da página inicial','colecoes':'Catálogos personalizados','entregas':'Entregas e fretes','estatisticas':'Estatísticas','vitrine':'Propagandas de Vitrine'})[route];syncWorkspaceNavigation();void commercial.render(route);stopRestore=restoreNavigationPosition(remembered);return;}
+  if(commercial?.handles(route)){current=null;$('#crumb').textContent=route==='configuracoes'?({loja:'Configurações · Loja',condicoes:'Configurações · Condições comerciais',entrega:'Configurações · Retirada e entrega',temas:'Configurações · Aparência e temas',tv:'Propagandas de Vitrine'})[parts[1]]||'Configurações da loja':({'marcas':'Marcas','categorias':'Categorias','familias':'Famílias de produtos','carrossel':'Carrossel da página inicial','avaliacoes':'Avaliações dos clientes','colecoes':'Catálogos personalizados','entregas':'Entregas e fretes','estatisticas':'Estatísticas','vitrine':'Propagandas de Vitrine'})[route];syncWorkspaceNavigation();void commercial.render(route);stopRestore=restoreNavigationPosition(remembered);return;}
   if(route==='marcas'){ current=null;$('#crumb').textContent='Marcas';syncWorkspaceNavigation();main.innerHTML=brandsPage();stopRestore=restoreNavigationPosition(remembered);return; }
   if(route==='categorias'){ current=null;$('#crumb').textContent='Categorias';syncWorkspaceNavigation();main.innerHTML=categoriesPage();stopRestore=restoreNavigationPosition(remembered);return; }
   current = route === 'novo' && canManageProducts() ? blank() : route === 'editar' ? find(decodeURIComponent(parts[1] || '')) : null;
@@ -1384,7 +1401,7 @@ function resetFilters() { selecting=false;query = ''; brand = ''; status = ''; p
 
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform','quickpriceform','quicksectionform'].includes(form.id)) return;
+  if (!['loginform', 'editorform', 'listfilters', 'moveform', 'deleteform', 'passwordform', 'reloadform','teamcreate','teamaccess','feedbackperson','profileform','publishform','transitionform','brandcreate','categorycreate','duplicateform','confirmform','quickpriceform','quicksectionform'].includes(form.id)) return;
   event.preventDefault();
   if (mutationBusy || (form.id !== 'loginform' && !identity)) return;
   if(form.id==='confirmform'){const pending=pendingConfirmAction;if(pending)void operation(async isActive=>{await pending.run(isActive);if(isActive())pendingConfirmAction=null;},pending.errorTarget);return;}
@@ -1401,6 +1418,7 @@ document.addEventListener('submit', event => {
   if (form.id === 'passwordform') { void changePassword(form); return; }
   if (form.id === 'reloadform') { void reloadCurrent(); return; }
   if (form.id === 'teamcreate') { void createTeamAccount(form); return; }
+  if (form.id === 'feedbackperson') { void saveFeedbackPersonForm(form); return; }
   if (form.id === 'brandcreate') {
     const fd = new FormData(form);
     const name = String(fd.get('name') || '').trim();
@@ -1592,6 +1610,7 @@ document.addEventListener('click', event => {
   if (button.hasAttribute('data-signout')) { void signOut(); return; }
   if (button.hasAttribute('data-password')) { openPassword(); return; }
   if (button.hasAttribute('data-team-retry')) { void renderTeam(); return; }
+  if (button.dataset.feedbackPersonToggle) { const personId=button.dataset.feedbackPersonToggle,wasActive=button.dataset.active==='true';void operation(async isActive=>{await backend.saveFeedbackPerson({id:personId,name:button.dataset.name,role:button.dataset.role,active:!wasActive,sort_order:Number(button.dataset.sort||0)});if(!isActive())return;notify(wasActive?'Perfil desativado. O histórico de avaliações foi mantido.':'Perfil reativado e recebendo avaliações.');renderFeedbackPeople(await backend.loadFeedbackPeople());},'#feedbackpeopleerror');return; }
   if (button.dataset.teamId) { openTeamAccess(button.dataset.teamId); return; }
   if (button.hasAttribute('data-publish')) { openPublication(); return; }
   if (button.hasAttribute('data-save')) { void saveCurrent(); return; }
