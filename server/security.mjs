@@ -39,3 +39,17 @@ export async function consumeRateLimit(client,req,env,scope,{limit=60,windowSeco
  }
  return true;
 }
+// Single keyed bucket for one value (for example identical content), without
+// also counting the address bucket.
+export async function consumeBucketLimit(client,env,scope,value,{limit=1,windowSeconds=86400}={}){
+ const secret=env.ARMIN_RATE_LIMIT_SECRET||env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)throw Error('rate-config');
+ const period=Math.floor(Date.now()/(windowSeconds*1000));
+ const hash=createHmac('sha256',secret).update(scope+':'+period+':'+value).digest('hex');
+ const result=await client.rpc('consume_catalog_rate_limit',{p_bucket:scope+':value:'+hash,p_limit:limit,p_window_seconds:windowSeconds});
+ if(result.error)throw Error('rate-unavailable');
+ return result.data===true;
+}
+export function requestAddress(req){
+ return String(req.headers['x-vercel-forwarded-for']||req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+}

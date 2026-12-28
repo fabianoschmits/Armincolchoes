@@ -26,6 +26,11 @@ test('validacao do envio: nota, motivos, pessoa opcional e consentimento', () =>
   const comConsentimento = validateFeedback({ rating: 2, customer_phone: '(51) 99999-0000', contact_consent: true, source: 'entrega' });
   assert.equal(comConsentimento.customer_phone, '(51) 99999-0000');
   assert.equal(comConsentimento.source, 'entrega');
+  const anonimo = validateFeedback({ rating: 4, anonymous: true, customer_name: 'Maria', customer_phone: '51999990000', contact_consent: true });
+  assert.equal(anonimo.customer_name, '');
+  assert.equal(anonimo.customer_phone, '');
+  assert.equal(anonimo.contact_consent, false);
+  assert.equal(validateFeedback({ rating: 5, website: 'http://spam.example' }), null, 'honeypot preenchido e recusado');
 });
 
 test('api lista pessoas e envia avaliacao pela funcao do banco', async () => {
@@ -41,7 +46,8 @@ test('api lista pessoas e envia avaliacao pela funcao do banco', async () => {
   const handler = createFeedbackHandler({
     env: { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' },
     createClientFn: () => client,
-    consumeLimit: async () => true
+    consumeLimit: async () => true,
+    consumeBucket: async () => true
   });
   const run = async (method, body) => {
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(text) { this.text = text; } };
@@ -62,7 +68,8 @@ test('pagina do cliente: carinha, motivos, pessoa opcional, google igual', async
   const page = await read('site/como-foi.html');
   for (const text of ['Como foi', 'melhorar o atendimento', 'Quem te atendeu?',
     'Só a loja', 'Avaliar também no Google', 'independente da nota',
-    '/api/feedback', 'Motorista de entregas', 'Ajudante de entregas'])
+    '/api/feedback', 'Motorista de entregas', 'Ajudante de entregas',
+    'Quero avaliar anonimamente', 'sem nome e sem telefone'])
     assert.ok(page.includes(text), text);
   assert.ok(!/prêmio|premio|raspadinha/i.test(page), 'sem premio nem raspadinha');
   const home = await read('site/index.html');
@@ -72,8 +79,15 @@ test('pagina do cliente: carinha, motivos, pessoa opcional, google igual', async
 test('painel ve todas, trata retorno e cadastra perfil so de feedback', async () => {
   const commercial = await read('admin/commercial.js');
   for (const text of ['feedbackPage', 'Precisam de retorno', 'Assumir retorno',
-    'feedback-filter', 'melhorar o atendimento, não para punir'])
+    'feedback-filter', 'melhorar o atendimento, não para punir',
+    'feedback-customer', 'Avaliação anônima', 'retorno autorizado'])
     assert.ok(commercial.includes(text), text);
+  const css = await read('admin/painel-admin.css');
+  assert.match(css, /\.feedback-item\{[^}]*border-left:5px solid var\(--navy\)[^}]*background:var\(--paper\)/);
+  assert.match(css, /\.feedback-item\.low\{border-left-color:var\(--red\)\}/);
+  const api = await read('api/feedback.mjs');
+  for (const text of ['feedback-submit-day', 'feedback-target', 'feedback-duplicate', 'limit:3,windowSeconds:3600'])
+    assert.ok(api.includes(text), text);
   const painel = await read('admin/painel-admin.js');
   for (const text of ['Perfis só de feedback', 'não têm login nem acesso ao painel',
     'Motorista de entregas', 'Ajudante de entregas', 'feedbackperson'])

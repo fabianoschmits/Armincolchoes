@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
-import {readJsonBody,sameOrigin,jsonReply,consumeRateLimit} from '../server/security.mjs';
+import {readJsonBody,sameOrigin,jsonReply,consumeRateLimit,consumeBucketLimit,requestAddress} from '../server/security.mjs';
 
 // "Como foi pra voce?" — avaliacao do cliente, sem premios.
 // GET: pessoas que o cliente pode escolher (opcional; so a loja tambem vale).
@@ -12,8 +12,12 @@ const personKey=/^(staff|profile):[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab
 
 export function validateFeedback(body){
  if(!body||typeof body!=='object'||Array.isArray(body))return null;
- const allowed=['rating','reasons','comment','person_key','customer_name','customer_phone','contact_consent','source'];
+ const allowed=['rating','reasons','comment','person_key','customer_name','customer_phone','contact_consent','source','anonymous','website'];
  if(Object.keys(body).some(key=>!allowed.includes(key)))return null;
+ // Honeypot: campo invisivel que so robo preenche.
+ if(body.website!==undefined&&body.website!=='')return null;
+ if(body.anonymous!==undefined&&typeof body.anonymous!=='boolean')return null;
+ const anonymous=body.anonymous===true;
  if(!ratings.has(body.rating))return null;
  const picked=body.reasons??[];
  if(!Array.isArray(picked)||picked.length>8||picked.some(reason=>!reasons.has(reason)))return null;
@@ -32,14 +36,14 @@ export function validateFeedback(body){
   reasons:[...new Set(picked)],
   comment,
   person_key:body.person_key||'',
-  customer_name:name,
-  customer_phone:consent?phone:'',
-  contact_consent:consent,
+  customer_name:anonymous?'':name,
+  customer_phone:!anonymous&&consent?phone:'',
+  contact_consent:!anonymous&&consent,
   source
  };
 }
 
-export function createFeedbackHandler({env=process.env,createClientFn=createClient,consumeLimit=consumeRateLimit}={}){
+export function createFeedbackHandler({env=process.env,createClientFn=createClient,consumeLimit=consumeRateLimit,consumeBucket=consumeBucketLimit}={}){
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   const reply=(status,payload)=>jsonReply(res,status,payload);
@@ -60,8 +64,16 @@ export function createFeedbackHandler({env=process.env,createClientFn=createClie
    let body;try{body=await readJsonBody(req,8192);}catch{return reply(400,{error:{code:'VALIDATION'}});}
    const feedback=validateFeedback(body);
    if(!feedback)return reply(400,{error:{code:'VALIDATION'}});
-   // Anti-spam sem travar cliente de verdade: 5 avaliacoes por hora e endereco.
-   if(!await consumeLimit(client,req,env,'feedback-submit',{limit:5,windowSeconds:3600}))return reply(429,{error:{code:'RATE_LIMITED'}});
+   // Antiataque em camadas, sem travar cliente de verdade:
+   // no maximo 3 avaliacoes por hora e 6 por dia do mesmo endereco;
+   // o mesmo comentario nao entra duas vezes no dia; e ninguem consegue
+   // mirar muitas avaliacoes na mesma pessoa (ou so na loja) no mesmo dia.
+   if(!await consumeLimit(client,req,env,'feedback-submit',{limit:3,windowSeconds:3600}))return reply(429,{error:{code:'RATE_LIMITED'}});
+   if(!await consumeLimit(client,req,env,'feedback-submit-day',{limit:6,windowSeconds:86400}))return reply(429,{error:{code:'RATE_LIMITED'}});
+   const target=requestAddress(req)+':'+(feedback.person_key||'loja');
+   if(!await consumeBucket(client,env,'feedback-target',target,{limit:2,windowSeconds:86400}))return reply(429,{error:{code:'RATE_LIMITED'}});
+   const normalized=feedback.comment.toLowerCase().replace(/\s+/g,' ').trim();
+   if(normalized.length>=8&&!await consumeBucket(client,env,'feedback-duplicate',feedback.rating+':'+feedback.person_key+':'+normalized,{limit:1,windowSeconds:86400}))return reply(429,{error:{code:'RATE_LIMITED'}});
    const result=await client.rpc('submit_customer_feedback',{p_feedback:feedback});
    if(result.error)return reply(result.error.code==='22023'?400:503,{error:{code:result.error.code==='22023'?'VALIDATION':'NETWORK'}});
    return reply(201,{data:{ok:true}});

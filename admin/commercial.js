@@ -126,12 +126,16 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   const low=item.rating<=2;
   const when=new Date(item.created_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const who=item.person_name?esc(item.person_name)+' · '+esc(feedbackRoleLabel[item.person_role]||item.person_role||''):'Só a loja';
-  const contact=item.contact_consent&&item.customer_phone?'<span>Retorno autorizado: '+esc(item.customer_name||'cliente')+' · '+esc(item.customer_phone)+'</span>':(item.customer_name?'<span>'+esc(item.customer_name)+'</span>':'');
+  const customer=item.customer_name||(item.contact_consent&&item.customer_phone)
+   ?'<div class="feedback-customer"><strong>'+esc(item.customer_name||'Cliente')+'</strong>'
+    +(item.contact_consent&&item.customer_phone?'<span>'+esc(item.customer_phone)+' · retorno autorizado</span>':'<span>Sem telefone para retorno</span>')+'</div>'
+   :'<div class="feedback-customer"><strong>Avaliação anônima</strong><span>Cliente não deixou nome nem telefone</span></div>';
   const actions=(item.status==='nova'?actionsButton('Marcar vista','feedback-status',item.id).replace('data-id=','data-status="vista" data-id='):'')
    +(item.status!=='resolvida'?button('Assumir retorno','data-commercial-action="feedback-assign" data-id="'+esc(item.id)+'"')+button('Resolver','data-commercial-action="feedback-status" data-status="resolvida" data-id="'+esc(item.id)+'"',true)
      :button('Reabrir','data-commercial-action="feedback-status" data-status="vista" data-id="'+esc(item.id)+'"'));
   return '<article class="feedback-item'+(low?' low':'')+'"><div class="feedback-head"><strong aria-label="Nota '+item.rating+' de 5">'+'★'.repeat(item.rating)+'☆'.repeat(5-item.rating)+'</strong><span class="management-status" data-status="'+(item.status==='resolvida'?'active':'inactive')+'">'+esc(feedbackStatusLabel[item.status]||item.status)+'</span></div>'
-   +'<div class="management-row-meta"><span>'+who+'</span><span>'+esc(when)+'</span>'+((item.reasons||[]).length?'<span>'+esc(item.reasons.join(', '))+'</span>':'')+contact+'</div>'
+   +'<div class="management-row-meta"><span>'+who+'</span><span>'+esc(when)+'</span>'+((item.reasons||[]).length?'<span>'+esc(item.reasons.join(', '))+'</span>':'')+'</div>'
+   +customer
    +(item.comment?'<p>'+esc(item.comment)+'</p>':'<p class="form-help">Sem comentário.</p>')
    +'<div class="feedback-actions">'+actions+'</div></article>';
  }
