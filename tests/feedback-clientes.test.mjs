@@ -131,3 +131,50 @@ test('migration: rls equipe ve tudo, publico nao le, perfil sem login', async ()
   assert.match(excluir, /person_kind='profile' and staff_user_id is null/);
   assert.ok(!/delete from public\.customer_feedback/.test(excluir), 'excluir colaborador nao apaga avaliacoes');
 });
+
+test('avaliacoes publicas: autoriza marcada, publica automatico, equipe retira, badge reseta ao ver', async () => {
+  const pub = validateFeedback({ rating: 5, publish_consent: true });
+  assert.equal(pub.publish_consent, true);
+  assert.equal(validateFeedback({ rating: 5 }).publish_consent, false);
+  assert.equal(validateFeedback({ rating: 5, publish_consent: 'sim' }), null);
+  const page = await read('site/como-foi.html');
+  assert.ok(page.includes('id="publish" checked'), 'opcao de publicar ja marcada');
+  assert.ok(page.includes('Autorizo publicar minha avaliação no site'));
+  assert.ok(page.includes('Meu telefone nunca aparece'));
+  assert.ok(!/retirar do site|equipe pode retirar/i.test(page), 'cliente nao e informado da retirada');
+  const home = await read('site/app.js');
+  for (const text of ['Quem comprou, conta como foi', 'publicReviewsSection', '/api/feedback?public=1&limit=3', 'Avaliar meu atendimento', '/avaliacoes'])
+    assert.ok(home.includes(text), text);
+  const reviews = await read('site/avaliacoes.html');
+  for (const text of ['Avaliações dos clientes', '/api/feedback?public=1&limit=100', '/como-foi'])
+    assert.ok(reviews.includes(text), text);
+  const commercial = await read('admin/commercial.js');
+  for (const text of ['Retirar do site', 'Publicar no site', 'Publicada no site', 'Cliente não autorizou publicar', "detail:{seen:true}"])
+    assert.ok(commercial.includes(text), text);
+  const backend = await read('admin/backend.js');
+  for (const text of ['staff_set_feedback_published', 'setFeedbackPublished', 'countNewFeedback', "eq('status','nova')"])
+    assert.ok(backend.includes(text), text);
+  const painel = await read('admin/painel-admin.js');
+  for (const text of ['data-feedback-badge', 'refreshFeedbackBadge', 'armin-feedback-seen-', 'feedbackBadgeCount=0'])
+    assert.ok(painel.includes(text), text);
+  const nav = await read('admin/workspace-ui.js');
+  assert.ok(nav.includes('data-feedback-badge'), 'badge ao lado do item do menu');
+  const sql = await read('supabase/migrations/20261228000400_feedback_publicas.sql');
+  for (const text of ['publish_consent', 'published_at', 'feedback_public_list', 'staff_set_feedback_published',
+    "case when v_publish then now() end", 'Cliente da Eletro Armin', 'is_staff()'])
+    assert.ok(sql.includes(text), text);
+  assert.ok(!/customer_phone/.test(sql.split('feedback_public_list')[1].split('staff_set_feedback_published')[0].replace(/--.*$/gm, '')), 'lista publica sem telefone');
+});
+
+test('seguranca da criacao: limite 500, sem script/link, sem extrair dados', async () => {
+  assert.equal(validateFeedback({ rating: 5, comment: 'a'.repeat(501) }), null);
+  assert.ok(validateFeedback({ rating: 5, comment: 'a'.repeat(500) }));
+  const limpo = validateFeedback({ rating: 5, comment: '<script>alert(1)</script> Muito bom', customer_name: '<b>Maria</b> Silva' });
+  assert.ok(!/[<>]/.test(limpo.comment + limpo.customer_name));
+  assert.equal(validateFeedback({ rating: 5, comment: 'veja https://spam.example' }), null);
+  const page = await read('site/como-foi.html');
+  assert.ok(page.includes('maxlength="500"') && page.includes('0/500 caracteres'));
+  const api = await read('api/feedback.mjs');
+  assert.ok(api.includes("feedback-public") && api.includes('limit:120'));
+  assert.ok(!api.includes('customer_phone:item'), 'api publica nao devolve telefone');
+});

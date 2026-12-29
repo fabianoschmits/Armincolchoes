@@ -389,12 +389,33 @@ function syncWorkspaceNavigation(){
  });
 }
 
+let feedbackBadgeCount=0,feedbackBadgeLoading=false;
+function paintFeedbackBadge(){
+ document.querySelectorAll('[data-feedback-badge]').forEach(badge=>{
+  badge.hidden=!feedbackBadgeCount;
+  badge.textContent=feedbackBadgeCount>99?'99+':String(feedbackBadgeCount);
+  badge.setAttribute('aria-label',feedbackBadgeCount+(feedbackBadgeCount===1?' nova avaliação':' novas avaliações'));
+ });
+ const link=document.querySelector('[data-nav-route="avaliacoes"]');
+ if(link)link.setAttribute('aria-label','Avaliações dos clientes'+(feedbackBadgeCount?', '+feedbackBadgeCount+(feedbackBadgeCount===1?' nova':' novas'):''));
+}
+function feedbackSeenKey(){return identity?'armin-feedback-seen-'+identity.id:'';}
+async function refreshFeedbackBadge(){
+ if(!identity||!backend?.countNewFeedback||feedbackBadgeLoading)return;
+ feedbackBadgeLoading=true;
+ try{
+  let since='';try{since=localStorage.getItem(feedbackSeenKey())||'';}catch{}
+  feedbackBadgeCount=await backend.countNewFeedback(since||undefined);paintFeedbackBadge();
+ }
+ catch{/* aviso nao pode travar o painel */}
+ finally{feedbackBadgeLoading=false;}
+}
 function updateShell() {
   const accountWasOpen=Boolean(identity&&$('#account-menu')&&!$('#account-menu').hidden);
   $('#side nav').hidden = !identity;
   const nav=$('#side nav');
   nav.innerHTML=identity?navigationMarkup(identity.role,expandedNavGroups()):'';
-  syncWorkspaceNavigation();
+  syncWorkspaceNavigation();paintFeedbackBadge();void refreshFeedbackBadge();
   const menuButton=$('#menu');
   if(menuButton)menuButton.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const bottom = $('#side .sidebottom p');
@@ -1776,4 +1797,10 @@ function openPublication(){
 async function publishCurrent(){if(!pendingPublication||!canManageProducts())return;await operation(async isActive=>{const product=await backend.saveListing(pendingPublication,{publish:true});if(!isActive())return;updateCache(product);current=clone(product);editorBaseline=JSON.stringify(product);if(newEditorId===product.id)newEditorId='';pendingPublication=null;dialog.close();returnToList();notify('Anúncio publicado na loja.');},'#publisherror');}
 document.addEventListener('focusout',event=>{const field=event.target;if(!field.matches('input[data-money]'))return;try{field.value=formatMoneyInput(field.value);field.setCustomValidity('');if(field.closest('#editorform')){syncForm();updatePreview();}}catch(error){field.setCustomValidity(error.message);}});
 async function touchStaffSession(){if(!identity||!dataReady||authBusy||sessionSync||!navigator.onLine)return;sessionSync=true;try{await backend.touchSession(false);}catch{/* Connection gaps are shown as unconfirmed sessions, never invented logout times. */}finally{sessionSync=false;}}
-setInterval(()=>void touchStaffSession(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void touchStaffSession();});window.addEventListener('focus',()=>void touchStaffSession());
+setInterval(()=>void touchStaffSession(),60000);setInterval(()=>{if(!document.hidden)void refreshFeedbackBadge();},60000);document.addEventListener('armin:feedback-changed',event=>{
+ if(event.detail?.seen&&identity){
+  try{localStorage.setItem(feedbackSeenKey(),new Date().toISOString());}catch{}
+  feedbackBadgeCount=0;paintFeedbackBadge();return;
+ }
+ void refreshFeedbackBadge();
+});window.addEventListener('focus',()=>void refreshFeedbackBadge());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void touchStaffSession();});window.addEventListener('focus',()=>void touchStaffSession());

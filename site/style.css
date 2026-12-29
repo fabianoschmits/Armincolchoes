@@ -758,3 +758,17 @@ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
    14px, deixando um vao grande antes do preco. */
 .product .family-link{min-height:24px;line-height:1.25;margin:1px 0 3px;align-self:flex-start}
 .product .price-slot-empty{min-height:4px}
+
+/* Avaliacoes publicas dos clientes */
+.reviewssection{border-top:1px solid var(--line)}
+.reviewssummary{margin:-8px 0 20px}
+.reviewsgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.reviewcard{background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:7px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.reviewstars{color:#b7791f;letter-spacing:2px;font-size:18px;line-height:1}
+.reviewcard p{color:var(--ink);overflow-wrap:anywhere}
+.reviewmeta{margin-top:auto;display:grid;gap:2px}
+.reviewmeta span{color:var(--muted);font-size:13px}
+.reviewsactions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.reviewsempty{grid-column:1/-1}
+html[data-theme="azul-posts"] .reviewcard{border-left-color:#0b4da2}
+@media(max-width:800px){.reviewsgrid{grid-template-columns:1fr}.reviewsactions .btn{flex:1}}

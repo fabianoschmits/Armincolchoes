@@ -120,6 +120,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    if(feedbackFilter==='vendedor')return ['vendedor','vendedor_interno'].includes(item.person_role);
    if(feedbackFilter==='nova')return item.status==='nova';
    if(feedbackFilter==='resolvida')return item.status==='resolvida';
+   if(feedbackFilter==='publicada')return Boolean(item.published_at);
    return item.person_role===feedbackFilter;
   });
  }
@@ -131,10 +132,12 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    ?'<div class="feedback-customer"><strong>'+esc(item.customer_name||'Cliente')+'</strong>'
     +(item.contact_consent&&item.customer_phone?'<span>'+esc(item.customer_phone)+' · retorno autorizado</span>':'<span>Sem telefone para retorno</span>')+'</div>'
    :'<div class="feedback-customer"><strong>Avaliação anônima</strong><span>Cliente não deixou nome nem telefone</span></div>';
-  const actions=(item.status==='nova'?actionsButton('Marcar vista','feedback-status',item.id).replace('data-id=','data-status="vista" data-id='):'')
+  const publishAction=item.published_at?button('Retirar do site','data-commercial-action="feedback-publish" data-published="false" data-id="'+esc(item.id)+'"')
+   :(item.publish_consent?button('Publicar no site','data-commercial-action="feedback-publish" data-published="true" data-id="'+esc(item.id)+'"'):'');
+  const actions=publishAction+(item.status==='nova'?actionsButton('Marcar vista','feedback-status',item.id).replace('data-id=','data-status="vista" data-id='):'')
    +(item.status!=='resolvida'?button('Assumir retorno','data-commercial-action="feedback-assign" data-id="'+esc(item.id)+'"')+button('Resolver','data-commercial-action="feedback-status" data-status="resolvida" data-id="'+esc(item.id)+'"',true)
      :button('Reabrir','data-commercial-action="feedback-status" data-status="vista" data-id="'+esc(item.id)+'"'));
-  return '<article class="feedback-item'+(low?' low':'')+'"><div class="feedback-head"><strong aria-label="Nota '+item.rating+' de 5">'+'★'.repeat(item.rating)+'☆'.repeat(5-item.rating)+'</strong><span class="management-status" data-status="'+(item.status==='resolvida'?'active':'inactive')+'">'+esc(feedbackStatusLabel[item.status]||item.status)+'</span></div>'
+  return '<article class="feedback-item'+(low?' low':'')+'"><div class="feedback-head"><strong aria-label="Nota '+item.rating+' de 5">'+'★'.repeat(item.rating)+'☆'.repeat(5-item.rating)+'</strong><span class="management-status" data-status="'+(item.status==='resolvida'?'active':'inactive')+'">'+esc(feedbackStatusLabel[item.status]||item.status)+'</span><span class="management-status" data-status="'+(item.published_at?'active':'inactive')+'">'+(item.published_at?'Publicada no site':item.publish_consent?'Fora do site':'Cliente não autorizou publicar')+'</span></div>'
    +'<div class="management-row-meta"><span>'+who+'</span><span>'+esc(when)+'</span>'+((item.reasons||[]).length?'<span>'+esc(item.reasons.join(', '))+'</span>':'')+'</div>'
    +customer
    +(item.comment?'<p>'+esc(item.comment)+'</p>':'<p class="form-help">Sem comentário.</p>')
@@ -146,7 +149,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
   const average=last30.length?(last30.reduce((sum,item)=>sum+item.rating,0)/last30.length).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
   const novasHoje=feedbackRows.filter(item=>new Date(item.created_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})===today).length;
   const retorno=feedbackRows.filter(item=>item.rating<=2&&item.status!=='resolvida').length;
-  const filters=[['all','Todas'],['loja','Só a loja'],['vendedor','Vendedores'],['motorista','Motorista'],['ajudante','Ajudante de entregas'],['ajudante_interno','Ajudante interno'],['baixa','Precisam de retorno'],['nova','Novas'],['resolvida','Resolvidas']];
+  const filters=[['all','Todas'],['loja','Só a loja'],['vendedor','Vendedores'],['motorista','Motorista'],['ajudante','Ajudante de entregas'],['ajudante_interno','Ajudante interno'],['baixa','Precisam de retorno'],['nova','Novas'],['resolvida','Resolvidas'],['publicada','Publicadas no site']];
   const visible=feedbackVisible();
   return '<section class="management-page" data-management-route="avaliacoes">'
    +heading(labels.avaliacoes,'O que os clientes contaram em “Como foi pra você?”. Toda a equipe vê todas as avaliações — feedback é para melhorar o atendimento, não para punir.',button('Atualizar','data-commercial-action="feedback-reload"'))
@@ -442,7 +445,7 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
    if(route==='colecoes'){[rows,publicProducts]=await Promise.all([backend.loadCollections(),backend.loadPublicProducts()]);html=collectionPage();}
    if(route==='entregas'){regions=await backend.loadDeliveryRegions();html=deliveryPage();}
    if(route==='configuracoes'||route==='vitrine'){const sub=location.hash.split('/')[2];settingsSection=route==='vitrine'||sub==='tv'?'tv':(settingsSections.some(([key])=>key===sub)?sub:'loja');settings=await backend.loadStoreSettings();if(settingsSection==='tv'){publicProducts=await backend.loadPublicProducts();const ids=new Set(tvProducts().map(p=>p.id));tvOrdered=(Array.isArray(settings.tv_product_ids)?settings.tv_product_ids:[]).filter(id=>ids.has(id));tvSearch='';tvMessages=normalizeTvMessages(settings.tv_messages);if(!tvMessages.length&&!Array.isArray(settings.tv_messages))tvMessages=normalizeTvMessages(tvMessageDefaults);}html=settingsPage();}
-   if(route==='avaliacoes'){feedbackRows=await backend.loadFeedback();html=feedbackPage();}
+   if(route==='avaliacoes'){feedbackRows=await backend.loadFeedback();document.dispatchEvent(new CustomEvent('armin:feedback-changed',{detail:{seen:true}}));html=feedbackPage();}
    if(route==='estatisticas'){if(!statsData)statsData=await backend.loadStatistics(statsDays);html=statsPage(statsData);}
    if(serial===request&&current()&&getIdentity()?.id===userId)main.innerHTML=html;
   }catch(error){if(serial===request&&current())main.innerHTML=heading(labels[route],'')+'<div class="admin-error" role="alert">'+esc(error.message)+'</div>'+button('Tentar novamente','data-commercial-action="retry"');}
@@ -528,9 +531,14 @@ export function createCommercialController({backend,getIdentity,getBusy=()=>fals
 
   if(action==='feedback-filter'){feedbackFilter=id;main.innerHTML=feedbackPage();return;}
   if(action==='feedback-reload'){void render('avaliacoes');return;}
+  if(action==='feedback-publish'){
+   const published=b.dataset.published==='true';
+   void operation(async active=>{await backend.setFeedbackPublished(id,published);if(!active())return;feedbackRows=await backend.loadFeedback();document.dispatchEvent(new CustomEvent('armin:feedback-changed'));main.innerHTML=feedbackPage();notify(published?'Avaliação publicada no site.':'Avaliação retirada do site. Ela continua aqui para a equipe.');},'#commercialpageerror');
+   return;
+  }
   if(action==='feedback-status'||action==='feedback-assign'){
    const status=action==='feedback-assign'?'vista':b.dataset.status;
-   void operation(async active=>{await backend.updateFeedback(id,status,action==='feedback-assign');if(!active())return;feedbackRows=await backend.loadFeedback();main.innerHTML=feedbackPage();notify(action==='feedback-assign'?'Retorno assumido por você.':status==='resolvida'?'Avaliação resolvida. Obrigado por cuidar do cliente.':'Avaliação marcada como vista.');},'#commercialpageerror');
+   void operation(async active=>{await backend.updateFeedback(id,status,action==='feedback-assign');if(!active())return;feedbackRows=await backend.loadFeedback();document.dispatchEvent(new CustomEvent('armin:feedback-changed'));main.innerHTML=feedbackPage();notify(action==='feedback-assign'?'Retorno assumido por você.':status==='resolvida'?'Avaliação resolvida. Obrigado por cuidar do cliente.':'Avaliação marcada como vista.');},'#commercialpageerror');
    return;
   }
   if(action==='filters-toggle'){const panel=main.querySelector('#commercial-filters-advanced');if(panel){const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));panel.hidden=!open;panel.inert=!open;}return;}

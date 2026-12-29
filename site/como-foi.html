@@ -83,8 +83,8 @@ textarea,input[type=text],input[type=tel]{width:100%;border:2px solid #dce9f7;bo
 <h2>Quer contar mais?</h2>
 <p class="sub">Só se quiser. Uma frase já ajuda muito.</p>
 <label class="note" for="msg" style="display:block;text-align:left">Seu comentário (opcional)</label>
-<textarea id="msg" rows="3" maxlength="1000" placeholder="Ex.: Fui muito bem atendido, entrega no prazo…"></textarea>
-<label class="consent"><input type="checkbox" id="anon"><span><strong>Quero avaliar anonimamente</strong> — sem nome e sem telefone.</span></label>
+<textarea id="msg" rows="3" maxlength="500" placeholder="Ex.: Fui muito bem atendido, entrega no prazo…"></textarea> <div class="note" id="msgcount" aria-live="polite">0/500 caracteres</div>
+<label class="consent"><input type="checkbox" id="publish" checked><span><strong>Autorizo publicar minha avaliação no site</strong> — só a avaliação e meu primeiro nome. Meu telefone nunca aparece.</span></label> <label class="consent"><input type="checkbox" id="anon"><span><strong>Quero avaliar anonimamente</strong> — sem nome e sem telefone.</span></label>
 <div id="identidade">
 <label class="note" for="nome" style="display:block;text-align:left">Seu nome (opcional)</label>
 <input id="nome" type="text" maxlength="100" autocomplete="name" placeholder="Seu nome">
@@ -174,7 +174,7 @@ anonBox.addEventListener('change',function(){
   document.getElementById('consent').checked=false;
  }
 });
-var sendBtn=document.getElementById('send'),sendError=document.getElementById('senderror');
+var msgBox=document.getElementById('msg');msgBox.addEventListener('input',function(){document.getElementById('msgcount').textContent=msgBox.value.length+'/500 caracteres';}); var sendBtn=document.getElementById('send'),sendError=document.getElementById('senderror');
 sendBtn.addEventListener('click',function(){
  if(!rating){go(0);return;}
  var origem=new URLSearchParams(location.search).get('origem');
@@ -190,7 +190,7 @@ sendBtn.addEventListener('click',function(){
    person_key:personKey,
    customer_name:anonymous?'':document.getElementById('nome').value,
    customer_phone:consent?document.getElementById('whats').value:'',
-   contact_consent:consent,source:source,anonymous:anonymous,
+   contact_consent:consent,publish_consent:document.getElementById('publish').checked,source:source,anonymous:anonymous,
    website:document.getElementById('website').value
   })
  }).then(function(r){

@@ -12,7 +12,7 @@ const personKey=/^(staff|profile):[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab
 
 export function validateFeedback(body){
  if(!body||typeof body!=='object'||Array.isArray(body))return null;
- const allowed=['rating','reasons','comment','person_key','customer_name','customer_phone','contact_consent','source','anonymous','website'];
+ const allowed=['rating','reasons','comment','person_key','customer_name','customer_phone','contact_consent','publish_consent','source','anonymous','website'];
  if(Object.keys(body).some(key=>!allowed.includes(key)))return null;
  // Honeypot: campo invisivel que so robo preenche.
  if(body.website!==undefined&&body.website!=='')return null;
@@ -22,11 +22,16 @@ export function validateFeedback(body){
  const picked=body.reasons??[];
  if(!Array.isArray(picked)||picked.length>8||picked.some(reason=>!reasons.has(reason)))return null;
  const text=(value,max)=>typeof value==='string'&&value.length<=max?value.trim():null;
- const comment=text(body.comment??'',1000);
- const name=text(body.customer_name??'',100);
+ const clean=value=>value.replace(/<[^>]*>/g,'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').replace(/\s+/g,' ').trim();
+ const commentRaw=text(body.comment??'',500);
+ const comment=commentRaw===null?null:clean(commentRaw);
+ const nameRaw=text(body.customer_name??'',100);
+ const name=nameRaw===null?null:clean(nameRaw);
  const phone=text(body.customer_phone??'',30);
  if(comment===null||name===null||phone===null)return null;
+ if(/https?:\/\/|www\.|<script|javascript:/i.test(comment+' '+name))return null;
  if(body.contact_consent!==undefined&&typeof body.contact_consent!=='boolean')return null;
+ if(body.publish_consent!==undefined&&typeof body.publish_consent!=='boolean')return null;
  const consent=body.contact_consent===true;
  if(body.person_key!==undefined&&body.person_key!==''&&!personKey.test(body.person_key))return null;
  const source=body.source??'site';
@@ -39,6 +44,7 @@ export function validateFeedback(body){
   customer_name:anonymous?'':name,
   customer_phone:!anonymous&&consent?phone:'',
   contact_consent:!anonymous&&consent,
+  publish_consent:body.publish_consent===true,
   source
  };
 }
@@ -53,6 +59,19 @@ export function createFeedbackHandler({env=process.env,createClientFn=createClie
   try{
    const client=createClientFn(env.SUPABASE_URL,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
    if(req.method==='GET'){
+    const query=new URL(req.url||'/api/feedback','https://loja.example').searchParams;
+    if(query.get('public')==='1'){
+     if(!await consumeLimit(client,req,env,'feedback-public',{limit:120,windowSeconds:60}))return reply(429,{error:{code:'RATE_LIMITED'}});
+     const limit=Math.min(100,Math.max(1,Number(query.get('limit'))||50));
+     const result=await client.rpc('feedback_public_list',{p_limit:limit});
+     if(result.error||!result.data||typeof result.data!=='object')return reply(503,{error:{code:'NETWORK'}});
+     const reviews=(Array.isArray(result.data.reviews)?result.data.reviews:[]).map(item=>({
+      rating:item.rating,reasons:Array.isArray(item.reasons)?item.reasons:[],comment:String(item.comment||''),
+      customer_name:String(item.customer_name||'Cliente da Eletro Armin'),
+      person_name:String(item.person_name||''),person_role:item.person_role||null,created_at:item.created_at
+     }));
+     return reply(200,{data:{average:Number(result.data.average)||null,count:Number(result.data.count)||0,reviews}});
+    }
     if(!await consumeLimit(client,req,env,'feedback-people',{limit:60,windowSeconds:60}))return reply(429,{error:{code:'RATE_LIMITED'}});
     const result=await client.rpc('feedback_people_public');
     if(result.error||!Array.isArray(result.data))return reply(503,{error:{code:'NETWORK'}});

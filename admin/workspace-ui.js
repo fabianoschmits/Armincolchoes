@@ -118,7 +118,8 @@ export function navigationGroups(role){
 }
 
 function linkMarkup(item){
- return '<a class="workspace-nav-link" href="#/'+escapeHtml(item.route)+'" data-nav-route="'+escapeHtml(item.route)+'"'+(item.id?' id="'+escapeHtml(item.id)+'"':'')+'>'+iconMarkup(item.icon)+'<span class="workspace-nav-label">'+escapeHtml(item.label)+'</span></a>';
+ const badge=item.route==='avaliacoes'?'<span class="workspace-nav-badge" data-feedback-badge hidden aria-label="Novas avaliações"></span>':'';
+ return '<a class="workspace-nav-link" href="#/'+escapeHtml(item.route)+'" data-nav-route="'+escapeHtml(item.route)+'"'+(item.id?' id="'+escapeHtml(item.id)+'"':'')+'>'+iconMarkup(item.icon)+'<span class="workspace-nav-label">'+escapeHtml(item.label)+'</span>'+badge+'</a>';
 }
 
 /** HTML for the existing sidebar nav; categories start retracted unless expandedGroups says otherwise. */
