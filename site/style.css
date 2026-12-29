@@ -772,3 +772,4 @@ html[data-christmas="on"] .herocarousel .hero .copy{padding-top:52px}
 .reviewsempty{grid-column:1/-1}
 html[data-theme="azul-posts"] .reviewcard{border-left-color:#0b4da2}
 @media(max-width:800px){.reviewsgrid{grid-template-columns:1fr}.reviewsactions .btn{flex:1}}
+.reviews-page h1{margin:8px 0 12px}.reviews-page .lead{max-width:680px}.reviews-page .reviewsgrid{margin-top:26px}.reviews-page .reviewsactions{margin-top:28px}

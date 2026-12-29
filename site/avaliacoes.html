@@ -7,48 +7,10 @@
 <link rel="canonical" href="https://www.eletroarmincolchoes.com.br/avaliacoes">
 <title>Avaliações dos clientes | Eletro Armin</title>
 <link rel="icon" href="/favicon.png">
-<script>try{var t=JSON.parse(localStorage.getItem('armin-theme')||'null');if(t&&t.theme==='azul-posts')document.documentElement.dataset.theme='azul-posts';}catch(e){}</script>
-<link rel="stylesheet" href="/style.css?v=68">
-<style>
-.reviews-page{padding:38px 0 55px}.reviews-page h1{margin:8px 0 12px}.reviews-page .lead{max-width:680px}
-.reviews-page .reviewsgrid{margin-top:26px}.reviews-page .reviewsactions{margin-top:28px}
-.backlink{display:inline-block;margin-bottom:14px;color:var(--navy);text-decoration:underline;text-underline-offset:4px}
-</style>
+<meta http-equiv="refresh" content="0;url=/#/avaliacoes">
+<script>location.replace('/#/avaliacoes');</script>
 </head>
 <body>
-<main class="wrap reviews-page">
-<a class="backlink" href="/">← Voltar para a loja</a>
-<div class="eyebrow">Eletro Armin · Venâncio Aires</div>
-<h1>Avaliações dos clientes</h1>
-<p class="lead" id="summary">O que os clientes contaram sobre o atendimento na loja e a entrega. Sua opinião melhora nosso atendimento.</p>
-<div class="reviewsgrid" id="grid" aria-live="polite"><p class="reviewsempty">Carregando avaliações…</p></div>
-<div class="reviewsactions">
-<a class="btn" href="/como-foi">Avaliar meu atendimento</a>
-<a class="btn out" href="/">Ver produtos</a>
-</div>
-</main>
-<script>
-(function(){
-var roles={vendedor:'Atendimento',vendedor_interno:'Atendimento',motorista:'Entrega',ajudante:'Entrega',ajudante_interno:'Atendimento na loja'};
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function card(item){
- var when=new Date(item.created_at).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',month:'long',year:'numeric'});
- var who=item.person_name?esc(item.person_name)+' · '+esc(roles[item.person_role]||'Eletro Armin'):'Eletro Armin';
- return '<article class="reviewcard"><div class="reviewstars" aria-label="Nota '+item.rating+' de 5">'+'★'.repeat(item.rating)+'☆'.repeat(5-item.rating)+'</div>'
-  +(item.comment?'<p>“'+esc(item.comment)+'”</p>':'<p>'+esc((item.reasons||[]).join(' · ')||'Avaliação do atendimento')+'</p>')
-  +'<div class="reviewmeta"><strong>'+esc(item.customer_name||'Cliente da Eletro Armin')+'</strong><span>'+who+' · '+esc(when)+'</span></div></article>';
-}
-fetch('/api/feedback?public=1&limit=100',{headers:{Accept:'application/json'}})
-.then(function(r){return r.ok?r.json():null;})
-.then(function(payload){
- var data=payload&&payload.data,grid=document.getElementById('grid'),summary=document.getElementById('summary');
- if(!data){grid.innerHTML='<p class="reviewsempty">Não foi possível carregar agora. Tente de novo em instantes.</p>';return;}
- if(data.count>=10&&data.average)summary.textContent='Nota média '+Number(data.average).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' de 5 · '+data.count+' avaliações publicadas por clientes da loja e da entrega.';
- else if(data.count)summary.textContent=data.count+(data.count===1?' avaliação publicada':' avaliações publicadas')+' por clientes da loja e da entrega.';
- grid.innerHTML=(data.reviews||[]).map(card).join('')||'<p class="reviewsempty">Ainda não há avaliações publicadas. A sua pode ser a primeira.</p>';
-})
-.catch(function(){document.getElementById('grid').innerHTML='<p class="reviewsempty">Não foi possível carregar agora. Tente de novo em instantes.</p>';});
-})();
-</script>
+<p><a href="/#/avaliacoes">Avaliações dos clientes da Eletro Armin</a></p>
 </body>
 </html>

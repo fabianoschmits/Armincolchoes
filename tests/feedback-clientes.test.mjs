@@ -143,11 +143,14 @@ test('avaliacoes publicas: autoriza marcada, publica automatico, equipe retira, 
   assert.ok(page.includes('Meu telefone nunca aparece'));
   assert.ok(!/retirar do site|equipe pode retirar/i.test(page), 'cliente nao e informado da retirada');
   const home = await read('site/app.js');
-  for (const text of ['Quem comprou, conta como foi', 'publicReviewsSection', '/api/feedback?public=1&limit=3', 'Avaliar meu atendimento', '/avaliacoes'])
+  for (const text of ['Quem comprou, conta como foi', 'publicReviewsSection', '/api/feedback?public=1&limit=3', 'Avaliar meu atendimento', '#/avaliacoes', 'reviewsPage', '/api/feedback?public=1&limit=100', "path==='/avaliacoes'?reviewsPage()", 'loadAllPublicReviews'])
     assert.ok(home.includes(text), text);
   const reviews = await read('site/avaliacoes.html');
-  for (const text of ['Avaliações dos clientes', '/api/feedback?public=1&limit=100', '/como-foi'])
+  for (const text of ['Avaliações dos clientes', '/#/avaliacoes'])
     assert.ok(reviews.includes(text), text);
+  const index = await read('site/index.html');
+  assert.ok(index.includes('href="#/avaliacoes"'), 'rodape abre avaliacoes dentro do site');
+  assert.ok(!home.includes('href="/avaliacoes"'), 'sem link para pagina fora do site');
   const commercial = await read('admin/commercial.js');
   for (const text of ['Retirar do site', 'Publicar no site', 'Publicada no site', 'Cliente não autorizou publicar', "detail:{seen:true}"])
     assert.ok(commercial.includes(text), text);
