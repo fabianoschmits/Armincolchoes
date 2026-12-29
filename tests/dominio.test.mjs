@@ -9,11 +9,11 @@ test('dominio canonico e o www novo em SEO, sitemap e JSON-LD', () => {
   assert.match(renderSitemap([]), /https:\/\/www\.eletroarmincolchoes\.com\.br\//);
   const ld = storeJsonLd();
   assert.equal(ld.url, 'https://www.eletroarmincolchoes.com.br/');
-  assert.match(ld.logo, /eletro-armin-texto\.png$/);
+  assert.match(ld.logo, /eletro-armin-logo-horizontal\.svg$/);
   assert.match(ld.image, /og-eletro-armin\.png$/);
 });
 
-test('miniatura de compartilhamento responde PNG 1200x630', () => {
+test('miniatura de compartilhamento responde PNG 1200x630 com o logo oficial', () => {
   const headers = {};
   let body;
   ogHandler({ method: 'GET' }, {

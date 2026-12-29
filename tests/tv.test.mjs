@@ -58,7 +58,7 @@ test('TV: previa ao vivo no admin antes de salvar',async()=>{
 });
 test('TV layout: frase maior a direita, logo original no canto esquerdo sem sobrepor a foto',()=>{
   assert.match(tv,/header\{position:relative;display:grid;grid-template-columns:auto 1fr/);
-  assert.match(tv,/header img\{height:min\(72px,9vh\);width:auto\}/);
+  assert.match(tv,/header img\{height:min\(60px,8\.5vh\);width:auto\}/);assert.match(tv,/src=\"\/eletro-armin-logo-horizontal\.svg\"/);
   assert.doesNotMatch(tv,/header img\{[^}]*(104px|translateY|drop-shadow)/);
   assert.match(tv,/\.headline\{justify-self:end;margin-right:1\.8vw[^}]*font-size:clamp\(20px,min\(3\.4vw,7\.4vh\),58px\)[^}]*text-align:right/);
   assert.match(tv,/\.badge\{position:absolute;bottom:24px;left:24px/);

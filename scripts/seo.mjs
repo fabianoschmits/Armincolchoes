@@ -83,7 +83,7 @@ export function storeJsonLd() {
     slogan: STORE.slogan,
     foundingDate: STORE.foundingDate,
     url: `${ORIGIN}/`,
-    logo: `${ORIGIN}/eletro-armin-texto.png`,
+    logo: `${ORIGIN}/eletro-armin-logo-horizontal.svg`,
     image: `${ORIGIN}/og-eletro-armin.png`,
     telephone: STORE.phone,
     address: {
@@ -163,9 +163,9 @@ function page({ title, description, canonical, jsonLd, crumbs, body, ogType = 'w
 <meta property="og:url" content="${canonical}"><meta property="og:image" content="${esc(image)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
-<link rel="icon" type="image/png" href="/favicon.png"><style>${CSS}</style>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2"><style>${CSS}</style>
 <script type="application/ld+json">${safeJsonLd(jsonLd)}</script></head>
-<body><header><a href="/">Eletro Armin Colchões</a> <span class="note">desde 1986 · Venâncio Aires/RS</span></header>
+<body><header><a href="/"><img src="/eletro-armin-logo-horizontal.svg" alt="Eletro Armin — A qualidade é o nosso melhor produto" style="height:56px;width:auto;max-width:82vw;object-fit:contain;vertical-align:middle"></a> <span class="note">desde 1986 · Venâncio Aires/RS</span></header>
 ${crumbs ? `<nav class="crumbs">${crumbs}</nav>` : ''}
 <main>${body}</main>
 <footer><div class="wrap"><p><strong>Eletro Armin</strong> — ${esc(STORE.slogan)}.<br>
